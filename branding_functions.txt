@@ -1,0 +1,234 @@
+# BRANDING_PATCH_V2_BEGIN
+def _identidade_canal(canal):
+    identidade = canal.get("identidade") if isinstance(canal.get("identidade"), dict) else {}
+    pasta = Path(canal.get("_pasta", RAIZ))
+    logo_rel = str(identidade.get("logo_arquivo") or "logo.png")
+    logo = Path(logo_rel)
+    if not logo.is_absolute():
+        logo = pasta / logo
+    # Compatibilidade com instalações antigas: procura logo.png na pasta do canal,
+    # mesmo que canal.json ainda aponte para identidade/logo.png.
+    if not logo.is_file():
+        candidatos = [pasta / "logo.png", pasta / "identidade" / "logo.png"]
+        logo = next((c for c in candidatos if c.is_file()), logo)
+    return identidade, logo
+
+
+
+def _logo_circular_png(logo_path, destino, tamanho, borda=0):
+    """Gera logo circular com contorno branco antialias, sem alterar o arquivo original."""
+    from PIL import Image, ImageDraw
+    lado = max(64, int(tamanho))
+    margem = max(2, int(lado * 0.045)) if borda else 0
+    canvas = Image.new("RGBA", (lado, lado), (0, 0, 0, 0))
+    if borda:
+        d = ImageDraw.Draw(canvas)
+        d.ellipse((1, 1, lado - 2, lado - 2), fill=(255, 255, 255, 255))
+    inner = lado - margem * 2
+    original = Image.open(logo_path).convert("RGBA")
+    # Crop central quadrado, preservando proporcao e sem distorcer.
+    w, h = original.size
+    side = min(w, h)
+    left, top = (w - side) // 2, (h - side) // 2
+    original = original.crop((left, top, left + side, top + side)).resize((inner, inner), Image.Resampling.LANCZOS)
+    mask = Image.new("L", (inner, inner), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, inner - 1, inner - 1), fill=255)
+    original.putalpha(mask)
+    canvas.alpha_composite(original, (margem, margem))
+    if borda:
+        ImageDraw.Draw(canvas).ellipse((1, 1, lado - 2, lado - 2), outline=(255, 255, 255, 255), width=max(2, int(lado * 0.025)))
+    canvas.save(destino)
+    return Path(destino)
+
+
+def _font_outro(tamanho):
+    from PIL import ImageFont
+    fontes = [
+        r"C:\Windows\Fonts\arial.ttf",
+        r"C:\Windows\Fonts\segoeui.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+    ]
+    for fonte in fontes:
+        try:
+            return ImageFont.truetype(fonte, tamanho)
+        except Exception:
+            pass
+    return ImageFont.load_default()
+
+
+def _criar_frames_encerramento(pasta_frames, logo_path, width, height, nome_canal, texto_cta, duracao, fps=30):
+    """Cria frames RGBA de overlay: escurecimento + logo + CTA animado (plus -> check)."""
+    from PIL import Image, ImageDraw
+    pasta_frames = Path(pasta_frames)
+    pasta_frames.mkdir(parents=True, exist_ok=True)
+    n = max(2, int(round(duracao * fps)))
+    logo_size = int(min(width, height) * (0.22 if height > width else 0.15))
+    logo_size = max(120, min(logo_size, 360))
+    logo_circ = None
+    if logo_path and Path(logo_path).is_file():
+        logo_circ = Image.open(logo_path).convert("RGBA")
+        w, h = logo_circ.size
+        side = min(w, h)
+        logo_circ = logo_circ.crop(((w-side)//2, (h-side)//2, (w-side)//2+side, (h-side)//2+side)).resize((logo_size, logo_size), Image.Resampling.LANCZOS)
+        mask = Image.new("L", (logo_size, logo_size), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, logo_size-1, logo_size-1), fill=255)
+        logo_circ.putalpha(mask)
+    title_font = _font_outro(max(24, int(min(width, height) * 0.035)))
+    cta_font = _font_outro(max(22, int(min(width, height) * 0.028)))
+    small_font = _font_outro(max(20, int(min(width, height) * 0.023)))
+    title = (nome_canal or "Seu canal").strip()[:36]
+    cta = (texto_cta or f"Siga {title} para mais vídeos").strip()[:90]
+    for i in range(n):
+        t = i / fps
+        fade_in = min(1.0, max(0.0, t / 0.55))
+        alpha = int(118 * fade_in)  # overlay preto ~46% no pico
+        frame = Image.new("RGBA", (width, height), (0, 0, 0, alpha))
+        d = ImageDraw.Draw(frame)
+        # Entrada suave do conjunto: pequeno zoom no logo e fade de elementos.
+        prog = min(1.0, max(0.0, (t - 0.35) / 0.55))
+        logo_draw_size = int(logo_size * (0.94 + 0.06 * prog))
+        center_x = width // 2
+        logo_y = int(height * (0.38 if height > width else 0.34))
+        if logo_circ:
+            lg = logo_circ.resize((logo_draw_size, logo_draw_size), Image.Resampling.LANCZOS)
+            frame.alpha_composite(lg, (center_x - logo_draw_size//2, logo_y - logo_draw_size//2))
+        # Nome do canal abaixo da logo.
+        title_y = logo_y + logo_size // 2 + int(min(width, height) * 0.035
+        )
+        bb = d.textbbox((0, 0), title, font=title_font)
+        d.text((center_x - (bb[2]-bb[0])//2, title_y), title, font=title_font, fill=(255, 255, 255, int(245*fade_in)))
+        # CTA em cápsula; o simbolo anima de + para check, inspirado no follow button.
+        btn_text = cta
+        bbt = d.textbbox((0, 0), btn_text, font=cta_font)
+        text_w = bbt[2]-bbt[0]
+        pill_h = int(min(width, height) * 0.075)
+        pill_w = min(width-int(width*0.12), text_w + pill_h + int(pill_h*0.75))
+        pill_y = title_y + int(min(width, height) * 0.085)
+        pill_x = center_x - pill_w//2
+        d.rounded_rectangle((pill_x, pill_y, pill_x+pill_w, pill_y+pill_h), radius=pill_h//2,
+                         fill=(255,255,255,int(28*fade_in)), outline=(255,255,255,int(210*fade_in)), width=max(2,int(min(width,height)*0.0025)))
+        icon_r = int(pill_h*0.26)
+        icon_x = pill_x + int(pill_h*0.48)
+        icon_y = pill_y + pill_h//2
+        # Ícone pequeno faz transição de + para check durante a assinatura.
+        d.ellipse((icon_x-icon_r, icon_y-icon_r, icon_x+icon_r, icon_y+icon_r), outline=(255,255,255,int(230*fade_in)), width=max(2,icon_r//6))
+        if t < 1.35:
+            d.line((icon_x-icon_r*0.45, icon_y, icon_x+icon_r*0.45, icon_y), fill=(255,255,255,int(245*fade_in)), width=max(2,icon_r//5))
+            d.line((icon_x, icon_y-icon_r*0.45, icon_x, icon_y+icon_r*0.45), fill=(255,255,255,int(245*fade_in)), width=max(2,icon_r//5))
+        else:
+            d.line((icon_x-icon_r*0.45, icon_y, icon_x-icon_r*0.05, icon_y+icon_r*0.35, icon_x+icon_r*0.5, icon_y-icon_r*0.4), fill=(255,255,255,int(245*fade_in)), width=max(2,icon_r//5))
+        text_x = pill_x + int(pill_h*0.85)
+        d.text((text_x, pill_y + (pill_h-(bbt[3]-bbt[1]))//2-bbt[1]), btn_text, font=cta_font, fill=(255,255,255,int(245*fade_in)))
+        frame.save(pasta_frames / f"frame_{i:04d}.png")
+    return n
+
+
+def _aplicar_encerramento_video(video_path, canal, identidade, logo, formato):
+    cfg = identidade.get("encerramento") if isinstance(identidade.get("encerramento"), dict) else {}
+    if not cfg.get("ativo", True):
+        return video_path
+    try:
+        dur_video = duracao_arquivo(video_path)
+    except Exception:
+        return video_path
+    dur = min(max(1.2, float(cfg.get("duracao", 3.0))), max(1.2, dur_video))
+    start = max(0.0, dur_video - dur)
+    width, height = FORMATOS.get(formato, FORMATOS["16x9"])
+    nome = str(identidade.get("nome_exibicao") or canal.get("nome") or "Seu canal")
+    cta = str(cfg.get("texto_cta") or "SEGUIR")
+    tmp = video_path.with_name(video_path.stem + ".outro.tmp.mp4")
+    with tempfile.TemporaryDirectory(prefix="outro_canal_") as td:
+        frames = Path(td) / "frames"
+        n = _criar_frames_encerramento(frames, logo if logo.is_file() else None, width, height, nome, cta, dur, 30)
+        cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(video_path),
+               "-framerate", "30", "-start_number", "0", "-i", str(frames / "frame_%04d.png"),
+               "-filter_complex", f"[1:v]setpts=PTS+{start:.6f}/TB[ov];[0:v][ov]overlay=0:0:eof_action=pass:format=auto[v]",
+               "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p",
+               "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(tmp)]
+        result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if result.returncode != 0:
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError("Falha ao aplicar encerramento: " + (result.stderr or "")[-700:])
+    tmp.replace(video_path)
+    info(f"   identidade do canal aplicada: marca d'agua + encerramento ({dur:.1f}s)")
+    return video_path
+
+
+
+def aplicar_branding_video(video_path, canal, formato="16x9"):
+    """Aplica intro opcional, marca d'agua circular e assinatura final configuravel."""
+    video_path = Path(video_path)
+    identidade, logo = _identidade_canal(canal)
+    marca = identidade.get("marca_dagua") if isinstance(identidade.get("marca_dagua"), dict) else {}
+    intro_cfg = identidade.get("intro") if isinstance(identidade.get("intro"), dict) else {}
+    watermark = bool(marca.get("ativa", True)) and logo.is_file()
+    intro_file = Path(str(intro_cfg.get("arquivo") or "")) if intro_cfg.get("arquivo") else None
+    if intro_file and not intro_file.is_absolute():
+        intro_file = Path(canal.get("_pasta", RAIZ)) / intro_file
+    use_intro = bool(intro_cfg.get("ativa", False)) and intro_file and intro_file.is_file()
+    if bool(marca.get("ativa", True)) and not logo.is_file():
+        info(f"   identidade: logo nao encontrada ({logo}); marca d'agua ignorada.")
+    if bool(intro_cfg.get("ativa", False)) and not use_intro:
+        info(f"   identidade: intro ativada, mas arquivo nao encontrado ({intro_file}); intro ignorada.")
+    if not watermark and not use_intro:
+        return _aplicar_encerramento_video(video_path, canal, identidade, logo, formato)
+    width, height = FORMATOS.get(formato, FORMATOS["16x9"])
+    opacity = min(1.0, max(0.05, float(marca.get("opacidade", 0.62))))
+    pct_default = 6.5 if height > width else 5.0
+    pct = min(0.20, max(0.03, float(marca.get("largura_percentual", pct_default)) / 100.0))
+    pos = str(marca.get("posicao", "superior_direita"))
+    margin = max(24, int(min(width, height) * 0.035))
+    logo_w = max(64, int(width * pct))
+    if pos == "inferior_esquerda": x, y = str(margin), f"H-h-{margin}"
+    elif pos == "superior_direita": x, y = f"W-w-{margin}", str(margin)
+    elif pos == "superior_esquerda": x, y = str(margin), str(margin)
+    else: x, y = f"W-w-{margin}", f"H-h-{margin}"
+    tmp = video_path.with_name(video_path.stem + ".branding.tmp.mp4")
+    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
+    if use_intro:
+        cmd += ["-i", str(intro_file), "-i", str(video_path)]
+        base_idx, logo_idx = 1, 2
+    else:
+        cmd += ["-i", str(video_path)]
+        base_idx, logo_idx = 0, 1
+    logo_tmp = None
+    with tempfile.TemporaryDirectory(prefix="branding_canal_") as td:
+        if watermark:
+            logo_tmp = Path(td) / "logo_circular.png"
+            _logo_circular_png(logo, logo_tmp, logo_w, borda=True)
+            cmd += ["-i", str(logo_tmp)]
+        if use_intro:
+            filters = [
+                f"[0:v]scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},fps=30,setsar=1,format=yuv420p,setpts=PTS-STARTPTS[intro]",
+                f"[1:v]scale={width}:{height},fps=30,setsar=1,format=yuv420p,setpts=PTS-STARTPTS[main]",
+                "[intro][main]concat=n=2:v=1:a=0[base]",
+            ]
+            base_label = "base"
+            has_audio = bool(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", str(video_path)], capture_output=True, text=True).stdout.strip())
+            if has_audio:
+                intro_delay = int(round(duracao_arquivo(intro_file) * 1000))
+                filters.append(f"[1:a]adelay={intro_delay}|{intro_delay}[audio]")
+        else:
+            filters = ["[0:v]null[base]"]
+            base_label, has_audio = "base", True
+        if watermark:
+            filters.append(f"[{2 if use_intro else 1}:v]scale={logo_w}:-1,format=rgba,colorchannelmixer=aa={opacity:.3f}[wm]")
+            filters.append(f"[{base_label}][wm]overlay=x={x}:y={y}:eof_action=repeat[vout]")
+            video_label = "vout"
+        else:
+            video_label = "base"
+        cmd += ["-filter_complex", ";".join(filters), "-map", f"[{video_label}]" ]
+        if use_intro and has_audio:
+            cmd += ["-map", "[audio]"]
+        else:
+            cmd += ["-map", "1:a?" if use_intro else "0:a?"]
+        cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(tmp)]
+        result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if result.returncode != 0:
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError("Falha ao aplicar identidade do canal: " + (result.stderr or "")[-700:])
+    tmp.replace(video_path)
+    info("   identidade do canal aplicada: " + ("intro e " if use_intro else "") + ("marca d'agua" if watermark else "intro"))
+    return _aplicar_encerramento_video(video_path, canal, identidade, logo, formato)
+# BRANDING_PATCH_V2_END

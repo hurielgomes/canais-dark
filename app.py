@@ -225,6 +225,8 @@ def lista_canais():
                     logo_path = Path(str(identidade.get("logo_arquivo") or "identidade/logo.png"))
                     if not logo_path.is_absolute():
                         logo_path = p / logo_path
+                    if not logo_path.is_file():
+                        logo_path = next((candidate for candidate in (p / "logo.png", p / "identidade" / "logo.png") if candidate.is_file()), logo_path)
                     saida.append({"nome": p.name, "titulo": identidade.get("nome_exibicao") or c.get("nome", p.name), "nicho": c.get("nicho", ""),
                                   "duracao": c.get("duracao_alvo_segundos", 60), "logo_configurada": logo_path.is_file()})
                 except SystemExit:
