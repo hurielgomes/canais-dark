@@ -1988,6 +1988,592 @@
    "motivo": "",
    "origem": "ia",
    "tema": "historia_pergaminho"
+  },
+  "colega_desonesto_apressado": {
+   "arquivo": "recursos/personagem/colega_desonesto_apressado.v1.json",
+   "tipo": "personagem",
+   "hash": "80c556d51c444800",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "passar",
+    "avançar",
+    "vantagem",
+    "desonestidade",
+    "pessoa",
+    "que"
+   ],
+   "nome": "Pessoa que avança agindo errado",
+   "criado": "2026-11-29 17:50",
+   "animacoes": [
+    "balancar",
+    "caminhar",
+    "confiante",
+    "flutuar",
+    "parado",
+    "piscar",
+    "pulsar",
+    "tremer"
+   ],
+   "motivo": "",
+   "origem": "ia",
+   "tema": "neon_escuro"
+  },
+  "homem_arrogante_pr_prospero": {
+   "arquivo": "recursos/objeto/homem_arrogante_pr_prospero.v1.json",
+   "tipo": "objeto",
+   "hash": "e71dc5c6a798884b",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "arrogante",
+    "riqueza",
+    "prosperidade",
+    "comerciante",
+    "homem",
+    "grafico",
+    "queda",
+    "recessao",
+    "crise",
+    "mercado",
+    "bolsa"
+   ],
+   "nome": "Homem arrogante e próspero",
+   "criado": "2026-11-29 17:51",
+   "animacoes": [
+    "balancar",
+    "flutuar",
+    "parado",
+    "piscar",
+    "pulsar",
+    "tremer"
+   ],
+   "motivo": "",
+   "origem": "procedural",
+   "tema": "neon_escuro"
+  },
+  "asafe": {
+   "arquivo": "recursos/personagem/asafe.v1.json",
+   "tipo": "personagem",
+   "hash": "c5865bbc5a10518d",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "Asafe",
+    "salmista",
+    "Salmo 73",
+    "Israel antigo",
+    "asafe"
+   ],
+   "nome": "Asafe, salmista israelita",
+   "criado": "2026-11-29 17:53",
+   "animacoes": [
+    "balancar",
+    "flutuar",
+    "parado",
+    "piscar",
+    "pulsar",
+    "tremer"
+   ],
+   "motivo": "",
+   "origem": "procedural",
+   "tema": "neon_escuro"
+  },
+  "calcada_urbana_anoitecer__neon_escuro": {
+   "arquivo": "recursos/cenario/calcada_urbana_anoitecer__neon_escuro.v1.json",
+   "tipo": "cenario",
+   "hash": "d145d7522a6ee6de",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "cidade",
+    "calçada",
+    "comparação",
+    "injustiça",
+    "calcada",
+    "urbana"
+   ],
+   "nome": "Calçada urbana ao anoitecer",
+   "criado": "2026-11-29 17:56",
+   "animacoes": [],
+   "motivo": "",
+   "origem": "procedural",
+   "tema": "neon_escuro"
+  },
+  "marcador_dois_caminhos": {
+   "arquivo": "recursos/objeto/marcador_dois_caminhos.v1.json",
+   "tipo": "objeto",
+   "hash": "61bfffdd4d020320",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "dois caminhos",
+    "comparação",
+    "escolhas",
+    "avanço",
+    "dois",
+    "caminhos"
+   ],
+   "nome": "Dois caminhos em sentidos diferentes",
+   "criado": "2026-11-29 17:56",
+   "animacoes": [
+    "balancar",
+    "flutuar",
+    "parado",
+    "piscar",
+    "pulsar",
+    "tremer"
+   ],
+   "motivo": "",
+   "origem": "ia",
+   "tema": "neon_escuro"
+  },
+  "rua_israelita_antiga__neon_escuro": {
+   "arquivo": "recursos/cenario/rua_israelita_antiga__neon_escuro.v1.json",
+   "tipo": "cenario",
+   "hash": "5d98fb0be6ba1071",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "Israel antigo",
+    "rua",
+    "mercado",
+    "Asafe",
+    "uma"
+   ],
+   "nome": "Rua de uma cidade antiga de Israel",
+   "criado": "2026-11-29 17:59",
+   "animacoes": [],
+   "motivo": "",
+   "origem": "procedural",
+   "tema": "neon_escuro"
+  },
+  "beiral_pedra_asafe": {
+   "arquivo": "recursos/objeto/beiral_pedra_asafe.v1.json",
+   "tipo": "objeto",
+   "hash": "f1ff949bc2623ae7",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "pedra",
+    "beiral",
+    "instabilidade",
+    "quase cair"
+   ],
+   "nome": "Beiral de pedra agarrado por Asafe",
+   "criado": "2026-11-29 17:59",
+   "animacoes": [
+    "balancar",
+    "flutuar",
+    "parado",
+    "piscar",
+    "pulsar",
+    "tremer"
+   ],
+   "motivo": "",
+   "origem": "ia",
+   "tema": "neon_escuro"
+  },
+  "escritorio_moderno_noite__neon_escuro": {
+   "arquivo": "recursos/cenario/escritorio_moderno_noite__neon_escuro.v1.json",
+   "tipo": "cenario",
+   "hash": "00f62012d6eaa4a8",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "escritório",
+    "trabalho",
+    "colega",
+    "comparação",
+    "escritorio",
+    "contemporaneo"
+   ],
+   "nome": "Escritório contemporâneo após o expediente",
+   "criado": "2026-11-29 18:02",
+   "animacoes": [],
+   "motivo": "",
+   "origem": "procedural",
+   "tema": "neon_escuro"
+  },
+  "certificado_reconhecimento": {
+   "arquivo": "recursos/objeto/certificado_reconhecimento.v1.json",
+   "tipo": "objeto",
+   "hash": "f93a107b8b936388",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "certificado",
+    "elogio",
+    "recompensa",
+    "trabalho",
+    "reconhecimento"
+   ],
+   "nome": "Certificado de reconhecimento entregue ao colega",
+   "criado": "2026-11-29 18:02",
+   "animacoes": [
+    "balancar",
+    "flutuar",
+    "parado",
+    "piscar",
+    "pulsar",
+    "tremer"
+   ],
+   "motivo": "",
+   "origem": "ia",
+   "tema": "neon_escuro"
+  },
+  "auditorio_aplausos_noturno__neon_escuro": {
+   "arquivo": "recursos/cenario/auditorio_aplausos_noturno__neon_escuro.v1.json",
+   "tipo": "cenario",
+   "hash": "2e6695ed429d5b2a",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "salão",
+    "aplausos",
+    "recompensa",
+    "injustiça",
+    "salao",
+    "cheio"
+   ],
+   "nome": "Salão cheio durante uma premiação",
+   "criado": "2026-11-29 18:04",
+   "animacoes": [],
+   "motivo": "",
+   "origem": "ia",
+   "tema": "neon_escuro"
+  },
+  "podio_premiacao": {
+   "arquivo": "recursos/objeto/podio_premiacao.v1.json",
+   "tipo": "objeto",
+   "hash": "f8f310f021e94e8d",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "pódio",
+    "troféu",
+    "aplausos",
+    "recompensa",
+    "podio",
+    "com"
+   ],
+   "nome": "Pódio com troféu e aplausos",
+   "criado": "2026-11-29 18:04",
+   "animacoes": [
+    "balancar",
+    "flutuar",
+    "parado",
+    "piscar",
+    "pulsar",
+    "tremer"
+   ],
+   "motivo": "",
+   "origem": "ia",
+   "tema": "neon_escuro"
+  },
+  "santuario_israelita_interior__neon_escuro": {
+   "arquivo": "recursos/cenario/santuario_israelita_interior__neon_escuro.v1.json",
+   "tipo": "cenario",
+   "hash": "14636ddb6de2ce25",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "santuário",
+    "templo",
+    "oração",
+    "Asafe",
+    "interior",
+    "santuario"
+   ],
+   "nome": "Interior de santuário israelita antigo",
+   "criado": "2026-11-29 18:07",
+   "animacoes": [],
+   "motivo": "",
+   "origem": "procedural",
+   "tema": "neon_escuro"
+  },
+  "lamparina_oleo": {
+   "arquivo": "recursos/objeto/lamparina_oleo.v1.json",
+   "tipo": "objeto",
+   "hash": "4b244d4e8d01de14",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "lamparina",
+    "óleo",
+    "templo",
+    "luz",
+    "oleo"
+   ],
+   "nome": "Lamparina de óleo do santuário",
+   "criado": "2026-11-29 18:07",
+   "animacoes": [
+    "balancar",
+    "flutuar",
+    "parado",
+    "piscar",
+    "pulsar",
+    "tremer"
+   ],
+   "motivo": "",
+   "origem": "ia",
+   "tema": "neon_escuro"
+  },
+  "feixe_luz_piso_santuario": {
+   "arquivo": "recursos/objeto/feixe_luz_piso_santuario.v1.json",
+   "tipo": "objeto",
+   "hash": "df27a5e2ffbd1d6f",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "luz",
+    "oração",
+    "mudança de perspectiva",
+    "santuário",
+    "feixe"
+   ],
+   "nome": "Feixe de luz cruzando o piso do santuário",
+   "criado": "2026-11-29 18:08",
+   "animacoes": [
+    "balancar",
+    "flutuar",
+    "parado",
+    "piscar",
+    "pulsar",
+    "tremer"
+   ],
+   "motivo": "",
+   "origem": "ia",
+   "tema": "neon_escuro"
+  },
+  "casa_antiga_a_beira_do_abismo__neon_escuro": {
+   "arquivo": "recursos/cenario/casa_antiga_a_beira_do_abismo__neon_escuro.v1.json",
+   "tipo": "cenario",
+   "hash": "d3d0c718fda6f933",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "casa",
+    "encosta",
+    "fragilidade",
+    "vantagem temporária",
+    "antiga"
+   ],
+   "nome": "Casa antiga junto a uma encosta erodida",
+   "criado": "2026-11-29 18:10",
+   "animacoes": [],
+   "motivo": "",
+   "origem": "ia",
+   "tema": "neon_escuro"
+  },
+  "casa_rica_encosta_fragil": {
+   "arquivo": "recursos/objeto/casa_rica_encosta_fragil.v1.json",
+   "tipo": "objeto",
+   "hash": "e36b5c3201e360b8",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "casa rica",
+    "fragilidade",
+    "instabilidade",
+    "arrogância",
+    "casa",
+    "opulenta"
+   ],
+   "nome": "Casa opulenta sobre terreno instável",
+   "criado": "2026-11-29 18:11",
+   "animacoes": [
+    "balancar",
+    "flutuar",
+    "parado",
+    "piscar",
+    "pulsar",
+    "tremer"
+   ],
+   "motivo": "",
+   "origem": "ia",
+   "tema": "neon_escuro"
+  },
+  "corredor_forense_distante__neon_escuro": {
+   "arquivo": "recursos/cenario/corredor_forense_distante__neon_escuro.v1.json",
+   "tipo": "cenario",
+   "hash": "2613d9575aef202e",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "tribunal",
+    "corredor",
+    "demora",
+    "justiça"
+   ],
+   "nome": "Corredor de tribunal visto à distância",
+   "criado": "2026-11-29 18:11",
+   "animacoes": [],
+   "motivo": "",
+   "origem": "ia",
+   "tema": "neon_escuro"
+  },
+  "porta_sala_audiencia_fechada": {
+   "arquivo": "recursos/objeto/porta_sala_audiencia_fechada.v1.json",
+   "tipo": "objeto",
+   "hash": "dc93c51d76ce14be",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "tribunal",
+    "porta",
+    "espera",
+    "reparação",
+    "fechada"
+   ],
+   "nome": "Porta fechada da sala de audiência",
+   "criado": "2026-11-29 18:13",
+   "animacoes": [
+    "balancar",
+    "flutuar",
+    "parado",
+    "piscar",
+    "pulsar",
+    "tremer"
+   ],
+   "motivo": "",
+   "origem": "ia",
+   "tema": "neon_escuro"
+  },
+  "exterior_santuario_ao_amanhecer__neon_escuro": {
+   "arquivo": "recursos/cenario/exterior_santuario_ao_amanhecer__neon_escuro.v1.json",
+   "tipo": "cenario",
+   "hash": "6535136bb55c3c2e",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "santuário",
+    "amanhecer",
+    "Asafe",
+    "recomeço",
+    "exterior",
+    "santuario"
+   ],
+   "nome": "Exterior do santuário ao amanhecer",
+   "criado": "2026-11-29 18:13",
+   "animacoes": [],
+   "motivo": "",
+   "origem": "ia",
+   "tema": "neon_escuro"
+  },
+  "degraus_santuario_firmes": {
+   "arquivo": "recursos/objeto/degraus_santuario_firmes.v1.json",
+   "tipo": "objeto",
+   "hash": "82768823a2201efa",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "degraus",
+    "chão",
+    "firmeza",
+    "santuário",
+    "pedra"
+   ],
+   "nome": "Degraus de pedra firmes do santuário",
+   "criado": "2026-11-29 18:14",
+   "animacoes": [
+    "balancar",
+    "flutuar",
+    "parado",
+    "piscar",
+    "pulsar",
+    "tremer"
+   ],
+   "motivo": "",
+   "origem": "ia",
+   "tema": "neon_escuro"
+  },
+  "rua_cidade_ao_nascer_do_sol__neon_escuro": {
+   "arquivo": "recursos/cenario/rua_cidade_ao_nascer_do_sol__neon_escuro.v1.json",
+   "tipo": "cenario",
+   "hash": "78998709c0af6d64",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "cidade",
+    "amanhecer",
+    "seguir em frente",
+    "integridade",
+    "rua"
+   ],
+   "nome": "Rua da cidade ao nascer do sol",
+   "criado": "2026-11-29 18:14",
+   "animacoes": [],
+   "motivo": "",
+   "origem": "ia",
+   "tema": "neon_escuro"
+  },
+  "balanca_quebrada_chao": {
+   "arquivo": "recursos/objeto/balanca_quebrada_chao.v1.json",
+   "tipo": "objeto",
+   "hash": "62a47a968d5bc380",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "balança",
+    "justiça",
+    "mal",
+    "não se render",
+    "balanca",
+    "justica"
+   ],
+   "nome": "Balança da justiça quebrada no chão",
+   "criado": "2026-11-29 18:16",
+   "animacoes": [
+    "balancar",
+    "flutuar",
+    "parado",
+    "piscar",
+    "pulsar",
+    "tremer"
+   ],
+   "motivo": "",
+   "origem": "ia",
+   "tema": "neon_escuro"
+  },
+  "terraco_urbano_amanhecer__neon_escuro": {
+   "arquivo": "recursos/cenario/terraco_urbano_amanhecer__neon_escuro.v1.json",
+   "tipo": "cenario",
+   "hash": "984679bd14e759d5",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "terraço",
+    "cidade",
+    "amanhecer",
+    "esperança",
+    "terraco",
+    "urbano"
+   ],
+   "nome": "Terraço urbano diante do nascer do sol",
+   "criado": "2026-11-29 18:17",
+   "animacoes": [],
+   "motivo": "",
+   "origem": "procedural",
+   "tema": "neon_escuro"
+  },
+  "cenario_cidade_dia__neon_escuro": {
+   "arquivo": "recursos/cenario/cenario_cidade_dia__neon_escuro.v1.json",
+   "tipo": "cenario",
+   "hash": "376ffc4e8fae9d1d",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "cidade",
+    "dia",
+    "cenario"
+   ],
+   "nome": "Cenario cidade",
+   "criado": "2026-11-30 08:36",
+   "animacoes": [],
+   "motivo": "",
+   "origem": "procedural",
+   "tema": "neon_escuro"
   }
  }
 }

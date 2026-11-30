@@ -1,1 +1,1 @@
-O roteiro completo, com 16 cenas e prompts visuais, está no canvas.
+Roteiro completo em JSON, com 12 cenas, narração, prompts visuais, opções de título e metadados para o vídeo.

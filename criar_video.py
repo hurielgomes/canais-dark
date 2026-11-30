@@ -918,25 +918,66 @@ def imagem_pexels(chave, busca, indice, destino):
     return _salvar_bytes_imagem(_requisicao(req2, timeout=120), destino)
 
 
-def video_pixabay(chave, busca, indice, destino):
+# STOCK_RELEVANCE_PATCH_V3_BEGIN
+_STOCK_STOPWORDS = {
+    "the", "and", "for", "with", "from", "into", "that", "this", "when", "where", "why", "how",
+    "a", "an", "of", "to", "in", "on", "at", "by", "or", "is", "are", "was", "were",
+    "do", "does", "did", "as", "it", "his", "her", "their", "them", "he", "she", "they",
+    "video", "footage", "stock", "scene", "cinematic", "realistic", "background",
+}
+_STOCK_BAD_TAGS = {
+    "green screen", "greenscreen", "chroma key", "confetti", "fireworks", "social media",
+    "facebook", "instagram", "tiktok", "youtube subscribe", "subscribe button", "birds",
+}
+
+def _stock_tokens(text):
+    text = unicodedata.normalize("NFKD", str(text or "")).encode("ascii", "ignore").decode().lower()
+    return {w for w in re.findall(r"[a-z0-9]+", text) if len(w) > 2 and w not in _STOCK_STOPWORDS}
+
+def _stock_metadata(hit):
+    return (str(hit.get("tags") or "") + " " + str(hit.get("title") or "")).strip()
+
+def _stock_relevance(hit, query, narration=""):
+    query_terms = _stock_tokens(query)
+    narration_terms = _stock_tokens(narration)
+    metadata_terms = _stock_tokens(_stock_metadata(hit))
+    query_matches = query_terms & metadata_terms
+    narration_matches = narration_terms & metadata_terms
+    score = len(query_matches) * 3 + len(narration_matches - query_terms)
+    raw_tags = str(hit.get("tags") or "").lower()
+    if any(bad in raw_tags for bad in _STOCK_BAD_TAGS):
+        if not any(bad in str(query).lower() for bad in _STOCK_BAD_TAGS):
+            return -100, query_matches, narration_matches
+    return score, query_matches, narration_matches
+
+def video_pixabay(chave, busca, indice, destino, narracao=""):
     url = "https://pixabay.com/api/videos/?" + urllib.parse.urlencode({
         "key": chave, "q": busca[:100], "per_page": 15, "safesearch": "true"})
     req = urllib.request.Request(url, headers={"User-Agent": "criar-video/1.0"})
     hits = json.loads(_requisicao(req, timeout=30).decode("utf-8")).get("hits") or []
     candidatos = []
-    for h in hits:
-        v = h.get("videos") or {}
-        for tam in ("large", "medium"):
-            if (v.get(tam) or {}).get("url"):
-                candidatos.append((v[tam]["url"], h.get("duration", 0)))
+    for hit in hits:
+        score, query_matches, narration_matches = _stock_relevance(hit, busca, narracao)
+        # Requer ao menos uma correspondencia com os termos da busca; evita videos aleatorios.
+        if score < 3 or not query_matches:
+            continue
+        videos = hit.get("videos") or {}
+        for size in ("large", "medium"):
+            if (videos.get(size) or {}).get("url"):
+                candidatos.append({"url": videos[size]["url"], "duration": hit.get("duration", 0),
+                                 "score": score, "tags": hit.get("tags", "")})
                 break
     if not candidatos:
-        raise RuntimeError(f"sem videos para '{busca}'")
-    longos = [c for c in candidatos if c[1] >= 4] or candidatos
-    alvo = longos[indice % len(longos)][0]
+        raise RuntimeError(f"sem video suficientemente relevante para '{busca}'")
+    longos = [c for c in candidatos if c["duration"] >= 4] or candidatos
+    longos.sort(key=lambda c: c["score"], reverse=True)
+    melhor_score = longos[0]["score"]
+    faixa = [c for c in longos if c["score"] >= melhor_score - 1]
+    alvo = faixa[indice % len(faixa)]["url"]
     caminho = destino.with_suffix(".mp4")
     baixar(alvo, caminho)
     return caminho
+# STOCK_RELEVANCE_PATCH_V3_END
 
 
 def video_simulado(destino):
@@ -984,13 +1025,14 @@ class FontesDeImagem:
 
     def gerar_video(self, cena, indice, destino):
         busca = cena.get("busca_stock") or ""
+        narracao = cena.get("narracao") or ""
         if not (self.video_ativo and busca):
             return None
         try:
-            return video_pixabay(self.cfg["pixabay_api_key"], busca, indice, destino)
+            return video_pixabay(self.cfg["pixabay_api_key"], busca, indice, destino, narracao)
         except Exception as e:  # noqa
             msg = str(e)
-            info(f"   [video] nao achei video para a cena {indice}: {msg[:140]}")
+            info(f"   [video] nao achei video relevante para a cena {indice}: {msg[:140]}")
             if any(k.lower() in msg.lower() for k in ERROS_FATAIS):
                 info("   [video] desativado nesta execucao (limite ou chave).")
                 self.video_ativo = False
@@ -1490,7 +1532,8 @@ def _criar_frames_encerramento(pasta_frames, logo_path, width, height, nome_cana
             d.line((icon_x, icon_y-icon_r*0.45, icon_x, icon_y+icon_r*0.45), fill=(255,255,255,int(245*fade_in)), width=max(2,icon_r//5))
         else:
             d.line((icon_x-icon_r*0.45, icon_y, icon_x-icon_r*0.05, icon_y+icon_r*0.35, icon_x+icon_r*0.5, icon_y-icon_r*0.4), fill=(255,255,255,int(245*fade_in)), width=max(2,icon_r//5))
-        text_x = pill_x + int(pill_h*0.85)
+        # Centraliza o texto no botao, mantendo o icone a esquerda.
+        text_x = center_x - text_w // 2
         d.text((text_x, pill_y + (pill_h-(bbt[3]-bbt[1]))//2-bbt[1]), btn_text, font=cta_font, fill=(255,255,255,int(245*fade_in)))
         frame.save(pasta_frames / f"frame_{i:04d}.png")
     return n
@@ -1546,9 +1589,10 @@ def aplicar_branding_video(video_path, canal, formato="16x9"):
     if not watermark and not use_intro:
         return _aplicar_encerramento_video(video_path, canal, identidade, logo, formato)
     width, height = FORMATOS.get(formato, FORMATOS["16x9"])
-    opacity = min(1.0, max(0.05, float(marca.get("opacidade", 0.62))))
+    # Marca d agua: 100% opaca e 50% maior, inclusive tamanho configurado.
+    opacity = 1.0
     pct_default = 6.5 if height > width else 5.0
-    pct = min(0.20, max(0.03, float(marca.get("largura_percentual", pct_default)) / 100.0))
+    pct = min(0.20, max(0.03, float(marca.get("largura_percentual", pct_default)) * 1.5 / 100.0))
     pos = str(marca.get("posicao", "superior_direita"))
     margin = max(24, int(min(width, height) * 0.035))
     logo_w = max(64, int(width * pct))
@@ -1977,3 +2021,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# IDENTIDADE_VISUAL_PATCH_V4_BEGIN

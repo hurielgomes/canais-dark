@@ -391,13 +391,45 @@ def _parse_json_direcao(texto, roteiro, llm, log=print, cv=None):
         ) from segundo_erro
 
 
-def planejar_arte_ia(roteiro, catalogo, llm, cv, categoria=None, tema_fixo=None, log=print):
+
+
+# Perfil visual isolado do canal Minuto de Fe: somente categoria Religiao.
+PERFIL_VISUAL_MINUTO_FE = r"""
+
+PERFIL VISUAL ESPECIAL — MINUTO DE FÉ (somente quando canal Minuto de Fé e categoria Religião):
+- Conte a narrativa com cenas ilustradas concretas, com pessoas em situações contextualizadas; não use sequência de objetos simbólicos isolados.
+- Dilemas atuais: cenários contemporâneos, roupas naturais, expressões e ações coerentes com a situação.
+- Narrativas bíblicas: ambientes e vestimentas historicamente inspirados no período bíblico; personagens e ações reconhecíveis.
+- Quando a narração mudar entre presente e passagem bíblica, faça a transição visual de contexto de forma clara.
+- Componha cada cena com profundidade (primeiro plano, plano intermediário e fundo), interação, emoção e iluminação cinematográfica de ilustração narrativa 2.5D.
+- Estilo adulto, pictórico/storybook cinematográfico, não infantil nem caricatural. Paleta preferencial: terrosos, marrom, areia/bege, dourado/âmbar e azul-acinzentado, ajustando luz e cores à emoção.
+- Descreva ações, ambiente, personagens, roupas, expressões e relações entre elementos de forma específica. Cada cena deve representar visualmente a fala, não apenas uma metáfora vaga.
+- Evite neon futurista, hologramas, HUD, interfaces, gráficos, placas flutuantes, fundos vazios e repetição de objetos soltos sem contexto. Bíblia, cruz, vela ou feixes de luz só entram quando a narração justificar.
+- Continue usando exclusivamente o sistema existente de recursos JSON/SVG e biblioteca M1; não solicite imagens externas, footage ou mudança de mecanismo.
+"""
+
+def _normalizar_perfil(txt):
+    txt = unicodedata.normalize("NFKD", str(txt or "").lower())
+    return "".join(c for c in txt if not unicodedata.combining(c))
+
+def _ativar_perfil_minuto_fe(categoria, tema_fixo, canal):
+    # canal pode ser passado posteriormente; nesta chamada usamos o canal capturado no escopo de planejar_arte_ia.
+    cat = _normalizar_perfil(categoria)
+    dados = json.dumps(canal or {}, ensure_ascii=False).lower()
+    nome = _normalizar_perfil(dados)
+    eh_religiao = cat in ("religiao", "religious", "religiosa")
+    eh_minuto_fe = "minuto de fe" in nome or "minuto_de_fe" in nome or "minutodefe" in nome
+    return eh_religiao and eh_minuto_fe
+
+def planejar_arte_ia(roteiro, catalogo, llm, cv, categoria=None, tema_fixo=None, log=print, canal=None):
     """Gemini escolhe tema + recursos existentes e PEDE os que faltam (descricao visual). Ids invalidos sao descartados.
     Devolve (planos, tema_escolhido_pela_ia|None)."""
     cat = [{"id": r["id"], "tipo": r["tipo"], "nome": r.get("nome", ""), "tags": r.get("tags", []), "animacoes": r.get("animacoes", []),
             **({"tema": r["tema"]} if r.get("tema") else {})} for r in catalogo]
     cenas = [{"n": i + 1, "narracao": c["narracao"], "visual": c.get("imagem", "")} for i, c in enumerate(roteiro["cenas"])]
-    prompt = (PROMPT_ARTE + "\n" + _prompt_tema(tema_fixo, categoria) + f"\nTITULO: {roteiro.get('titulo', '')}\n\nCATALOGO (reutilizaveis; cenarios com 'tema' so servem a esse tema):\n{json.dumps(cat, ensure_ascii=False)}"
+    perfil_minuto_fe = _ativar_perfil_minuto_fe(categoria, tema_fixo, canal)
+    prompt_base = PROMPT_ARTE + (PERFIL_VISUAL_MINUTO_FE if perfil_minuto_fe else "")
+    prompt = (prompt_base + "\n" + _prompt_tema(tema_fixo, categoria) + f"\nTITULO: {roteiro.get('titulo', '')}\n\nCATALOGO (reutilizaveis; cenarios com 'tema' so servem a esse tema):\n{json.dumps(cat, ensure_ascii=False)}"
               f"\n\nCENAS:\n{json.dumps(cenas, ensure_ascii=False)}")
     dados = _parse_json_direcao(llm(prompt, True), roteiro, llm, log, cv)
     ids = {x["id"]: x for x in catalogo}
@@ -720,7 +752,7 @@ def dirigir(roteiro, duracoes, bib, modo="auto", cfg=None, cv=None, log=print, c
         # a IA so ve recursos de qualidade (curados/desenhados por IA): icones procedurais de reserva nao sao oferecidos
         cat_ia = [r for r in cat if r.get("origem") != "procedural"]
         try:
-            planos, tema_ia = planejar_arte_ia(roteiro, cat_ia, llm, cv, categoria, tema_fixo, log)
+            planos, tema_ia = planejar_arte_ia(roteiro, cat_ia, llm, cv, categoria, tema_fixo, log, canal)
             log(f"   direcao de arte: {nome_ia}")
         except Exception as e:  # noqa
             log(f"   direcao de arte por {nome_ia} falhou ({str(e)[:140]}); usando o diretor local.")
@@ -737,3 +769,5 @@ def dirigir(roteiro, duracoes, bib, modo="auto", cfg=None, cv=None, log=print, c
     cat = catalogo_aprovado(bib)
     return [plano_para_cena(p, cat, c["narracao"], duracoes[i], i, " ".join(str(c.get(k, "")) for k in ("imagem", "busca_stock")), bib=bib, tema=tema)
             for i, (p, c) in enumerate(zip(planos, roteiro["cenas"]))]
+
+# MINUTO_FE_25D_PROFILE_V2
