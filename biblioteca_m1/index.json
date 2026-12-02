@@ -2574,6 +2574,24 @@
    "motivo": "",
    "origem": "procedural",
    "tema": "neon_escuro"
+  },
+  "cenario_cidade_apagado__neon_escuro": {
+   "arquivo": "recursos/cenario/cenario_cidade_apagado__neon_escuro.v1.json",
+   "tipo": "cenario",
+   "hash": "61184f952181c771",
+   "versao": 1,
+   "status": "aprovado",
+   "tags": [
+    "cidade",
+    "apagado",
+    "cenario"
+   ],
+   "nome": "Cenario cidade",
+   "criado": "2026-12-01 21:46",
+   "animacoes": [],
+   "motivo": "",
+   "origem": "procedural",
+   "tema": "neon_escuro"
   }
  }
 }

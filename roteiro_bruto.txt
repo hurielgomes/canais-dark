@@ -1,1 +1,3 @@
-Roteiro completo em JSON, com 12 cenas, narração, prompts visuais, opções de título e metadados para o vídeo.
+GPT-6 Luna
+Roteiro: agradar a todos
+CODE · JSON

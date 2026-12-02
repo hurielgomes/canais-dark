@@ -759,46 +759,57 @@ def gerar_voz(roteiro, pasta, canal, simular):
     pasta_audio = pasta / "audio"
     pasta_audio.mkdir(exist_ok=True)
     kokoro = None
-    usar_voicebox = str((canal.get("tts") or {}).get("motor", "kokoro")).lower() == "voicebox" and not simular
-    voicebox_ok = 0
-    wavs = []
-    for i, c in enumerate(roteiro["cenas"], 1):
-        wav = pasta_audio / f"{i:02d}.wav"
-        wavs.append(wav)
-        if wav.exists():
-            continue
-        info(f"   voz da cena {i}/{len(roteiro['cenas'])}")
-        if simular:
-            wav_simulado(wav, max(2.0, len(c["narracao"].split()) / PALAVRAS_POR_SEGUNDO),
+    tts_cfg = canal.get("tts") or {}
+    usar_voicebox = str(tts_cfg.get("motor", "kokoro")).lower() == "voicebox" and not simular
+    wavs = [pasta_audio / f"{i:02d}.wav" for i in range(1, len(roteiro["cenas"]) + 1)]
+    pendentes = [(i, c) for i, c in enumerate(roteiro["cenas"], 1) if not wavs[i - 1].exists()]
+
+    if simular:
+        for i, c in pendentes:
+            info(f"   voz da cena {i}/{len(roteiro['cenas'])}")
+            wav_simulado(wavs[i - 1], max(2.0, len(c["narracao"].split()) / PALAVRAS_POR_SEGUNDO),
                          PAUSA_GANCHO if i == 1 else None)
-            continue
+    else:
         import numpy as np
         import soundfile as sf
-        try:        # silabada (Pyphen, opcional) so no texto enviado a voz; as legendas usam a fala original
-            from pronuncia_pt import preparar_para_voz
-            texto_voz = preparar_para_voz(c["narracao"], canal)
-        except Exception:  # noqa
-            texto_voz = c["narracao"]
-        amostras = None
-        if usar_voicebox:
-            # Voicebox (opcional, canal.json -> "tts": {"motor": "voicebox", ...}); se falhar na 1a cena, o video inteiro usa Kokoro
+
+        def texto_para_voz(cena):
+            try:
+                from pronuncia_pt import preparar_para_voz
+                return preparar_para_voz(cena["narracao"], canal)
+            except Exception:  # noqa
+                return cena["narracao"]
+
+        textos = {i: texto_para_voz(c) for i, c in pendentes}
+        resultados_voicebox = None
+        if usar_voicebox and pendentes:
             try:
                 import tts_voicebox
-                amostras, taxa = tts_voicebox.narrar(texto_voz, canal, i == 1, info)
-                voicebox_ok += 1
+                max_workers = max(1, min(3, int(tts_cfg.get("paralelismo", 2))))
+                info(f"   VoiceBox: gerando {len(pendentes)} cenas com até {max_workers} tarefas simultâneas...")
+                resultados_voicebox = tts_voicebox.narrar_lote(
+                    [textos[i] for i, _ in pendentes], canal,
+                    ganchos=[i == 1 for i, _ in pendentes],
+                    log=info, max_workers=max_workers)
             except Exception as e:  # noqa
-                if voicebox_ok > 0 or not (canal.get("tts") or {}).get("fallback_kokoro", True):
-                    raise RuntimeError(f"Voicebox falhou na cena {i}: {e}. As cenas ja geradas ficam salvas; abra o Voicebox e rode de novo para continuar.")
-                info(f"   Voicebox indisponivel ({str(e)[:160]}); usando Kokoro em todo o video.")
+                if not tts_cfg.get("fallback_kokoro", True):
+                    raise RuntimeError(f"VoiceBox falhou durante a narração: {e}")
+                info(f"   VoiceBox indisponível/instável ({str(e)[:180]}); usando Kokoro em todas as cenas ainda não geradas.")
                 usar_voicebox = False
-        if amostras is None:
-            if kokoro is None:
-                kokoro = carregar_kokoro()
-            vel = float(canal["velocidade"]) * (float(canal["velocidade_gancho"]) if i == 1 else 1.0)
-            amostras, taxa = kokoro.create(texto_voz, voice=canal["voz"], speed=vel, lang=canal["idioma_tts"])
-        pad = np.zeros(int(taxa * (PAUSA_GANCHO if i == 1 else PAUSA_CENA)), dtype=amostras.dtype)
-        pad_ini = np.zeros(int(taxa * 0.15), dtype=amostras.dtype)
-        sf.write(str(wav), np.concatenate([pad_ini, amostras, pad]), taxa)
+
+        for pos, (i, c) in enumerate(pendentes):
+            info(f"   voz da cena {i}/{len(roteiro['cenas'])}")
+            if resultados_voicebox is not None:
+                amostras, taxa = resultados_voicebox[pos]
+            else:
+                if kokoro is None:
+                    kokoro = carregar_kokoro()
+                vel = float(canal["velocidade"]) * (float(canal["velocidade_gancho"]) if i == 1 else 1.0)
+                amostras, taxa = kokoro.create(textos[i], voice=canal["voz"], speed=vel, lang=canal["idioma_tts"])
+            pad = np.zeros(int(taxa * (PAUSA_GANCHO if i == 1 else PAUSA_CENA)), dtype=amostras.dtype)
+            pad_ini = np.zeros(int(taxa * 0.15), dtype=amostras.dtype)
+            sf.write(str(wavs[i - 1]), np.concatenate([pad_ini, amostras, pad]), taxa)
+
     narracao = pasta / "narracao.wav"
     if not narracao.exists():
         (pasta_audio / "lista.txt").write_text("\n".join(f"file '{w.name}'" for w in wavs), encoding="utf-8")
@@ -918,66 +929,25 @@ def imagem_pexels(chave, busca, indice, destino):
     return _salvar_bytes_imagem(_requisicao(req2, timeout=120), destino)
 
 
-# STOCK_RELEVANCE_PATCH_V3_BEGIN
-_STOCK_STOPWORDS = {
-    "the", "and", "for", "with", "from", "into", "that", "this", "when", "where", "why", "how",
-    "a", "an", "of", "to", "in", "on", "at", "by", "or", "is", "are", "was", "were",
-    "do", "does", "did", "as", "it", "his", "her", "their", "them", "he", "she", "they",
-    "video", "footage", "stock", "scene", "cinematic", "realistic", "background",
-}
-_STOCK_BAD_TAGS = {
-    "green screen", "greenscreen", "chroma key", "confetti", "fireworks", "social media",
-    "facebook", "instagram", "tiktok", "youtube subscribe", "subscribe button", "birds",
-}
-
-def _stock_tokens(text):
-    text = unicodedata.normalize("NFKD", str(text or "")).encode("ascii", "ignore").decode().lower()
-    return {w for w in re.findall(r"[a-z0-9]+", text) if len(w) > 2 and w not in _STOCK_STOPWORDS}
-
-def _stock_metadata(hit):
-    return (str(hit.get("tags") or "") + " " + str(hit.get("title") or "")).strip()
-
-def _stock_relevance(hit, query, narration=""):
-    query_terms = _stock_tokens(query)
-    narration_terms = _stock_tokens(narration)
-    metadata_terms = _stock_tokens(_stock_metadata(hit))
-    query_matches = query_terms & metadata_terms
-    narration_matches = narration_terms & metadata_terms
-    score = len(query_matches) * 3 + len(narration_matches - query_terms)
-    raw_tags = str(hit.get("tags") or "").lower()
-    if any(bad in raw_tags for bad in _STOCK_BAD_TAGS):
-        if not any(bad in str(query).lower() for bad in _STOCK_BAD_TAGS):
-            return -100, query_matches, narration_matches
-    return score, query_matches, narration_matches
-
-def video_pixabay(chave, busca, indice, destino, narracao=""):
+def video_pixabay(chave, busca, indice, destino):
     url = "https://pixabay.com/api/videos/?" + urllib.parse.urlencode({
         "key": chave, "q": busca[:100], "per_page": 15, "safesearch": "true"})
     req = urllib.request.Request(url, headers={"User-Agent": "criar-video/1.0"})
     hits = json.loads(_requisicao(req, timeout=30).decode("utf-8")).get("hits") or []
     candidatos = []
-    for hit in hits:
-        score, query_matches, narration_matches = _stock_relevance(hit, busca, narracao)
-        # Requer ao menos uma correspondencia com os termos da busca; evita videos aleatorios.
-        if score < 3 or not query_matches:
-            continue
-        videos = hit.get("videos") or {}
-        for size in ("large", "medium"):
-            if (videos.get(size) or {}).get("url"):
-                candidatos.append({"url": videos[size]["url"], "duration": hit.get("duration", 0),
-                                 "score": score, "tags": hit.get("tags", "")})
+    for h in hits:
+        v = h.get("videos") or {}
+        for tam in ("large", "medium"):
+            if (v.get(tam) or {}).get("url"):
+                candidatos.append((v[tam]["url"], h.get("duration", 0)))
                 break
     if not candidatos:
-        raise RuntimeError(f"sem video suficientemente relevante para '{busca}'")
-    longos = [c for c in candidatos if c["duration"] >= 4] or candidatos
-    longos.sort(key=lambda c: c["score"], reverse=True)
-    melhor_score = longos[0]["score"]
-    faixa = [c for c in longos if c["score"] >= melhor_score - 1]
-    alvo = faixa[indice % len(faixa)]["url"]
+        raise RuntimeError(f"sem videos para '{busca}'")
+    longos = [c for c in candidatos if c[1] >= 4] or candidatos
+    alvo = longos[indice % len(longos)][0]
     caminho = destino.with_suffix(".mp4")
     baixar(alvo, caminho)
     return caminho
-# STOCK_RELEVANCE_PATCH_V3_END
 
 
 def video_simulado(destino):
@@ -1025,14 +995,13 @@ class FontesDeImagem:
 
     def gerar_video(self, cena, indice, destino):
         busca = cena.get("busca_stock") or ""
-        narracao = cena.get("narracao") or ""
         if not (self.video_ativo and busca):
             return None
         try:
-            return video_pixabay(self.cfg["pixabay_api_key"], busca, indice, destino, narracao)
+            return video_pixabay(self.cfg["pixabay_api_key"], busca, indice, destino)
         except Exception as e:  # noqa
             msg = str(e)
-            info(f"   [video] nao achei video relevante para a cena {indice}: {msg[:140]}")
+            info(f"   [video] nao achei video para a cena {indice}: {msg[:140]}")
             if any(k.lower() in msg.lower() for k in ERROS_FATAIS):
                 info("   [video] desativado nesta execucao (limite ou chave).")
                 self.video_ativo = False
@@ -1532,8 +1501,7 @@ def _criar_frames_encerramento(pasta_frames, logo_path, width, height, nome_cana
             d.line((icon_x, icon_y-icon_r*0.45, icon_x, icon_y+icon_r*0.45), fill=(255,255,255,int(245*fade_in)), width=max(2,icon_r//5))
         else:
             d.line((icon_x-icon_r*0.45, icon_y, icon_x-icon_r*0.05, icon_y+icon_r*0.35, icon_x+icon_r*0.5, icon_y-icon_r*0.4), fill=(255,255,255,int(245*fade_in)), width=max(2,icon_r//5))
-        # Centraliza o texto no botao, mantendo o icone a esquerda.
-        text_x = center_x - text_w // 2
+        text_x = pill_x + int(pill_h*0.85)
         d.text((text_x, pill_y + (pill_h-(bbt[3]-bbt[1]))//2-bbt[1]), btn_text, font=cta_font, fill=(255,255,255,int(245*fade_in)))
         frame.save(pasta_frames / f"frame_{i:04d}.png")
     return n
@@ -1589,10 +1557,9 @@ def aplicar_branding_video(video_path, canal, formato="16x9"):
     if not watermark and not use_intro:
         return _aplicar_encerramento_video(video_path, canal, identidade, logo, formato)
     width, height = FORMATOS.get(formato, FORMATOS["16x9"])
-    # Marca d agua: 100% opaca e 50% maior, inclusive tamanho configurado.
-    opacity = 1.0
+    opacity = min(1.0, max(0.05, float(marca.get("opacidade", 0.62))))
     pct_default = 6.5 if height > width else 5.0
-    pct = min(0.20, max(0.03, float(marca.get("largura_percentual", pct_default)) * 1.5 / 100.0))
+    pct = min(0.20, max(0.03, float(marca.get("largura_percentual", pct_default)) / 100.0))
     pos = str(marca.get("posicao", "superior_direita"))
     margin = max(24, int(min(width, height) * 0.035))
     logo_w = max(64, int(width * pct))
@@ -2021,5 +1988,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-# IDENTIDADE_VISUAL_PATCH_V4_BEGIN
