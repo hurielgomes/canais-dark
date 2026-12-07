@@ -43,7 +43,7 @@
   "tts": {
     "motor": "kokoro",
     "engine": "qwen",
-    "perfil": "Nicoly",
+    "perfil": "Humor",
     "idioma": "pt",
     "velocidade": 1.0,
     "velocidade_gancho": 1.0,

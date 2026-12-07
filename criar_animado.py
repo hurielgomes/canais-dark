@@ -53,7 +53,7 @@ INFO_ESTILOS = {
 - "passos": {"titulo": "ate 6 palavras", "passos": ["2 a 4 passos curtos, ate 9 palavras cada"]}
 - "lista": {"titulo": "ate 6 palavras", "itens": ["2 a 4 itens curtos, ate 9 palavras cada"]}
 - "destaque": {"frase": "uma ideia central, ate 14 palavras"}""",
-        "extra": "A cena 1 e sempre do tipo \"titulo\" e traz a pergunta de abertura. A ultima cena e do tipo \"destaque\" com a ideia final.",
+        "extra": "A cena 1 e sempre do tipo \"titulo\" e traz a pergunta de abertura. A ultima cena e do tipo \"destaque\" com a ideia final. Cada cena também pode incluir o campo opcional \"ilustracao\" descrito nas instruções exclusivas do Whiteboard.",
     },
     "telejornal": {
         "nome": "Telejornal Animado (economia, documentario)",
@@ -136,6 +136,14 @@ TIPOS DE CENA DISPONÍVEIS (o programa posiciona tudo sozinho; escreva só o con
 {info['tipos']}
 {info['extra']}
 
+{("DIREÇÃO DE ARTE EXCLUSIVA DO WHITEBOARD — ILUSTRAÇÕES ORIGINAIS EM SVG/JSON:\n"
+"Além do texto, planeje desenhos rabiscados que expliquem visualmente a narração. NÃO consulte, escolha ou reutilize uma biblioteca de ícones/desenhos. Crie cada ilustração especificamente para a cena, determinando exatamente o objeto, sua aparência, composição, proporções e detalhes.\n"
+"Quando uma ilustração realmente ajudar a compreensão, acrescente à cena o campo opcional 'ilustracao' neste formato: {\"viewBox\":[0,0,100,100],\"areas\":{\"16x9\":[x,y,largura,altura],\"9x16\":[x,y,largura,altura]},\"descricao\":\"descrição visual curta\",\"paths\":[{\"d\":\"comandos de caminho SVG\",\"cor\":\"preto\",\"w\":2.2}]}. 'areas' define uma posição própria para cada formato (16x9 e 9x16), usando coordenadas normalizadas de 0 a 1000 relativas ao quadro inteiro. 'viewBox' define a área interna do desenho. Se informar apenas 'area', ela será usada nos dois formatos. Cada 'd' deve ser um caminho SVG válido usando M/L/C/Q/Z (maiúsculas ou minúsculas); prefira curvas suaves e linhas com pequenas assimetrias para parecer rabisco manual. Use somente as cores preto, azul, laranja, verde e vermelho. A largura 'w' deve ficar entre 1 e 4 unidades do viewBox.\n"
+"Crie de 3 a 10 paths por ilustração, cada um representando um traço contínuo ou detalhe coerente. Desenhe contornos abertos quando fizer sentido; evite preenchimentos, gradientes, filtros, texto SVG, imagens incorporadas e efeitos digitais. O renderizador revela os paths como se uma mão estivesse desenhando com caneta.\n"
+"Componha desenhos simples, reconhecíveis e com intenção: por exemplo, sol com círculo irregular e raios separados; nuvem com contorno contínuo; pessoa com cabeça, tronco e membros em traços separados; esquema científico com objeto, raios e setas. Não use o mesmo desenho genérico em todas as cenas.\n"
+"A ilustração é opcional: use somente quando agregar explicação. Não ilustre toda cena por obrigação. Evite sobrepor título, textos, listas e legendas. Em 9:16, prefira áreas laterais ou inferiores livres; em 16:9, use composição lateral com espaço para texto. A área deve ficar dentro do quadro, sem encostar nas bordas.\n"
+"Exemplo de ideia (não copie literalmente): para explicar o pôr do sol, desenhe um sol parcialmente atrás do horizonte, três raios atravessando uma faixa que representa a atmosfera e pequenos traços indicando a dispersão da luz. Cada parte deve ser descrita em paths SVG próprios, não como nome de ícone." if estilo == "whiteboard" else "")}
+
 REGRAS DA NARRAÇÃO:
 - {religion_scene1_guidance} Proibido: "Neste vídeo", "Você sabia", "Hoje vamos falar" e introduções genéricas.
 - Frases curtas e linguagem falada. Uma ideia nova por cena. Para RELIGIÃO, narração contínua, com transições afirmativas: proibido terminar cenas intermediárias com perguntas, criar perguntas-ponte, mini-ganchos interrogativos ou sequências de pergunta-e-resposta. Reserve pergunta para o gancho inicial se fizer sentido e UMA pergunta curta contextualizada no final. Nos demais casos, mini-gancho a cada 2 ou 3 cenas pode ser usado com moderação.
@@ -213,6 +221,61 @@ def garantir_pergunta_final(r, categoria, tema=""):
     return ensure_closing_question(r, categoria, tema or r.get("tema", ""), r.get("tom", ""))
 
 
+def _validar_ilustracao_whiteboard(il, indice_cena):
+    """Valida o SVG declarativo do Whiteboard sem aceitar recursos ou código executável."""
+    def falha(msg):
+        cv.erro(f"cena {indice_cena}: ilustracao invalida ({msg}).")
+    if not isinstance(il, dict):
+        falha("esperado objeto JSON")
+    vb = il.get("viewBox", [0, 0, 100, 100])
+    area = il.get("area")
+    areas = il.get("areas")
+    paths = il.get("paths")
+    if not isinstance(vb, list) or len(vb) != 4 or not all(isinstance(x, (int, float)) for x in vb):
+        falha("viewBox deve conter quatro numeros")
+    if vb[2] <= 0 or vb[3] <= 0 or vb[2] > 10000 or vb[3] > 10000:
+        falha("dimensoes viewBox fora do limite")
+    caixas = []
+    if isinstance(areas, dict):
+        caixas.extend(areas.get(fmt) for fmt in ("16x9", "9x16") if areas.get(fmt) is not None)
+    elif area is not None:
+        caixas.append(area)
+    if not caixas:
+        falha("informe area ou areas para 16x9/9x16")
+    for caixa in caixas:
+        if not isinstance(caixa, list) or len(caixa) != 4 or not all(isinstance(x, (int, float)) for x in caixa):
+            falha("cada area deve conter x, y, largura e altura")
+        if caixa[2] <= 0 or caixa[3] <= 0 or any(x < 0 or x > 1000 for x in caixa) or caixa[0] + caixa[2] > 1000 or caixa[1] + caixa[3] > 1000:
+            falha("area deve ficar dentro do quadro normalizado 0..1000")
+    if not isinstance(paths, list) or not 1 <= len(paths) <= 18:
+        falha("informe de 1 a 18 paths")
+    cores = {"preto", "azul", "laranja", "verde", "vermelho"}
+    for j, path in enumerate(paths, 1):
+        if not isinstance(path, dict) or not isinstance(path.get("d"), str):
+            falha(f"path {j} sem atributo d")
+        d = path["d"].strip()
+        if not d or len(d) > 12000 or any(c in d for c in '<>&'):
+            falha(f"path {j} contem dados invalidos ou excede o limite")
+        if path.get("cor", "preto") not in cores:
+            falha(f"cor do path {j} nao permitida")
+        largura = path.get("w", 2.2)
+        if not isinstance(largura, (int, float)) or not 1 <= largura <= 4:
+            falha(f"largura do path {j} deve ficar entre 1 e 4")
+        # Apenas comandos de geometria SVG; bloqueia atributos, CSS, URLs e qualquer marcação.
+        if re.search(r"[^MmLlHhVvCcSsQqTtAaZz0-9eE+.,\-\s]", d):
+            falha(f"path {j} contem caracteres nao permitidos")
+        try:
+            from estudio.cenas2d.recursos import svgpath
+            subpaths = svgpath.parse(d)
+        except Exception as exc:
+            falha(f"path {j} nao e um caminho SVG valido: {str(exc)[:100]}")
+        for pontos, _fechado in subpaths:
+            for px, py in pontos:
+                if px < vb[0] - vb[2] * 0.15 or px > vb[0] + vb[2] * 1.15 or py < vb[1] - vb[3] * 0.15 or py > vb[1] + vb[3] * 1.15:
+                    falha(f"path {j} ultrapassa os limites do viewBox")
+    return il
+
+
 def validar(r, estilo, categoria="curiosidades"):
     if not isinstance(r, dict) or not r.get("cenas"):
         cv.erro("roteiro sem a lista 'cenas'.")
@@ -227,6 +290,8 @@ def validar(r, estilo, categoria="curiosidades"):
         for campo in CAMPOS_OBRIGATORIOS[(estilo, c["tipo"])]:
             if not c.get(campo):
                 cv.erro(f"cena {i} ({c['tipo']}) sem o campo '{campo}'.")
+        if estilo == "whiteboard" and c.get("ilustracao") is not None:
+            c["ilustracao"] = _validar_ilustracao_whiteboard(c["ilustracao"], i)
     r.setdefault("titulo", "video")
     r.setdefault("descricao", "")
     r.setdefault("tags", [])

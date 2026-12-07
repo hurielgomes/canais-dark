@@ -11,6 +11,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
 from ..nucleo import Tela, clamp, ease_in_out, hex2, janela, legenda_palavras, degrade_vertical
+from ..cenas2d.recursos import svgpath as _svgpath
 
 CORES = {"preto": hex2("#23262c"), "azul": hex2("#2a5cb3"), "laranja": hex2("#d97757"), "verde": hex2("#3c8a5a"), "vermelho": hex2("#c0392b")}
 _EMS = json.loads((Path(__file__).resolve().parent.parent / "fonts" / "EMSTech.json").read_text(encoding="utf-8"))["glyphs"]
@@ -58,6 +59,8 @@ def construir(item):
     if t == "arco":
         return [arco_pts(item["cx"], item["cy"], item["R"], item["a0"], item["a1"])], None
     if t == "linha":
+        return [[tuple(p) for p in item["pontos"]]], None
+    if t == "traco":
         return [[tuple(p) for p in item["pontos"]]], None
     if t == "dispersao":
         rnd = random.Random(item.get("semente", 9))
@@ -188,6 +191,8 @@ def _agendar(itens, dur, inicio=0.35, folga=0.9):
             pesos.append(0.25 + 0.075 * len(it["txt"]))
         elif it["t"] in ("arco", "sol"):
             pesos.append(0.7)
+        elif it["t"] == "traco":
+            pesos.append(float(it.get("_peso", 0.5)))
         else:
             pesos.append(0.5)
     total = sum(pesos)
@@ -280,13 +285,49 @@ def expandir(cena, w, h):
     return itens
 
 
+def _expandir_ilustracao(ilustracao, w, h):
+    """Converte paths SVG declarativos em polilinhas animáveis no estilo rabiscado."""
+    if not isinstance(ilustracao, dict):
+        return []
+    vb = ilustracao.get("viewBox", [0, 0, 100, 100])
+    areas = ilustracao.get("areas", {})
+    chave_area = "9x16" if h > w else "16x9"
+    area = areas.get(chave_area) or ilustracao.get("area") or [560, 300, 360, 420]
+    vx, vy, vw, vh = [float(v) for v in vb]
+    ax, ay, aw, ah = [float(v) for v in area]
+    x0, y0 = w * ax / 1000.0, h * ay / 1000.0
+    escala_x, escala_y = (w * aw / 1000.0) / vw, (h * ah / 1000.0) / vh
+    itens = []
+    for path in ilustracao.get("paths", []):
+        try:
+            subpaths = _svgpath.parse(path["d"])
+        except Exception:
+            continue
+        for pontos, fechado in subpaths:
+            if len(pontos) < 2:
+                continue
+            pts = [(x0 + (px - vx) * escala_x, y0 + (py - vy) * escala_y) for px, py in pontos]
+            if fechado and pts[0] != pts[-1]:
+                pts.append(pts[0])
+            itens.append({"t": "traco", "pontos": pts, "cor": path.get("cor", "preto"),
+                          "w": max(2.5, min(10, float(path.get("w", 2.2)) * min(escala_x, escala_y))),
+                          "_peso": max(0.25, min(2.0, comprimento(pts) / 220.0))})
+    return itens
+
+
 _cache_itens = {}
 
 
 def _quadro_auto(self, tela, t, cena, canal):
     chave = (id(cena), self.w, self.h)
     if chave not in _cache_itens:
-        _cache_itens[chave] = cena["itens"] if cena["tipo"] == "livre" else expandir(cena, self.w, self.h)
+        itens = list(cena["itens"]) if cena["tipo"] == "livre" else expandir(cena, self.w, self.h)
+        if cena.get("ilustracao"):
+            itens.extend(_expandir_ilustracao(cena["ilustracao"], self.w, self.h))
+        # Itens gerados por IA entram no cronograma depois do conteúdo-base, sem alterar a composição automática.
+        if cena.get("ilustracao"):
+            _agendar(itens, float(cena.get("duracao", 8.0)), inicio=0.7, folga=0.8)
+        _cache_itens[chave] = itens
     itens = _cache_itens[chave]
     for it in itens:
         p = janela(t, it["ini"], it["dur"])

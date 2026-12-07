@@ -111,6 +111,20 @@
       "adapter": "motores.adapters.character_2_5d:Character25DEngine",
       "supports_independent_deliverables": true,
       "icon": "🎭"
+    },
+    {
+      "id": "humor_cartoon",
+      "name": "Humor cartoon (animacao)",
+      "status": "active",
+      "entrypoint": "criar_humor.py",
+      "description": "Animacao cartoon de humor: mascote e elenco com expressoes e poses, objetos em SVG gerados pela IA, gags (explosoes, numeros, efeitos) e legenda sincronizada. Renderizado em navegador headless, sem IA na renderizacao.",
+      "recommended_categories": ["humor", "what_if", "historias", "curiosidades", "educacao"],
+      "formats": ["16x9", "9x16"],
+      "features": ["json_scene_composition", "svg_prop_generation", "rigged_characters", "gag_library", "kinetic_captions", "word_timed_captions", "kokoro_tts"],
+      "limitations": ["Precisa do Playwright (pip install playwright) e de um navegador Chromium, Chrome ou Edge.", "Objetos novos dependem da qualidade do SVG gerado pela IA; os aprovados ficam na biblioteca humor/biblioteca_props."],
+      "adapter": "motores.adapters.humor_cartoon:HumorCartoonEngine",
+      "supports_independent_deliverables": true,
+      "icon": "😂"
     }
   ]
 }

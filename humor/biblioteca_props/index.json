@@ -1,0 +1,433 @@
+{
+ "copo_agua": {
+  "tags": [
+   "copo",
+   "agua",
+   "bebida",
+   "vidro",
+   "liquido"
+  ],
+  "alias": [
+   "copo",
+   "copo d agua"
+  ]
+ },
+ "bateria": {
+  "tags": [
+   "bateria",
+   "energia",
+   "carga",
+   "pilha"
+  ],
+  "alias": [
+   "pilha"
+  ]
+ },
+ "livro": {
+  "tags": [
+   "livro",
+   "estudo",
+   "escola",
+   "leitura",
+   "caderno"
+  ],
+  "alias": [
+   "caderno"
+  ]
+ },
+ "carro": {
+  "tags": [
+   "carro",
+   "veiculo",
+   "transito",
+   "automovel"
+  ],
+  "alias": [
+   "automovel"
+  ]
+ },
+ "lampada": {
+  "tags": [
+   "lampada",
+   "ideia",
+   "luz",
+   "brilho"
+  ],
+  "alias": [
+   "luz"
+  ]
+ },
+ "celular": {
+  "tags": [
+   "celular",
+   "telefone",
+   "smartphone",
+   "tela",
+   "rede social"
+  ],
+  "alias": [
+   "smartphone",
+   "telefone"
+  ]
+ },
+ "moeda": {
+  "tags": [
+   "moeda",
+   "dinheiro",
+   "grana",
+   "pagamento"
+  ],
+  "alias": [
+   "dinheiro"
+  ]
+ },
+ "trofeu": {
+  "tags": [
+   "trofeu",
+   "premio",
+   "vitoria",
+   "campeao",
+   "ouro"
+  ],
+  "alias": [
+   "premio",
+   "taca"
+  ]
+ },
+ "cerebro": {
+  "tags": [
+   "cerebro",
+   "inteligencia",
+   "qi",
+   "mente",
+   "pensar"
+  ],
+  "alias": [
+   "mente"
+  ]
+ },
+ "foguete": {
+  "tags": [
+   "foguete",
+   "espaco",
+   "lancamento",
+   "nave"
+  ],
+  "alias": [
+   "nave"
+  ]
+ },
+ "coracao": {
+  "tags": [
+   "coracao",
+   "amor",
+   "vida",
+   "saude",
+   "batimento"
+  ],
+  "alias": [
+   "amor"
+  ]
+ },
+ "bomba": {
+  "tags": [
+   "bomba",
+   "explosao",
+   "perigo",
+   "estourar"
+  ],
+  "alias": [
+   "explosivo"
+  ]
+ },
+ "estante_torta": {
+  "tags": [
+   "estante_torta",
+   "estante",
+   "madeira",
+   "prateleiras",
+   "tortas"
+  ],
+  "alias": []
+ },
+ "parafuso": {
+  "tags": [
+   "parafuso",
+   "parafuso",
+   "prateado",
+   "curto",
+   "cabeca"
+  ],
+  "alias": []
+ },
+ "tabua": {
+  "tags": [
+   "tabua",
+   "tabua",
+   "madeira",
+   "comprida",
+   "dois"
+  ],
+  "alias": []
+ },
+ "caixa": {
+  "tags": [
+   "caixa",
+   "caixa",
+   "papelao",
+   "aberta",
+   "abas"
+  ],
+  "alias": []
+ },
+ "peca_bonita": {
+  "tags": [
+   "peca_bonita",
+   "peca",
+   "madeira",
+   "clara",
+   "formato"
+  ],
+  "alias": []
+ },
+ "peca_igual": {
+  "tags": [
+   "peca_igual",
+   "peca",
+   "madeira",
+   "clara",
+   "quase"
+  ],
+  "alias": []
+ },
+ "estrutura": {
+  "tags": [
+   "estrutura",
+   "estrutura",
+   "movel",
+   "madeira",
+   "laterais"
+  ],
+  "alias": []
+ },
+ "pecas_parecidas": {
+  "tags": [
+   "pecas_parecidas",
+   "duas",
+   "tabuas",
+   "quase",
+   "identicas"
+  ],
+  "alias": []
+ },
+ "chave": {
+  "tags": [
+   "chave",
+   "chave",
+   "montagem",
+   "vermelha",
+   "cabo"
+  ],
+  "alias": []
+ },
+ "peca_sobrando": {
+  "tags": [
+   "peca_sobrando",
+   "peca",
+   "madeira",
+   "pequena",
+   "dois"
+  ],
+  "alias": []
+ },
+ "parafusos": {
+  "tags": [
+   "parafusos",
+   "pilha",
+   "parafusos",
+   "prateados",
+   "tamanhos"
+  ],
+  "alias": []
+ },
+ "peca": {
+  "tags": [
+   "peca",
+   "peca",
+   "madeira",
+   "encaixe",
+   "redondo"
+  ],
+  "alias": []
+ },
+ "brilhos": {
+  "tags": [
+   "brilhos",
+   "tres",
+   "brilhos",
+   "amarelos",
+   "forma"
+  ],
+  "alias": []
+ },
+ "setas": {
+  "tags": [
+   "setas",
+   "duas",
+   "setas",
+   "verdes",
+   "desenhadas"
+  ],
+  "alias": []
+ },
+ "pecas_separadas": {
+  "tags": [
+   "pecas_separadas",
+   "tres",
+   "pilhas",
+   "organizadas",
+   "pecas"
+  ],
+  "alias": []
+ },
+ "encaixe": {
+  "tags": [
+   "encaixe",
+   "juncao",
+   "madeira",
+   "parafuso",
+   "parcialmente"
+  ],
+  "alias": []
+ },
+ "lupa": {
+  "tags": [
+   "lupa",
+   "lupa",
+   "redonda",
+   "cabo",
+   "azul"
+  ],
+  "alias": []
+ },
+ "relogio": {
+  "tags": [
+   "relogio",
+   "relogio",
+   "redondo",
+   "amarelo",
+   "ponteiros"
+  ],
+  "alias": []
+ },
+ "gaveta": {
+  "tags": [
+   "gaveta",
+   "gaveta",
+   "antiga",
+   "madeira",
+   "escura"
+  ],
+  "alias": []
+ },
+ "tralhas": {
+  "tags": [
+   "tralhas",
+   "montinho",
+   "objetos",
+   "velhos",
+   "coloridos"
+  ],
+  "alias": []
+ },
+ "bilhete": {
+  "tags": [
+   "bilhete",
+   "bilhete",
+   "creme",
+   "dobrado",
+   "escrita"
+  ],
+  "alias": []
+ },
+ "dedal": {
+  "tags": [
+   "dedal",
+   "dedal",
+   "prateado",
+   "pequeno",
+   "topo"
+  ],
+  "alias": []
+ },
+ "botao": {
+  "tags": [
+   "botao",
+   "botao",
+   "redondo",
+   "azul",
+   "marinho"
+  ],
+  "alias": []
+ },
+ "foto": {
+  "tags": [
+   "foto",
+   "fotografia",
+   "antiga",
+   "crianca",
+   "usando"
+  ],
+  "alias": []
+ },
+ "vestido": {
+  "tags": [
+   "vestido",
+   "vestido",
+   "infantil",
+   "amarelo",
+   "remendo"
+  ],
+  "alias": []
+ },
+ "fita_cassete": {
+  "tags": [
+   "fita_cassete",
+   "fita",
+   "cassete",
+   "preta",
+   "etiqueta"
+  ],
+  "alias": []
+ },
+ "ondas_sonoras": {
+  "tags": [
+   "ondas_sonoras",
+   "tres",
+   "linhas",
+   "curvas",
+   "amarelas"
+  ],
+  "alias": []
+ },
+ "desenho": {
+  "tags": [
+   "desenho",
+   "desenho",
+   "infantil",
+   "familia",
+   "feito"
+  ],
+  "alias": []
+ },
+ "cartas": {
+  "tags": [
+   "cartas",
+   "maco",
+   "cartas",
+   "antigas",
+   "amarradas"
+  ],
+  "alias": []
+ }
+}

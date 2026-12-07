@@ -1,0 +1,169 @@
+"""compilar.py - converte a DIRECAO de uma cena (JSON da IA ou do diretor local) + tempos das palavras no PLANO que o runtime desenha.
+Regras: valor fora do vocabulario vira o mais proximo (e vai para o relatorio de lacunas); tempos 'em'/'fim' aceitam palavra, segundos, 'inicio', 'meio', 'fim'."""
+import difflib, re
+from . import vocab as V
+
+STOP = set('a o as os um uma uns umas de do da dos das em no na nos nas por para com sem que e ou mas se ao aos como mais muito voce voces seu sua seus suas isso essa esse esta este eles elas ele ela ja so tem ter ser foi vai vao the'.split())
+
+
+def _num(x, d=None):
+    try: return float(x)
+    except (TypeError, ValueError): return d
+
+
+def resolver(spec, palavras, dur, padrao=None, fim=False):
+    if spec is None or spec == '': return padrao
+    if isinstance(spec, (int, float)) and not isinstance(spec, bool): return max(0.0, min(float(spec), dur))
+    s = str(spec).strip()
+    sl = V.slug(s)
+    if sl in ('inicio', 'comeco', 'start'): return 0.2
+    if sl == 'meio': return dur / 2
+    if sl in ('fim', 'final', 'end'): return max(0.0, dur - 0.45)
+    m = re.fullmatch(r'(\d+(?:[.,]\d+)?)\s*s', s.lower())
+    if m: return max(0.0, min(float(m.group(1).replace(',', '.')), dur))
+    m = re.fullmatch(r'#(\d+)', s)
+    if m and palavras:
+        i = min(max(int(m.group(1)), 1), len(palavras)) - 1; w = palavras[i]; return w['t1'] if fim else max(0.0, w['t0'] - 0.03)
+    if not palavras: return padrao
+    chave = V.slug(s.split()[0]) if s.split() else ''
+    nomes = [V.slug(re.sub(r'[^\w]', '', w['p'])) for w in palavras]
+    idx = next((i for i, n in enumerate(nomes) if n == chave), None)
+    if idx is None: idx = next((i for i, n in enumerate(nomes) if len(chave) >= 3 and (n.startswith(chave[:4]) or chave.startswith(n[:4]) and len(n) >= 4)), None)
+    if idx is None:
+        m2 = difflib.get_close_matches(chave, nomes, n=1, cutoff=0.6); idx = nomes.index(m2[0]) if m2 else None
+    if idx is None: return padrao
+    w = palavras[idx]; return min(dur, w['t1']) if fim else max(0.0, w['t0'] - 0.03)
+
+
+def montar_legenda(palavras, destaques, max_pal=3, maiusculas=False, dur=None):
+    dest = {V.slug(d) for d in (destaques or [])}
+    grupos, atual = [], []
+    for w in palavras:
+        atual.append(w)
+        if len(atual) >= max_pal or re.search(r'[.?!;:]$', w['p']) or (re.search(r',$', w['p']) and len(atual) >= 2):
+            grupos.append(atual); atual = []
+    if atual:
+        if grupos and len(atual) == 1 and len(grupos[-1]) < max_pal + 1: grupos[-1] += atual
+        else: grupos.append(atual)
+    chunks = []
+    for gi, gr in enumerate(grupos):
+        ws = []
+        for w in gr:
+            txt = re.sub(r'[*]', '', w['p']); limpo = V.slug(re.sub(r'[^\w]', '', txt))
+            ws.append({'p': txt.upper() if maiusculas else txt, 'd': limpo in dest, 'n': limpo})
+        if not any(x['d'] for x in ws):
+            cand = [(len(x['n']) + (6 if re.search(r'\d', x['n']) else 0), i) for i, x in enumerate(ws) if x['n'] not in STOP and len(x['n']) >= 5 or re.search(r'\d', x['n'])]
+            if cand and len(ws) > 1: ws[max(cand)[1]]['d'] = True
+        t0 = max(0.0, gr[0]['t0'] - 0.02); t1 = (grupos[gi + 1][0]['t0'] - 0.02) if gi + 1 < len(grupos) else gr[-1]['t1'] + 0.4
+        if dur: t1 = min(t1, dur)
+        chunks.append({'t0': round(t0, 3), 't1': round(max(t1, t0 + 0.2), 3), 'palavras': [{'p': x['p'], 'd': x['d']} for x in ws]})
+    return chunks
+
+
+def _extras(d, ignorar):
+    return {k: v for k, v in d.items() if k not in ignorar and v is not None}
+
+
+def compilar_cena(cena, palavras, dur, W, H, props_svg, fonte_uri='', canal=None, lacunas=None, idx=1):
+    canal = canal or {}; L = lacunas if lacunas is not None else []; onde = 'cena %d' % idx
+    plano = {'W': W, 'H': H, 'dur': round(float(dur), 3), 'fonte_uri': fonte_uri}
+    plano['cenario'] = {'id': V.escolher(cena.get('cenario'), V.CENARIOS, V.SIN_CENARIO, 'rua', onde + ' cenario', L),
+                        'hora': V.escolher(cena.get('hora'), V.HORAS, {'amanhecer': 'dia', 'manha': 'dia', 'meio_dia': 'dia', 'entardecer': 'tarde', 'por_do_sol': 'tarde', 'madrugada': 'noite'}, 'dia', onde + ' hora', L),
+                        'cor': V.escolher(cena.get('cor'), V.CORES_FUNDO, None, 'azul', onde + ' cor', L)}
+    chip = cena.get('chip')
+    if isinstance(chip, str): chip = {'texto': chip}
+    plano['chip'] = {'texto': str(chip['texto'])[:34], 'cor': chip.get('cor', 'vermelho')} if isinstance(chip, dict) and chip.get('texto') else None
+    # ---------------- personagens
+    plano['personagens'] = []
+    usados = set()
+    for i, p in enumerate((cena.get('personagens') or [])[:3]):
+        quem = V.personagem(p.get('quem'), L, onde + ' personagem')
+        slot = V.escolher(p.get('slot'), V.SLOTS, {'meio': 'centro', 'esquerda': 'esq', 'direita': 'dir', 'left': 'esq', 'right': 'dir'}, ['centro', 'esq', 'dir'][i], onde + ' slot', L)
+        if slot in usados: slot = next((s for s in ('centro', 'esq', 'dir', 'ext_esq', 'ext_dir') if s not in usados), slot)
+        usados.add(slot)
+        pe = {'quem': quem, 'id': 'personagem%d' % (i + 1), 'slot': slot, 'tam': min(1.5, max(0.5, _num(p.get('tam'), 1.0))), 'espelhar': bool(p.get('espelhar')) or (slot in ('dir', 'ext_dir') and p.get('espelhar') is None),
+              'pose': V.escolher(p.get('pose'), V.POSES, V.SIN_POSE, 'parado', onde + ' pose', L), 'expr': V.escolher(p.get('expr'), V.EXPRESSOES, V.SIN_EXPR, 'neutro', onde + ' expressao', L),
+              'prop': p.get('prop', True), 'eventos': [], 'acoes': []}
+        for ev in (p.get('eventos') or [])[:10]:
+            t = resolver(ev.get('em'), palavras, dur, 0.3); e = {'t': round(t, 3)}
+            if ev.get('pose'): e['pose'] = V.escolher(ev['pose'], V.POSES, V.SIN_POSE, 'parado', onde + ' pose', L)
+            if ev.get('expr'): e['expr'] = V.escolher(ev['expr'], V.EXPRESSOES, V.SIN_EXPR, 'neutro', onde + ' expressao', L)
+            if ev.get('olhar') and isinstance(ev['olhar'], list) and len(ev['olhar']) == 2: e['olhar'] = ev['olhar']
+            if len(e) > 1: pe['eventos'].append(e)
+        for a in (p.get('acoes') or [])[:8]:
+            ac = _acao(a, palavras, dur, L, onde)
+            if ac:
+                if i == 0 and ac['tipo'].startswith('entra') and ac['t0'] > 0.3: ac['t0'] = 0.0   # o protagonista ja esta em cena quando o corte chega
+                pe['acoes'].append(ac)
+        plano['personagens'].append(pe)
+    # ---------------- props
+    plano['props'] = []
+    for p in (cena.get('props') or [])[:4]:
+        ref = V.slug(p.get('ref') or p.get('nome') or '')
+        svg = props_svg.get(ref)
+        if not svg: L.append({'onde': onde + ' prop', 'pedido': ref, 'usado': 'omitido (sem desenho)'}); continue
+        pr = {'id': ref, 'svg': svg, 'slot': V.escolher(p.get('slot'), V.SLOTS_PROP, {'esquerda': 'chao_esq', 'direita': 'chao_dir', 'centro_chao': 'chao_centro'}, 'chao_dir', onde + ' slot_prop', L),
+              'tam': min(0.6 if p.get('gigante') else 0.34, max(0.06, _num(p.get('tam'), 0.2))), 'gigante': bool(p.get('gigante')),
+              'z': 'fundo' if (p.get('gigante') or str(p.get('z', '')).startswith('fund')) else 'frente', 'espelhar': bool(p.get('espelhar')), 'acoes': []}
+        if isinstance(p.get('pos'), list) and len(p['pos']) == 2: pr['pos'] = [float(p['pos'][0]), float(p['pos'][1])]
+        for a in (p.get('acoes') or [])[:6]:
+            ac = _acao(a, palavras, dur, L, onde)
+            if ac: pr['acoes'].append(ac)
+        if not any(a['tipo'].startswith('entra') for a in pr['acoes']): pr['acoes'].insert(0, {'tipo': 'entra_pop', 't0': 0.15, 'dur': 0.4})
+        plano['props'].append(pr)
+    # ---------------- gags
+    gags = []
+    for g in (cena.get('gags') or [])[:14]:
+        tipo = V.escolher(g.get('tipo'), V.GAGS, V.SIN_GAG, None, onde + ' gag', L)
+        if not tipo: continue
+        t0 = resolver(g.get('em'), palavras, dur, 0.25); t1 = resolver(g.get('fim'), palavras, dur, None, fim=True)
+        if t1 is None: t1 = t0 + (_num(g.get('dur')) or V.DUR_GAG.get(tipo, 1.0))
+        t1 = min(max(t1, t0 + 0.2), dur + 0.5)
+        e = _extras(g, {'tipo', 'em', 'fim', 'dur'}); e.update({'tipo': tipo, 't0': round(t0, 3), 't1': round(t1, 3)})
+        if tipo in ('texto', 'selo', 'comentario') and not str(e.get('texto', '')).strip(): continue
+        if tipo == 'texto':
+            e['estilo'] = V.escolher(e.get('estilo'), V.ESTILOS_TEXTO, None, 'pop', onde + ' estilo_texto', L)
+            e['texto'] = str(e['texto'])[:40]
+        if tipo in ('medidor', 'barra'):
+            for k in ('de', 'ate'):
+                v = _num(e.get(k), 0.0 if k == 'de' else 1.0); e[k] = v / 100.0 if v > 1.0 else v
+        if tipo == 'contador': e['de'] = _num(e.get('de'), 0.0); e['ate'] = _num(e.get('ate'), 100.0)
+        for k in ('cor', 'cor2'):
+            if k in e and isinstance(e[k], str) and not e[k].startswith('#'): e[k] = V.escolher(e[k], V.CORES_TEXTO, {'amarela': 'amarelo', 'vermelha': 'vermelho', 'azul_claro': 'ciano', 'dourada': 'dourado', 'laranjado': 'laranja'}, 'branco', onde + ' cor', L)
+        if isinstance(e.get('alvo'), str): e['alvo'] = V.slug(e['alvo']) if V.slug(e['alvo']) not in ('personagem', 'personagem1', 'personagem2', 'personagem3', 'tela') else V.slug(e['alvo'])
+        gags.append(e)
+    # ---------------- efeitos automaticos amarrados as acoes
+    def tem(tipo, t, tol=0.25): return any(g['tipo'] == tipo and abs(g['t0'] - t) <= tol for g in gags)
+    for ent in plano['personagens'] + plano['props']:
+        eid = ent.get('id')
+        for a in ent['acoes']:
+            if a['tipo'] == 'estilhacar':
+                if not tem('explosao', a['t0']): gags.append({'tipo': 'explosao', 't0': a['t0'], 't1': round(a['t0'] + 0.9, 3), 'alvo': eid, 'raio': 220})
+                if not tem('shake', a['t0']): gags.append({'tipo': 'shake', 't0': a['t0'], 't1': round(a['t0'] + 0.45, 3), 'amp': 14})
+            if a['tipo'] == 'queda':
+                tl = a['t0'] + a.get('dur', 0.6)
+                if not tem('anel_choque', tl, 0.3): gags.append({'tipo': 'anel_choque', 't0': round(tl, 3), 't1': round(tl + 0.5, 3), 'alvo': eid})
+                if not tem('shake', tl, 0.3): gags.append({'tipo': 'shake', 't0': round(tl, 3), 't1': round(tl + 0.35, 3), 'amp': 12})
+    for pe in plano['personagens']:   # pose automatica para acoes de movimento
+        for a in pe['acoes']:
+            pose = V.POSE_AUTO.get(a['tipo'])
+            if pose and not any(abs(ev['t'] - a['t0']) < 0.2 and 'pose' in ev for ev in pe['eventos']): pe['eventos'].append({'t': a['t0'], 'pose': pose})
+        pe['eventos'].sort(key=lambda e: e['t'])
+    gags.sort(key=lambda g: g['t0']); plano['gags'] = gags
+    plano['transicao'] = V.escolher(cena.get('transicao'), V.TRANSICOES, {'cortar': 'corte', 'zoom_in': 'zoom', 'clarao': 'flash'}, 'corte', onde + ' transicao', L)
+    plano['legenda'] = montar_legenda(palavras, cena.get('destaques'), int(canal.get('humor_legenda_palavras', 3)), bool(canal.get('humor_legenda_maiusculas', False)), dur)
+    ult = -9
+    plano['batidas'] = []
+    for ch in plano['legenda']:
+        if any(w['d'] for w in ch['palavras']) and ch['t0'] - ult >= 0.7:
+            plano['batidas'].append(round(ch['t0'] + 0.05, 3)); ult = ch['t0']
+    return plano
+
+
+def _acao(a, palavras, dur, L, onde):
+    tipo = V.escolher(a.get('tipo'), V.ACOES, V.SIN_ACAO, None, onde + ' acao', L)
+    if not tipo: return None
+    t0 = resolver(a.get('em'), palavras, dur, 0.15)
+    e = _extras(a, {'tipo', 'em'}); e['tipo'] = tipo; e['t0'] = round(t0, 3); e['dur'] = _num(a.get('dur')) or V.DUR_ACAO.get(tipo, 0.5)
+    if tipo == 'atravessar': e['dir'] = 'esq' if str(a.get('dir', '')).startswith('e') else 'dir'
+    return e
