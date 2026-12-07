@@ -429,5 +429,185 @@
    "amarradas"
   ],
   "alias": []
+ },
+ "parede_umida": {
+  "tags": [
+   "parede_umida",
+   "parede",
+   "rosa",
+   "faixa",
+   "tinta"
+  ],
+  "alias": []
+ },
+ "rolo_pintura": {
+  "tags": [
+   "rolo_pintura",
+   "rolo",
+   "pintura",
+   "azul",
+   "cabo"
+  ],
+  "alias": []
+ },
+ "latas_tinta": {
+  "tags": [
+   "latas_tinta",
+   "duas",
+   "latas",
+   "tinta",
+   "abertas"
+  ],
+  "alias": []
+ },
+ "ferramentas": {
+  "tags": [
+   "ferramentas",
+   "chave",
+   "fenda",
+   "martelo",
+   "cruzados"
+  ],
+  "alias": []
+ },
+ "porta": {
+  "tags": [
+   "porta",
+   "porta",
+   "branca",
+   "macaneta",
+   "dourada"
+  ],
+  "alias": []
+ },
+ "entulho": {
+  "tags": [
+   "entulho",
+   "pilha",
+   "tabuas",
+   "panos",
+   "protecao"
+  ],
+  "alias": []
+ },
+ "banco": {
+  "tags": [
+   "banco",
+   "banco",
+   "baixo",
+   "madeira",
+   "marrom"
+  ],
+  "alias": []
+ },
+ "parede_inacabada": {
+  "tags": [
+   "parede_inacabada",
+   "parede",
+   "verde",
+   "metade",
+   "pintura"
+  ],
+  "alias": []
+ },
+ "rolo_pingando": {
+  "tags": [
+   "rolo_pingando",
+   "rolo",
+   "pintura",
+   "amarelo",
+   "pingando"
+  ],
+  "alias": []
+ },
+ "parede_metade": {
+  "tags": [
+   "parede_metade",
+   "painel",
+   "parede",
+   "metade",
+   "azul"
+  ],
+  "alias": []
+ },
+ "quadro_abstrato": {
+  "tags": [
+   "quadro_abstrato",
+   "quadro",
+   "torto",
+   "formas",
+   "geometricas"
+  ],
+  "alias": []
+ },
+ "lata": {
+  "tags": [
+   "lata",
+   "lata",
+   "tinta",
+   "azul",
+   "vazia"
+  ],
+  "alias": []
+ },
+ "porta_interditada": {
+  "tags": [
+   "porta_interditada",
+   "porta",
+   "marrom",
+   "fita",
+   "vermelha"
+  ],
+  "alias": []
+ },
+ "parede_em_obras": {
+  "tags": [
+   "parede_em_obras",
+   "parede",
+   "laranja",
+   "irregular",
+   "manchas"
+  ],
+  "alias": []
+ },
+ "bolsa": {
+  "tags": [
+   "bolsa",
+   "bolsa",
+   "roxa",
+   "aberta",
+   "alca"
+  ],
+  "alias": []
+ },
+ "caixa_ferramentas": {
+  "tags": [
+   "caixa_ferramentas",
+   "caixa",
+   "vermelha",
+   "aberta",
+   "martelo"
+  ],
+  "alias": []
+ },
+ "rodape": {
+  "tags": [
+   "rodape",
+   "pedaco",
+   "curto",
+   "rodape",
+   "marrom"
+  ],
+  "alias": []
+ },
+ "prateleira": {
+  "tags": [
+   "prateleira",
+   "prateleira",
+   "madeira",
+   "clara",
+   "dois"
+  ],
+  "alias": []
  }
 }

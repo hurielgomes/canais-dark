@@ -77,5 +77,34 @@ class Props(unittest.TestCase):
             self.assertEqual(props_validador.validar(props_lib.svg(n), n)["status"], "ok", n)
 
 
+class CorrecoesDeCena(unittest.TestCase):
+    def _plano(self, cena, narr, props, canal=None):
+        pal = tempos.por_peso(narr, 6.0, 0.3)
+        canal = canal or {"_palavras_video": {vocab.slug(w) for w in narr.replace("?", "").replace(".", "").split()}, "_cta": "MENSAGEM"}
+        return compilar.compilar_cena(cena, pal, 6.0, 1080, 1920, {n: props_lib.svg(n) for n in props}, "", canal, [], 1)
+
+    def test_alvo_aproximado_e_explosao_destroi_o_objeto(self):
+        pl = self._plano({"personagens": [{"quem": "A"}], "props": [{"ref": "bomba"}], "gags": [{"tipo": "explosao", "em": "explodiu", "alvo": "bomba_preta"}]},
+                         "A bomba do segredo explodiu.", ["bomba"])
+        ex = [g for g in pl["gags"] if g["tipo"] == "explosao"][0]
+        self.assertEqual(ex["alvo"], "bomba")
+        self.assertIn("estilhacar", [a["tipo"] for a in pl["props"][0]["acoes"]])
+
+    def test_cta_so_com_palavra_do_video(self):
+        pl = self._plano({"personagens": [{"quem": "A"}], "gags": [{"tipo": "comentario", "em": "inicio", "texto": "BOTAO"}]}, "A mensagem errada chegou.", [])
+        self.assertEqual([g for g in pl["gags"] if g["tipo"] == "comentario"][0]["texto"], "MENSAGEM")
+        pl = self._plano({"personagens": [{"quem": "A"}], "gags": [{"tipo": "comentario", "em": "inicio", "texto": "mensagem"}]}, "A mensagem errada chegou.", [])
+        self.assertEqual([g for g in pl["gags"] if g["tipo"] == "comentario"][0]["texto"], "mensagem")
+
+    def test_objeto_da_biblioteca_sem_relacao_e_omitido(self):
+        pl = self._plano({"personagens": [{"quem": "A"}], "props": [{"ref": "moeda"}, {"ref": "foguete", "novo": "foguete"}]}, "A mensagem errada chegou na familia.", ["moeda", "foguete"])
+        self.assertEqual([p["id"] for p in pl["props"]], ["foguete"])
+
+    def test_junto_de_e_tamanho_limitado(self):
+        pl = self._plano({"personagens": [{"quem": "A"}], "props": [{"ref": "celular", "tam": 0.9}, {"ref": "carro", "novo": "x", "junto_de": "celular", "lado": "dir"}]}, "O celular vibrou.", ["celular", "carro"])
+        self.assertLessEqual(pl["props"][0]["tam"], 0.34)
+        self.assertEqual(pl["props"][1]["junto_de"], "celular"); self.assertEqual(pl["props"][1]["lado"], "dir")
+
+
 if __name__ == "__main__":
     unittest.main()

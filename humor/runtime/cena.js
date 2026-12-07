@@ -25,7 +25,7 @@ async function carregar(plano) {
   const cam = el('g', {}, svg);
   const cen = G.HUMOR_CEN.criar(plano.cenario.id || 'rua', plano.cenario.hora || 'dia', plano.cenario.cor || 'azul', W, H, cam);
   const chaoY = cen.chao * H;
-  const gTras = el('g', {}, cam), gSombra = el('g', {}, cam), gProp0 = el('g', {}, cam), gChars = el('g', {}, cam), gProp1 = el('g', {}, cam), gFx = el('g', {}, cam);
+  const gTras = el('g', {}, cam), gSombra = el('g', {}, cam), gProp0 = el('g', {}, cam), gChars = el('g', {}, cam), gProp1 = el('g', {}, cam), gProp2 = el('g', {}, cam), gFx = el('g', {}, cam);
   const gHud = el('g', {}, svg), gChip = el('g', {}, svg), gCap = el('g', {}, svg);
   const flash = el('rect', { width: W, height: H, fill: '#fff', opacity: 0 }, svg);
   const ents = [];
@@ -37,10 +37,10 @@ async function carregar(plano) {
     ents.push(e);
   });
   (plano.props || []).forEach((p, i) => {
-    const alvoG = p.z === 'fundo' ? gProp0 : gProp1; const g = el('g', {}, alvoG); const s = p.pos && Array.isArray(p.pos) ? { x: p.pos[0] * W, y: p.pos[1] * H, ancora: p.ancora || 'centro' } : slot(p.slot || 'chao_dir', W, H, chaoY, 'chao');
+    const alvoG = p.junto_de ? gProp2 : p.z === 'fundo' ? gProp0 : gProp1; const g = el('g', {}, alvoG); const s = p.junto_de ? { x: W / 2, y: H * 0.4, ancora: 'centro' } : p.pos && Array.isArray(p.pos) ? { x: p.pos[0] * W, y: p.pos[1] * H, ancora: p.ancora || 'centro' } : slot(p.slot || 'chao_dir', W, H, chaoY, 'chao');
     const alt = (p.tam || 0.22) * H; const r = G.HUMOR_PROPS.inserir(g, p.svg, { h: alt, ancora: s.ancora });
     const e = { tipo: 'prop', id: p.id, g, inner: r.inner, r, x: s.x, y: s.y, sc: 1, flip: p.espelhar ? -1 : 1, acoes: p.acoes || [], altura: r.h, alt0: alt, ancora: s.ancora, gigante: !!p.gigante, z: p.z || 'frente',
-      movel: (p.acoes || []).some(a => a.tipo === 'atravessar'), sombra: s.ancora === 'base' ? el('ellipse', { fill: '#000', opacity: .22 }, gSombra) : null, frag: null };
+      movel: (p.acoes || []).some(a => a.tipo === 'atravessar'), juntoDe: p.junto_de || null, lado: p.lado || 'cima', sombra: s.ancora === 'base' ? el('ellipse', { fill: '#000', opacity: .22 }, gSombra) : null, frag: null };
     ents.push(e);
   });
   layout(ents, W, H, chaoY, gProp0);
@@ -62,7 +62,7 @@ function layout(ents, W, H, chaoY, gProp0) {
   const ov = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
   const area = r => Math.max(1, (r.x1 - r.x0) * (r.y1 - r.y0));
   const placed = [], margem = 0.04 * W;
-  ents.filter(e => e.tipo === 'prop').sort((a, b) => b.alt0 - a.alt0).forEach(p => {
+  ents.filter(e => e.tipo === 'prop' && !e.juntoDe).sort((a, b) => b.alt0 - a.alt0).forEach(p => {
     const bb = p.r.bb, maxd = p.r.maxd;
     let alt = Math.min(p.alt0, p.gigante ? 0.66 * H : Math.min(chars.length ? 0.85 * charH : 0.42 * H, 0.42 * H));
     const wmax = (p.gigante ? 0.85 : 0.42) * W; if (alt * bb.width / maxd > wmax) alt = wmax * maxd / bb.width;
@@ -85,6 +85,18 @@ function layout(ents, W, H, chaoY, gProp0) {
       const a2 = Math.min(alt, 0.6 * charH); p.r.ajustar(a2); gProp0.appendChild(p.g); p.z = 'fundo';
     }
     p.altura = p.r.h; placed.push(rect(p.x, p.y));
+  });
+  // objetos colados em outro (ondas no celular, coracao acima do personagem...)
+  ents.filter(e => e.tipo === 'prop' && e.juntoDe).forEach(p => {
+    const alvo = ents.find(e => e.id === p.juntoDe || (p.juntoDe === 'personagem' && e === chars[0]));
+    const alt = Math.min(p.alt0, 0.5 * charH); p.r.ajustar(alt);
+    if (!alvo) { p.x = W * 0.5; p.y = H * 0.3; p.altura = p.r.h; return; }
+    const tw = alvo.tipo === 'char' ? alvo.altura * 0.6 : alvo.r.w, th = alvo.tipo === 'char' ? alvo.altura : alvo.r.h;
+    const cxa = alvo.x, cya = alvo.ancora === 'centro' && alvo.tipo === 'prop' ? alvo.y : alvo.y - th / 2, m = 0.01 * H;
+    let x = cxa, y = cya;
+    if (p.lado === 'cima') y = cya - th / 2 - p.r.h / 2 - m; else if (p.lado === 'baixo') y = cya + th / 2 + p.r.h / 2 + m;
+    else if (p.lado === 'dir') x = cxa + tw / 2 + p.r.w / 2 + m; else x = cxa - tw / 2 - p.r.w / 2 - m;
+    p.x = Math.min(W - margem - p.r.w / 2, Math.max(margem + p.r.w / 2, x)); p.y = Math.max(p.r.h / 2 + 0.02 * H, y); p.altura = p.r.h;
   });
 }
 
@@ -169,16 +181,16 @@ function seek(t) {
       }
     }
     const larg = e.tipo === 'char' ? e.altura * 0.34 : e.r.w * 0.5;
-    e.cur = { x: bx, y: e.ancora === 'centro' ? by + e.altura / 2 : by, h: e.altura * st.sy, w: larg };
+    { const hh = e.altura * st.sy, yb = e.ancora === 'centro' ? by + e.altura / 2 : by; e.cur = { x: bx, y: yb, h: hh, w: larg, cy: yb - hh / 2, top: yb - hh }; }
     posMap[e.id] = e.cur;
     if (e.sombra) { const lift = clamp(-st.dy / (0.5 * H)); e.sombra.setAttribute('cx', bx); e.sombra.setAttribute('cy', S.chaoY + 6 * k); e.sombra.setAttribute('rx', larg * 0.8 * (1 - 0.55 * lift) * st.sx); e.sombra.setAttribute('ry', larg * 0.8 * 0.2 * (1 - 0.55 * lift)); e.sombra.setAttribute('opacity', st.vis ? 0.25 * (1 - lift) * st.op : 0); }
   });
   const primeiro = S.ents.find(e => e.tipo === 'char');
   const ctx = { W, H, k, U: Math.min(W, H), pos(alvo, p, soAlvo) {
     let q = null; if (alvo === 'personagem' || alvo === 'personagem1') q = primeiro && primeiro.cur; else if (alvo && posMap[alvo]) q = posMap[alvo];
-    if (!q && alvo === 'tela') q = { x: W / 2, y: H * 0.55, h: H * 0.5, w: W * 0.5 };
-    if (!q && p && p.x != null) q = { x: p.x * W, y: (p.y != null ? p.y : 0.5) * H, h: H * 0.3, w: W * 0.3 };
-    if (!q && !soAlvo) q = primeiro ? primeiro.cur : { x: W / 2, y: S.chaoY, h: H * 0.3, w: W * 0.3 };
+    if (!q && alvo === 'tela') q = { x: W / 2, y: H * 0.55, h: H * 0.5, w: W * 0.5, cy: H * 0.3, top: H * 0.05 };
+    if (!q && p && p.x != null) q = { x: p.x * W, y: (p.y != null ? p.y : 0.5) * H, h: H * 0.3, w: W * 0.3, cy: (p.y != null ? p.y : 0.5) * H - H * 0.15, top: (p.y != null ? p.y : 0.5) * H - H * 0.3 };
+    if (!q && !soAlvo) q = primeiro ? primeiro.cur : { x: W / 2, y: S.chaoY, h: H * 0.3, w: W * 0.3, cy: S.chaoY - H * 0.15, top: S.chaoY - H * 0.3 };
     return q; } };
   // camera
   let z = 1 + 0.025 * clamp(t / Math.max(plano.dur, 1)), sx = 0, sy = 0, fl = 0, flCor = '#fff';

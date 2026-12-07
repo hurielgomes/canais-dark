@@ -101,11 +101,16 @@ def compilar_cena(cena, palavras, dur, W, H, props_svg, fonte_uri='', canal=None
     for p in (cena.get('props') or [])[:4]:
         ref = V.slug(p.get('ref') or p.get('nome') or '')
         svg = props_svg.get(ref)
+        if svg and not _relevante(ref, p, canal):
+            L.append({'onde': onde + ' prop', 'pedido': ref, 'usado': 'omitido (sem relacao com a fala do video)'}); continue
         if not svg: L.append({'onde': onde + ' prop', 'pedido': ref, 'usado': 'omitido (sem desenho)'}); continue
         pr = {'id': ref, 'svg': svg, 'slot': V.escolher(p.get('slot'), V.SLOTS_PROP, {'esquerda': 'chao_esq', 'direita': 'chao_dir', 'centro_chao': 'chao_centro'}, 'chao_dir', onde + ' slot_prop', L),
               'tam': min(0.6 if p.get('gigante') else 0.34, max(0.06, _num(p.get('tam'), 0.2))), 'gigante': bool(p.get('gigante')),
               'z': 'fundo' if (p.get('gigante') or str(p.get('z', '')).startswith('fund')) else 'frente', 'espelhar': bool(p.get('espelhar')), 'acoes': []}
         if isinstance(p.get('pos'), list) and len(p['pos']) == 2: pr['pos'] = [float(p['pos'][0]), float(p['pos'][1])]
+        if p.get('junto_de'):
+            pr['junto_de'] = V.slug(p['junto_de']); pr['lado'] = V.escolher(p.get('lado'), ['cima', 'esq', 'dir', 'baixo'], {'topo': 'cima', 'acima': 'cima', 'esquerda': 'esq', 'direita': 'dir'}, 'cima', onde + ' lado', L)
+            if not p.get('tam'): pr['tam'] = 0.12
         for a in (p.get('acoes') or [])[:6]:
             ac = _acao(a, palavras, dur, L, onde)
             if ac: pr['acoes'].append(ac)
@@ -121,6 +126,9 @@ def compilar_cena(cena, palavras, dur, W, H, props_svg, fonte_uri='', canal=None
         t1 = min(max(t1, t0 + 0.2), dur + 0.5)
         e = _extras(g, {'tipo', 'em', 'fim', 'dur'}); e.update({'tipo': tipo, 't0': round(t0, 3), 't1': round(t1, 3)})
         if tipo in ('texto', 'selo', 'comentario') and not str(e.get('texto', '')).strip(): continue
+        if tipo == 'comentario' and canal.get('_palavras_video'):   # a palavra do 'comenta' tem que sair do proprio video
+            if not all(V.slug(w) in canal['_palavras_video'] for w in str(e['texto']).split()):
+                L.append({'onde': onde + ' comentario', 'pedido': str(e['texto']), 'usado': canal.get('_cta', 'EU')}); e['texto'] = canal.get('_cta', 'EU')
         if tipo == 'texto':
             e['estilo'] = V.escolher(e.get('estilo'), V.ESTILOS_TEXTO, None, 'pop', onde + ' estilo_texto', L)
             e['texto'] = str(e['texto'])[:40]
@@ -132,6 +140,16 @@ def compilar_cena(cena, palavras, dur, W, H, props_svg, fonte_uri='', canal=None
             if k in e and isinstance(e[k], str) and not e[k].startswith('#'): e[k] = V.escolher(e[k], V.CORES_TEXTO, {'amarela': 'amarelo', 'vermelha': 'vermelho', 'azul_claro': 'ciano', 'dourada': 'dourado', 'laranjado': 'laranja'}, 'branco', onde + ' cor', L)
         if isinstance(e.get('alvo'), str): e['alvo'] = V.slug(e['alvo']) if V.slug(e['alvo']) not in ('personagem', 'personagem1', 'personagem2', 'personagem3', 'tela') else V.slug(e['alvo'])
         gags.append(e)
+    # ---------------- alvos dos efeitos (nome aproximado -> objeto real) e explosao que destroi o objeto
+    ids_prop = [p['id'] for p in plano['props']]; ids_char = [p['id'] for p in plano['personagens']]
+    for g in gags:
+        if g['tipo'] not in ALVO_TIPOS: continue
+        g['alvo'] = _alvo(g, ids_prop, ids_char, plano, palavras)
+    for g in list(gags):
+        if g['tipo'] == 'explosao' and g.get('alvo') in ids_prop:
+            pr = next(p for p in plano['props'] if p['id'] == g['alvo'])
+            if not any(a['tipo'] in ('estilhacar', 'sumir', 'sai_pop', 'sai_esq', 'sai_dir', 'sai_cima') and a['t0'] >= g['t0'] - 0.15 for a in pr['acoes']):
+                pr['acoes'].append({'tipo': 'estilhacar', 't0': g['t0'], 'dur': 0.01})
     # ---------------- efeitos automaticos amarrados as acoes
     def tem(tipo, t, tol=0.25): return any(g['tipo'] == tipo and abs(g['t0'] - t) <= tol for g in gags)
     for ent in plano['personagens'] + plano['props']:
@@ -158,6 +176,42 @@ def compilar_cena(cena, palavras, dur, W, H, props_svg, fonte_uri='', canal=None
         if any(w['d'] for w in ch['palavras']) and ch['t0'] - ult >= 0.7:
             plano['batidas'].append(round(ch['t0'] + 0.05, 3)); ult = ch['t0']
     return plano
+
+
+def _relevante(ref, p, canal):
+    """objeto da biblioteca so entra se o assunto dele aparece no video (evita 'botao' num video que nao fala de botao)."""
+    pv = canal.get('_palavras_video')
+    if not pv or p.get('novo') or p.get('junto_de'): return True
+    from . import props_lib
+    d = props_lib.indice().get(ref)
+    if not d: return True
+    toks = {ref} | {V.slug(x) for x in d.get('tags', []) + d.get('alias', [])} | set(ref.split('_'))
+    return bool({t[:5] for t in toks if len(t) >= 4} & {w[:5] for w in pv if len(w) >= 4})
+
+
+ALVO_TIPOS = ('explosao', 'anel_choque', 'fumaca', 'brilhos', 'seta', 'aura')
+
+
+def _alvo(g, ids_prop, ids_char, plano, palavras):
+    a = V.slug(g.get('alvo') or '')
+    todos = ids_prop + ids_char
+    if a in todos: return a
+    if a in ('personagem', 'tela'): return 'personagem1' if (a == 'personagem' and ids_char) else a
+    if a:
+        m = [i for i in todos if a in i or i in a]
+        if m: return m[0]
+        m = difflib.get_close_matches(a, todos, n=1, cutoff=0.5)
+        if m: return m[0]
+    if g['tipo'] in ('aura',): return ids_char[0] if ids_char else None
+    for p in plano['props']:    # objeto que ja vai quebrar nesse instante
+        if any(x['tipo'] == 'estilhacar' and abs(x['t0'] - g['t0']) <= 0.6 for x in p['acoes']): return p['id']
+    for w in (palavras or []):  # objeto citado na fala perto do efeito
+        if abs(w['t0'] - g['t0']) <= 1.2:
+            n = V.slug(re.sub(r'[^\w]', '', w['p']))
+            hit = next((i for i in ids_prop if len(n) >= 4 and (n[:4] in i)), None)
+            if hit: return hit
+    if ids_prop: return ids_prop[0]
+    return ids_char[0] if ids_char else None
 
 
 def _acao(a, palavras, dur, L, onde):

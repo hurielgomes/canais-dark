@@ -60,7 +60,7 @@ def invalidar_voz(roteiro, pasta):
 
 
 # ---------------------------------------------------------------- IA
-def criar_llm(modo, cfg):
+def criar_llm(modo, cfg, chat_scope="humor"):
     """-> (llm, nome). modo: myhub | gemini | auto | local."""
     modo = str(modo or "auto").lower()
     if modo == "local":
@@ -69,7 +69,7 @@ def criar_llm(modo, cfg):
         try:
             from myhub_llm import bridge_disponivel, criar_llm_myhub
             if modo == "myhub" or bridge_disponivel(cfg, RAIZ):
-                return criar_llm_myhub(cfg, RAIZ, cv.info, chat_scope="humor"), "MyHub Bridge"
+                return criar_llm_myhub(cfg, RAIZ, cv.info, chat_scope=chat_scope), "MyHub Bridge"
         except Exception as e:  # noqa
             cv.info(f"   MyHub Bridge indisponivel ({str(e)[:140]}).")
             if modo == "myhub":
@@ -92,7 +92,7 @@ def montar_direcao(roteiro, duracoes, palavras, canal, cfg, modo, pasta, chat_sc
         if antigo.get("manual") or antigo.get("chave") == chave:
             cv.info("   direcao.json reaproveitada" + (" (editada por voce)" if antigo.get("manual") else "") + ".")
             return antigo["cenas"], None
-    llm, nome_ia = criar_llm(modo, cfg)
+    llm, nome_ia = criar_llm(modo, cfg, chat_scope)
     cenas = None
     if llm:
         try:
@@ -210,6 +210,18 @@ def montar_final(nome, segdir, narracao, musica, duracoes, canal, pasta, titulo_
     return destino
 
 
+def palavras_do_video(roteiro):
+    """(conjunto de palavras da narracao+titulo, palavra sugerida para o 'comenta'): evita CTA sem relacao com o video."""
+    import re as _re
+    from collections import Counter
+    texto = roteiro.get("titulo", "") + " " + " ".join(c["narracao"] for c in roteiro["cenas"])
+    todas = [w for w in _re.findall(r"\w+", texto)]
+    conj = {vocab.slug(w) for w in todas}
+    cont = Counter(w.lower() for w in todas if len(w) >= 5 and vocab.slug(w) not in compilar.STOP)
+    cand = sorted(cont.items(), key=lambda kv: (-kv[1], -len(kv[0])))
+    return conj, (cand[0][0].upper() if cand else "EU")
+
+
 def roteiro_falso(tema):
     return {"titulo": f"Teste: {tema}", "descricao": "Descricao de teste.", "tags": ["teste"],
             "gancho_texto": "E se isso acontecesse?", "texto_miniatura": "E se?", "prompt_miniatura": "",
@@ -296,6 +308,8 @@ def main():
     roteiro = ensure_closing_question(roteiro, a.categoria, a.tema, canal.get("tom", ""))
     cv.salvar_json(arq_roteiro, roteiro)
     cv.info(f"   titulo: {roteiro['titulo']} ({len(roteiro['cenas'])} cenas)")
+    canal["_palavras_video"], cta_auto = palavras_do_video(roteiro)
+    canal.setdefault("_cta", canal.get("humor_cta_palavra") or cta_auto)
     if a.revisar:
         cv.info(f"\nRevise e edite {arq_roteiro}. Depois retome para continuar.")
         return
@@ -316,7 +330,7 @@ def main():
     modo = str(a.diretor or ("local" if a.simular else (cfg.get("humor_diretor_padrao") or cfg.get("m1_diretor_padrao") or "auto"))).strip().lower()
     direcoes, llm = montar_direcao(roteiro, duracoes, palavras, canal, cfg, modo, pasta, f"{a.canal}_{pasta.name}")
     if llm is None and modo not in ("local",) and (pasta / "humor" / "direcao.json").exists() and cv.ler_json(pasta / "humor" / "direcao.json").get("ia") != "local":
-        llm, _ = criar_llm(modo, cfg)   # direcao veio do cache: ainda precisamos da IA para desenhar props novos
+        llm, _ = criar_llm(modo, cfg, f"{a.canal}_{pasta.name}")   # direcao veio do cache: ainda precisamos da IA para desenhar props novos
     mapa_props = preparar_props(direcoes, llm, pasta)
 
     # 4. render + montagem

@@ -9,6 +9,7 @@ SCHEMA_EXEMPLO = {"cenas": [{
                      "eventos": [{"em": "pulo", "pose": "comemorando", "expr": "surpreso"}],
                      "acoes": [{"tipo": "entra_pop", "em": "inicio"}, {"tipo": "flutuar", "em": "pulo", "dur": 1.5, "altura": 0.2}]}],
     "props": [{"ref": "copo_agua", "slot": "chao_esq", "tam": 0.16, "acoes": [{"tipo": "estilhacar", "em": "explode"}]},
+              {"ref": "ondas_vibracao", "novo": "tres arcos amarelos de vibracao", "junto_de": "celular", "lado": "dir", "tam": 0.1},
               {"ref": "geladeira", "novo": "geladeira branca de duas portas com puxadores", "slot": "chao_dir", "tam": 0.3}],
     "gags": [{"tipo": "zoom_punch", "em": "pulo"}, {"tipo": "texto", "em": "pulo", "fim": "alto", "texto": "PULOU!", "estilo": "pop", "pos": [0.68, 0.3]},
              {"tipo": "contador", "em": "cinco", "de": 0, "ate": 5, "unidade": "s", "pos": "topo"}],
@@ -33,7 +34,9 @@ REGRAS
 10. "chip" (etiqueta no topo, ate 3 palavras) so quando ajuda a situar o assunto.
 11. EXPRESSOES: a base e neutro/sorrindo/feliz/pensativo/confuso. Reserve deslumbrado, chocado, bravo, morto, zonzo para os picos (no maximo 1 a cada 3 cenas) e varie as poses entre cenas.
 12. Acoes de movimento (flutuar, queda, atravessar, pular) ja trocam a pose do personagem sozinhas; para reacoes use "eventos" com pose/expr.
-13. Na ultima cena (pergunta ao publico) use o efeito "comentario" com uma palavra curta em "texto" (ex.: "VOA")."""
+13. Na ultima cena (pergunta ao publico) use o efeito "comentario" com UMA palavra em "texto" que apareca na propria narracao deste video (o objeto, o sentimento ou o personagem central). Nunca reaproveite palavras de outros videos.
+14. OBJETOS EXISTENTES so devem ser usados quando fizerem sentido para a fala; nao use um objeto so porque ele esta na lista.
+15. Efeitos visuais colados em outro objeto (ondas de vibracao no celular, coracao acima do personagem, faiscas): use no prop "junto_de": "<ref do outro objeto ou personagem1>" e "lado": "cima|esq|dir". Nos efeitos (explosao, anel_choque, fumaca, brilhos, seta, aura) informe "alvo" com o ref do objeto ou "personagem1"."""
 
 
 def prompt_direcao(roteiro, duracoes, palavras_cena, canal):

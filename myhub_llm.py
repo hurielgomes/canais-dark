@@ -347,8 +347,17 @@ def criar_llm_myhub(
     chat_key: str | None = None,
     expected_outputs: Iterable[str] | None = None,
     chat_scope: str | None = None,
+    conversation_mode: str | None = None,
 ):
     fabrica_root = Path(fabrica_root).resolve()
+    # Isola a mudança ao Whiteboard: o escopo já é enviado pelo criar_animado.py.
+    # Outros motores, inclusive Humor Cartoon e M1, permanecem em reuse.
+    if conversation_mode is None:
+        is_whiteboard_script = purpose == "roteiro" and str(chat_scope or "").lower().startswith("whiteboard_")
+        conversation_mode = "new" if is_whiteboard_script else "reuse"
+    conversation_mode = str(conversation_mode or "reuse").strip().lower()
+    if conversation_mode not in {"reuse", "new"}:
+        raise ValueError("conversation_mode deve ser 'reuse' ou 'new'.")
     bridge_root = _bridge_root(cfg, fabrica_root)
     if not (bridge_root / "main.py").is_file() or not (bridge_root / "config.json").is_file():
         raise MyHubBridgeError(f"MyHub Bridge incompleto ou não encontrado: {bridge_root}")
@@ -376,6 +385,7 @@ def criar_llm_myhub(
             "purpose": stage,
             "chat_key": chat,
             "model": model,
+            "conversation_mode": conversation_mode,
             "prompt": prompt,
             "expected_outputs": outputs,
             "metadata": {
