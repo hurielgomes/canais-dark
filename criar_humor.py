@@ -332,6 +332,7 @@ def main():
     if llm is None and modo not in ("local",) and (pasta / "humor" / "direcao.json").exists() and cv.ler_json(pasta / "humor" / "direcao.json").get("ia") != "local":
         llm, _ = criar_llm(modo, cfg, f"{a.canal}_{pasta.name}")   # direcao veio do cache: ainda precisamos da IA para desenhar props novos
     lacunas = {"itens": []}
+    direcoes = compilar.normalizar_props(direcoes, lacunas["itens"])   # aceita variacoes do formato da IA (ex.: ref "novo" + descricao)
     direcoes_cena = compilar.estabilizar_cenarios(direcoes, roteiro, lacunas["itens"])   # um cenario coerente com o assunto
     mapa_props = preparar_props(direcoes, llm, pasta)
 

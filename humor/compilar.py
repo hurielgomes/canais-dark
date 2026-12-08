@@ -296,3 +296,43 @@ def estabilizar_cenarios(direcoes, roteiro, lacunas=None):
         n['hora'] = hora_ant = h
         out.append(n)
     return out
+
+
+GENERICOS = ('', 'novo', 'nova', 'new', 'objeto', 'prop', 'item', 'desenho')
+IGNORAR_NA_REF = set('vista frente frontal lateral de da do das dos com e em para uma um na no a o cada sem muito simples pequena pequeno grande'.split())
+CHAVES_DESC = ('novo', 'descricao', 'description', 'desenho', 'desc')
+
+
+def _ref_de_descricao(desc):
+    toks = [t for t in V.slug(desc).split('_') if len(t) >= 3 and t not in IGNORAR_NA_REF]
+    return '_'.join(toks[:3]) or 'objeto'
+
+
+def normalizar_props(direcoes, lacunas=None):
+    """Aceita variacoes do formato da IA: objeto novo escrito como {"ref": "novo", "descricao": "..."} vira um nome proprio (a partir da descricao),
+    e junto_de apontando para "novo" passa a apontar para esse nome. Descricoes iguais dao o mesmo nome (o desenho e reaproveitado)."""
+    out = []
+    for i, d in enumerate(direcoes):
+        n = dict(d); novos = []; troca = {}; primeiro_generico = None
+        for p in (d.get('props') or []):
+            q = dict(p)
+            desc = next((str(p[c]).strip() for c in CHAVES_DESC if p.get(c) and str(p[c]).strip()), None)
+            ref = V.slug(p.get('ref') or p.get('nome') or '')
+            if ref in GENERICOS or ref.startswith('novo_'):
+                if not desc:
+                    if lacunas is not None: lacunas.append({'onde': f'cena {i + 1} prop', 'pedido': ref or '(sem nome)', 'usado': 'omitido (objeto novo sem descricao)'})
+                    continue
+                antigo = ref; ref = _ref_de_descricao(desc); troca.setdefault(antigo, ref)
+                if primeiro_generico is None: primeiro_generico = ref
+            q['ref'] = ref
+            if desc and 'novo' not in q: q['novo'] = desc
+            elif desc: q['novo'] = desc
+            novos.append(q)
+        for q in novos:
+            j = V.slug(q.get('junto_de') or '')
+            if j:
+                alvo = troca.get(j) or (primeiro_generico if j in GENERICOS else None) or j
+                if alvo == q['ref']: q.pop('junto_de', None); q.pop('lado', None)     # objeto colado em si mesmo
+                else: q['junto_de'] = alvo
+        n['props'] = novos; out.append(n)
+    return out

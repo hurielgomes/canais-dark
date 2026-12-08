@@ -609,5 +609,49 @@
    "dois"
   ],
   "alias": []
+ },
+ "pao": {
+  "tags": [
+   "pao",
+   "redondo",
+   "dourado",
+   "visto",
+   "frente"
+  ],
+  "alias": [],
+  "m": 0.25
+ },
+ "caneca_branca_cafe": {
+  "tags": [
+   "caneca_branca_cafe",
+   "caneca",
+   "branca",
+   "simples",
+   "cafe"
+  ],
+  "alias": [],
+  "m": 0.12
+ },
+ "cesta_vime_vazia": {
+  "tags": [
+   "cesta_vime_vazia",
+   "cesta",
+   "vime",
+   "vazia",
+   "oval"
+  ],
+  "alias": [],
+  "m": 0.45
+ },
+ "cesta_vime_paes": {
+  "tags": [
+   "cesta_vime_paes",
+   "cesta",
+   "vime",
+   "paes",
+   "dourados"
+  ],
+  "alias": [],
+  "m": 0.5
  }
 }

@@ -130,5 +130,17 @@ class ComposicaoELugar(unittest.TestCase):
         self.assertEqual(porta["m"], 2.1); self.assertEqual(camp["local"], "parede"); self.assertEqual(camp["z"], "fundo"); self.assertEqual(camp["y_m"], 1.3)
 
 
+class VariacoesDoFormatoDaIA(unittest.TestCase):
+    def test_ref_novo_com_descricao(self):
+        d = [{"props": [{"ref": "novo", "descricao": "escada interna vista de frente, degraus cinza", "maior_dimensao_m": 3.2},
+                        {"ref": "ondas_sonoras", "junto_de": "novo", "lado": "cima"}]},
+             {"props": [{"ref": "novo", "descricao": "escada interna vista de frente, degraus cinza"}, {"ref": "novo", "junto_de": "novo"}]}]
+        lac = []; n = compilar.normalizar_props(d, lac)
+        self.assertEqual(n[0]["props"][0]["ref"], "escada_interna_degraus"); self.assertEqual(n[0]["props"][1]["junto_de"], "escada_interna_degraus")
+        self.assertEqual(n[1]["props"][0]["ref"], n[0]["props"][0]["ref"])          # mesma descricao -> mesmo desenho
+        self.assertEqual(len(n[1]["props"]), 1); self.assertTrue(lac)                  # 'novo' sem descricao e omitido e registrado
+        self.assertTrue(n[0]["props"][0]["novo"].startswith("escada"))
+
+
 if __name__ == "__main__":
     unittest.main()
