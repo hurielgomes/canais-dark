@@ -285,6 +285,23 @@ def expandir(cena, w, h):
     return itens
 
 
+def expandir_composicao(cena, w, h):
+    """Reserva uma zona de texto antes de adicionar a ilustração da cena.
+
+    Vertical: texto nos 60% superiores e desenho na faixa inferior.
+    Horizontal: texto nos 60% esquerdos e desenho no lado direito.
+    Sem ilustração, preserva exatamente o layout legado.
+    """
+    if not cena.get("ilustracao") or cena.get("tipo") == "livre":
+        return expandir(cena, w, h)
+    if h > w:
+        # Mantém o cálculo tipográfico original, mas limita a altura disponível.
+        return expandir(cena, w, h * 0.60)
+    # A largura reduzida mantém o motor em orientação horizontal (16:9)
+    # e faz títulos/listas ocuparem apenas a coluna esquerda.
+    return expandir(cena, w * 0.60, h)
+
+
 def _expandir_ilustracao(ilustracao, w, h):
     """Converte paths SVG declarativos em polilinhas animáveis no estilo rabiscado."""
     if not isinstance(ilustracao, dict):
@@ -321,7 +338,7 @@ _cache_itens = {}
 def _quadro_auto(self, tela, t, cena, canal):
     chave = (id(cena), self.w, self.h)
     if chave not in _cache_itens:
-        itens = list(cena["itens"]) if cena["tipo"] == "livre" else expandir(cena, self.w, self.h)
+        itens = list(cena["itens"]) if cena["tipo"] == "livre" else expandir_composicao(cena, self.w, self.h)
         if cena.get("ilustracao"):
             itens.extend(_expandir_ilustracao(cena["ilustracao"], self.w, self.h))
         # Itens gerados por IA entram no cronograma depois do conteúdo-base, sem alterar a composição automática.
