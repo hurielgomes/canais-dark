@@ -3,8 +3,11 @@ import difflib, re, unicodedata
 
 PERSONAGENS = ['A', 'B', 'C', 'D']
 NOMES_PERSONAGEM = {'extrovertido': 'A', 'criativa': 'B', 'apresentador': 'C', 'descontraida': 'D', 'descontraída': 'D', 'menino': 'A', 'garoto': 'A', 'garota': 'B', 'menina': 'B', 'reporter': 'C', 'repórter': 'C'}
-CENARIOS = ['rua', 'parque', 'sala_aula', 'quarto', 'cozinha', 'escritorio', 'espaco', 'abstrato']
-SIN_CENARIO = {'cidade': 'rua', 'rua_cidade': 'rua', 'predio': 'rua', 'escola': 'sala_aula', 'sala': 'sala_aula', 'aula': 'sala_aula', 'casa': 'quarto', 'dormitorio': 'quarto', 'cama': 'quarto', 'cozinha_casa': 'cozinha',
+CENARIOS = ['parede', 'rua', 'parque', 'sala_aula', 'quarto', 'cozinha', 'escritorio', 'espaco', 'abstrato']
+FOCOS = ['personagem', 'objeto', 'dialogo', 'ambiente', 'grupo']
+LIMITES_FOCO = {'personagem': (2, 3), 'objeto': (2, 4), 'dialogo': (2, 1), 'ambiente': (2, 4), 'grupo': (3, 1)}   # (max personagens, max objetos)
+LOCAIS = ['chao', 'parede', 'ar']
+SIN_CENARIO = {'cidade': 'rua', 'rua_cidade': 'rua', 'predio': 'rua', 'escola': 'sala_aula', 'sala': 'parede', 'aula': 'sala_aula', 'casa': 'parede', 'interior': 'parede', 'apartamento': 'parede', 'entrada': 'parede', 'reforma': 'parede', 'obra': 'parede', 'dormitorio': 'quarto', 'cama': 'quarto', 'cozinha_casa': 'cozinha',
                'trabalho': 'escritorio', 'empresa': 'escritorio', 'office': 'escritorio', 'universo': 'espaco', 'galaxia': 'espaco', 'planeta': 'espaco', 'natureza': 'parque', 'campo': 'parque', 'praca': 'parque',
                'corpo': 'abstrato', 'dados': 'abstrato', 'grafico': 'abstrato', 'hud': 'abstrato', 'fundo': 'abstrato', 'neutro': 'abstrato'}
 HORAS = ['dia', 'tarde', 'noite']
@@ -90,8 +93,9 @@ def personagem(valor, lacunas=None, onde=''):
 
 def catalogo_para_prompt():
     return {
+        'focos_da_cena': FOCOS, 'locais_do_objeto': LOCAIS,
         'personagens': 'A (menino cacheado de moletom laranja, extrovertido; MASCOTE), B (ruiva de oculos e jaqueta jeans, criativa), C (apresentador de blazer com microfone), D (morena de franja e moletom verde com caneca, descontraida)',
-        'cenarios': CENARIOS, 'horas': HORAS, 'cores_do_fundo_abstrato': CORES_FUNDO, 'slots': SLOTS,
+        'cenarios': CENARIOS + [] , 'horas': HORAS, 'cores_do_fundo_abstrato': CORES_FUNDO, 'slots': SLOTS,
         'slots_props': 'chao_esq|chao_centro|chao_dir (apoiado no chao), ar_esq|ar_centro|ar_dir (flutuando no alto), meio_* (altura do peito), topo_*; tambem esq|centro|dir = chao',
         'expressoes': EXPRESSOES, 'poses': POSES, 'acoes_de_personagem_e_prop': ACOES, 'gags_e_efeitos': GAGS, 'transicoes': TRANSICOES,
         'estilos_de_texto': ESTILOS_TEXTO, 'cores': CORES_TEXTO,

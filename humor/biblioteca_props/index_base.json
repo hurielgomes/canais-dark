@@ -1,0 +1,180 @@
+{
+ "copo_agua": {
+  "tags": [
+   "copo",
+   "agua",
+   "bebida",
+   "vidro",
+   "liquido"
+  ],
+  "alias": [
+   "copo",
+   "copo d agua"
+  ],
+  "m": 0.15
+ },
+ "bateria": {
+  "tags": [
+   "bateria",
+   "energia",
+   "carga",
+   "pilha"
+  ],
+  "alias": [
+   "pilha"
+  ],
+  "m": 0.45
+ },
+ "livro": {
+  "tags": [
+   "livro",
+   "estudo",
+   "escola",
+   "leitura",
+   "caderno"
+  ],
+  "alias": [
+   "caderno"
+  ],
+  "m": 0.3
+ },
+ "carro": {
+  "tags": [
+   "carro",
+   "veiculo",
+   "transito",
+   "automovel"
+  ],
+  "alias": [
+   "automovel"
+  ],
+  "m": 4.0
+ },
+ "lampada": {
+  "tags": [
+   "lampada",
+   "ideia",
+   "luz",
+   "brilho"
+  ],
+  "alias": [
+   "luz"
+  ],
+  "m": 0.3
+ },
+ "celular": {
+  "tags": [
+   "celular",
+   "telefone",
+   "smartphone",
+   "tela",
+   "rede social"
+  ],
+  "alias": [
+   "smartphone",
+   "telefone"
+  ],
+  "m": 0.15
+ },
+ "moeda": {
+  "tags": [
+   "moeda",
+   "dinheiro",
+   "grana",
+   "pagamento"
+  ],
+  "alias": [
+   "dinheiro"
+  ],
+  "m": 0.3
+ },
+ "trofeu": {
+  "tags": [
+   "trofeu",
+   "premio",
+   "vitoria",
+   "campeao",
+   "ouro"
+  ],
+  "alias": [
+   "premio",
+   "taca"
+  ],
+  "m": 0.5
+ },
+ "cerebro": {
+  "tags": [
+   "cerebro",
+   "inteligencia",
+   "qi",
+   "mente",
+   "pensar"
+  ],
+  "alias": [
+   "mente"
+  ],
+  "m": 0.3
+ },
+ "foguete": {
+  "tags": [
+   "foguete",
+   "espaco",
+   "lancamento",
+   "nave"
+  ],
+  "alias": [
+   "nave"
+  ],
+  "m": 3.0
+ },
+ "coracao": {
+  "tags": [
+   "coracao",
+   "amor",
+   "vida",
+   "saude",
+   "batimento"
+  ],
+  "alias": [
+   "amor"
+  ],
+  "m": 0.4
+ },
+ "bomba": {
+  "tags": [
+   "bomba",
+   "explosao",
+   "perigo",
+   "estourar"
+  ],
+  "alias": [
+   "explosivo"
+  ],
+  "m": 0.35
+ },
+ "porta": {
+  "tags": [
+   "porta",
+   "entrada",
+   "casa",
+   "apartamento",
+   "visita"
+  ],
+  "alias": [
+   "portao"
+  ],
+  "m": 2.1
+ },
+ "campainha": {
+  "tags": [
+   "campainha",
+   "interfone",
+   "visita",
+   "tocar"
+  ],
+  "alias": [
+   "interfone"
+  ],
+  "m": 0.12
+ }
+}

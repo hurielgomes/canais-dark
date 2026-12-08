@@ -36,14 +36,20 @@ async function carregar(plano) {
     const e = { tipo: 'char', id: p.id || ('personagem' + (i + 1)), g, ch, x: s.x, y: s.y + (p.dy || 0) * H, sc: escChar * (p.tam || 1), flip: p.espelhar ? -1 : 1, acoes: p.acoes || [], eventos: (p.eventos || []).slice().sort((a, b) => a.t - b.t), pose0: p.pose || 'parado', expr0: p.expr || 'neutro', olhar0: p.olhar, prop: p.prop !== false, altura: 570 * escChar * (p.tam || 1), sombra: el('ellipse', { fill: '#000', opacity: .25 }, gSombra) };
     ents.push(e);
   });
+  const refH = H * (horiz ? 0.54 : 0.34) * multCh, M = refH / 1.7;          // px por metro: o personagem mede 1,7 m
+  const foco = plano.foco || 'personagem', focoObj = foco === 'objeto' || foco === 'ambiente';
   (plano.props || []).forEach((p, i) => {
-    const alvoG = p.junto_de ? gProp2 : p.z === 'fundo' ? gProp0 : gProp1; const g = el('g', {}, alvoG); const s = p.junto_de ? { x: W / 2, y: H * 0.4, ancora: 'centro' } : p.pos && Array.isArray(p.pos) ? { x: p.pos[0] * W, y: p.pos[1] * H, ancora: p.ancora || 'centro' } : slot(p.slot || 'chao_dir', W, H, chaoY, 'chao');
-    const alt = (p.tam || 0.22) * H; const r = G.HUMOR_PROPS.inserir(g, p.svg, { h: alt, ancora: s.ancora });
-    const e = { tipo: 'prop', id: p.id, g, inner: r.inner, r, x: s.x, y: s.y, sc: 1, flip: p.espelhar ? -1 : 1, acoes: p.acoes || [], altura: r.h, alt0: alt, ancora: s.ancora, gigante: !!p.gigante, z: p.z || 'frente',
-      movel: (p.acoes || []).some(a => a.tipo === 'atravessar'), juntoDe: p.junto_de || null, lado: p.lado || 'cima', sombra: s.ancora === 'base' ? el('ellipse', { fill: '#000', opacity: .22 }, gSombra) : null, frag: null };
+    const alvoG = p.junto_de ? gProp2 : p.z === 'fundo' ? gProp0 : gProp1; const g = el('g', {}, alvoG); const local = p.local || null;
+    let s = p.junto_de ? { x: W / 2, y: H * 0.4, ancora: 'centro' } : p.pos && Array.isArray(p.pos) ? { x: p.pos[0] * W, y: p.pos[1] * H, ancora: p.ancora || 'centro' } : slot(p.slot || 'chao_dir', W, H, chaoY, 'chao');
+    if (!p.junto_de && (local === 'parede' || local === 'ar')) s = { x: s.x, y: Math.max(0.1 * H, chaoY - (p.y_m != null ? p.y_m : (local === 'parede' ? 1.4 : 2.3)) * M), ancora: 'centro' };
+    let alt = (p.tam || 0.22) * H;
+    if (p.m) { const m = +p.m, ef = m >= 0.5 ? m : 0.5 * Math.pow(m / 0.5, 0.5); alt = ef * M; if (p.destaque) alt = Math.max(alt, 0.55 * refH); }   // escala real (objetos pequenos sao realcados)
+    const r = G.HUMOR_PROPS.inserir(g, p.svg, { h: alt, ancora: s.ancora });
+    const e = { tipo: 'prop', id: p.id, g, inner: r.inner, r, x: s.x, y: s.y, sc: 1, flip: p.espelhar ? -1 : 1, acoes: p.acoes || [], altura: r.h, alt0: alt, real: !!p.m, hero: !!p.destaque, local, ancora: s.ancora, gigante: !!p.gigante, z: p.z || 'frente',
+      yFixo: p.junto_de && p.y_m != null ? chaoY - p.y_m * M : null, movel: (p.acoes || []).some(a => a.tipo === 'atravessar'), juntoDe: p.junto_de || null, lado: p.lado || 'cima', sombra: s.ancora === 'base' ? el('ellipse', { fill: '#000', opacity: .22 }, gSombra) : null, frag: null };
     ents.push(e);
   });
-  layout(ents, W, H, chaoY, gProp0);
+  layout(ents, W, H, chaoY, gProp0, { refH, focoObj });
   // chip
   let chip = null;
   if (plano.chip && plano.chip.texto) { const s = (horiz ? H : W) * 0.036, w = String(plano.chip.texto).length * s * 0.72 + s * 2.6; chip = el('g', {}, gChip);
@@ -55,49 +61,73 @@ async function carregar(plano) {
 }
 
 
-/* layout: nenhum objeto passa da altura do personagem (salvo gigante), cabe na tela, nao cobre o personagem nem outros objetos */
-function layout(ents, W, H, chaoY, gProp0) {
-  const chars = ents.filter(e => e.tipo === 'char'), charH = chars.length ? Math.max(...chars.map(c => c.altura)) : H * 0.34;
-  const charR = chars.map(c => ({ x0: c.x - c.altura * 0.3, x1: c.x + c.altura * 0.3, y0: c.y - c.altura, y1: c.y }));
+/* layout: escala real dos objetos (so limitada para caber na tela), objeto principal no lugar, personagens saem da frente dele,
+   demais objetos em posicoes livres; objetos de parede ficam atras dos personagens na altura certa */
+function layout(ents, W, H, chaoY, gProp0, ctx) {
+  const chars = ents.filter(e => e.tipo === 'char'), props = ents.filter(e => e.tipo === 'prop'), charH = chars.length ? Math.max(...chars.map(c => c.altura)) : ctx.refH;
   const ov = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
-  const area = r => Math.max(1, (r.x1 - r.x0) * (r.y1 - r.y0));
-  const placed = [], margem = 0.04 * W;
-  ents.filter(e => e.tipo === 'prop' && !e.juntoDe).sort((a, b) => b.alt0 - a.alt0).forEach(p => {
+  const area = r => Math.max(1, (r.x1 - r.x0) * (r.y1 - r.y0)), margem = 0.04 * W;
+  const rectP = (p, x, y) => p.ancora === 'base' ? { x0: x - p.r.w / 2, x1: x + p.r.w / 2, y0: y - p.r.h, y1: y } : { x0: x - p.r.w / 2, x1: x + p.r.w / 2, y0: y - p.r.h / 2, y1: y + p.r.h / 2 };
+  const rectC = c => ({ x0: c.x - c.altura * 0.3, x1: c.x + c.altura * 0.3, y0: c.y - c.altura, y1: c.y });
+  const cx = (p, x) => Math.min(W - margem - p.r.w / 2, Math.max(margem + p.r.w / 2, x));
+  props.forEach(p => {   // 1) tamanho
     const bb = p.r.bb, maxd = p.r.maxd;
-    let alt = Math.min(p.alt0, p.gigante ? 0.66 * H : Math.min(chars.length ? 0.85 * charH : 0.42 * H, 0.42 * H));
-    const wmax = (p.gigante ? 0.85 : 0.42) * W; if (alt * bb.width / maxd > wmax) alt = wmax * maxd / bb.width;
-    p.r.ajustar(alt);
-    if (p.movel) { p.altura = p.r.h; return; }
-    const base = p.ancora === 'base';
-    const rect = (x, y) => base ? { x0: x - p.r.w / 2, x1: x + p.r.w / 2, y0: y - p.r.h, y1: y } : { x0: x - p.r.w / 2, x1: x + p.r.w / 2, y0: y - p.r.h / 2, y1: y + p.r.h / 2 };
-    const cx = x => Math.min(W - margem - p.r.w / 2, Math.max(margem + p.r.w / 2, x));
-    const xs = [0.25, 0.75, 0.1, 0.9, 0.5].map(f => cx(f * W)).sort((a, b) => Math.abs(a - p.x) - Math.abs(b - p.x));
-    const cands = [[cx(p.x), p.y]]; xs.forEach(x => cands.push([x, p.y]));
-    if (!base) { const yt = chars.length ? chaoY - charH - p.r.h / 2 - 0.03 * H : p.y; cands.push([cx(p.x), yt]); xs.forEach(x => cands.push([x, yt])); }
-    const pesoChar = p.z === 'fundo' ? 0.15 : 1;
-    let melhor = null, mo = 1e18;
-    for (const [x, y] of cands) {
-      const r = rect(x, y); let o = 0; charR.forEach(c => { o += ov(r, c) * pesoChar; }); placed.forEach(q => { o += ov(r, q) * 0.8; });
-      const rel = o / area(r); if (rel < mo) { mo = rel; melhor = [x, y]; } if (rel < 0.04) break;
-    }
-    p.x = melhor[0]; p.y = melhor[1];
-    if (mo >= 0.12 && chars.length) {   // nao coube sem cobrir: vai para tras do personagem e diminui
-      const a2 = Math.min(alt, 0.6 * charH); p.r.ajustar(a2); gProp0.appendChild(p.g); p.z = 'fundo';
-    }
-    p.altura = p.r.h; placed.push(rect(p.x, p.y));
+    let alt = p.real ? p.alt0 : Math.min(p.alt0, p.gigante ? 0.66 * H : Math.min(chars.length ? 0.85 * charH : 0.42 * H, 0.42 * H));
+    alt = Math.min(alt, 0.74 * H);
+    const wmax = (p.gigante || p.local === 'parede' ? 0.9 : 0.5) * W; if (alt * bb.width / maxd > wmax) alt = wmax * maxd / bb.width;
+    p.r.ajustar(alt); p.altura = p.r.h;
   });
-  // objetos colados em outro (ondas no celular, coracao acima do personagem...)
-  ents.filter(e => e.tipo === 'prop' && e.juntoDe).forEach(p => {
-    const alvo = ents.find(e => e.id === p.juntoDe || (p.juntoDe === 'personagem' && e === chars[0]));
-    const alt = Math.min(p.alt0, 0.5 * charH); p.r.ajustar(alt);
+  const placed = [];
+  const livres = props.filter(p => !p.juntoDe && !p.movel);
+  let hero = null;
+  if (ctx.focoObj) hero = livres.slice().sort((a, b) => ((b.hero ? 1 : 0) - (a.hero ? 1 : 0)) || (b.r.h * b.r.w - a.r.h * a.r.w))[0] || null;
+  const colar = p => {   // objeto colado em outro (campainha ao lado da porta, ondas no celular, coracao acima do personagem)
+    const alvo = ents.find(e => e.id === p.juntoDe || (p.juntoDe === 'personagem' && e === chars[0])); p._colado = true;
     if (!alvo) { p.x = W * 0.5; p.y = H * 0.3; p.altura = p.r.h; return; }
     const tw = alvo.tipo === 'char' ? alvo.altura * 0.6 : alvo.r.w, th = alvo.tipo === 'char' ? alvo.altura : alvo.r.h;
     const cxa = alvo.x, cya = alvo.ancora === 'centro' && alvo.tipo === 'prop' ? alvo.y : alvo.y - th / 2, m = 0.01 * H;
     let x = cxa, y = cya;
     if (p.lado === 'cima') y = cya - th / 2 - p.r.h / 2 - m; else if (p.lado === 'baixo') y = cya + th / 2 + p.r.h / 2 + m;
     else if (p.lado === 'dir') x = cxa + tw / 2 + p.r.w / 2 + m; else x = cxa - tw / 2 - p.r.w / 2 - m;
+    if (p.yFixo != null) y = p.yFixo;
     p.x = Math.min(W - margem - p.r.w / 2, Math.max(margem + p.r.w / 2, x)); p.y = Math.max(p.r.h / 2 + 0.02 * H, y); p.altura = p.r.h;
+    if (p.local === 'parede' && alvo.tipo === 'prop') gProp0.appendChild(p.g);   // objeto de parede fica atras dos personagens, acima da porta/parede
+  };
+  if (hero) {   // 2) objeto principal fica no lugar pedido, atras dos personagens; os personagens se acomodam
+    hero.x = cx(hero, hero.x); placed.push(rectP(hero, hero.x, hero.y)); gProp0.appendChild(hero.g); hero.z = 'fundo';
+    const anexos = props.filter(e => e.juntoDe === hero.id); anexos.forEach(colar);
+    const bloqueios = () => [[rectP(hero, hero.x, hero.y), 0.25]].concat(anexos.map(p => [rectP(p, p.x, p.y), 1]));
+    const custo = (r, movidos) => bloqueios().reduce((s, [q, w]) => s + w * ov(r, q) / Math.min(area(r), area(q)), 0) + movidos.reduce((s, m) => s + ov(r, m) / Math.min(area(r), area(m)), 0);
+    const movidos = [];
+    chars.forEach(c => {
+      let melhor = c.x, mo = 1e9;
+      [c.x, 0.26 * W, 0.74 * W, 0.5 * W, 0.38 * W, 0.62 * W, 0.18 * W, 0.82 * W].forEach(x => { const r = { x0: x - c.altura * 0.3, x1: x + c.altura * 0.3, y0: c.y - c.altura, y1: c.y }; const o = custo(r, movidos); if (o < mo - 1e-6) { mo = o; melhor = x; } });
+      c.x = melhor; movidos.push(rectC(c));
+    });
+    anexos.forEach(p => {   // se um personagem ainda cobre o objeto colado, tenta o outro lado do objeto principal
+      const cob = () => chars.reduce((s, c) => s + ov(rectP(p, p.x, p.y), rectC(c)) / area(rectP(p, p.x, p.y)), 0);
+      if (cob() > 0.2 && (p.lado === 'dir' || p.lado === 'esq')) { const x0 = p.x, y0 = p.y, l0 = p.lado, c0 = cob(); p.lado = l0 === 'dir' ? 'esq' : 'dir'; colar(p); if (cob() >= c0) { p.lado = l0; p.x = x0; p.y = y0; } }
+    });
+    anexos.forEach(p => placed.push(rectP(p, p.x, p.y)));
+  }
+  const charR = chars.map(rectC);
+  livres.filter(p => p !== hero).sort((a, b) => b.alt0 - a.alt0).forEach(p => {   // 3) demais objetos
+    const parede = p.local === 'parede', chao = p.ancora === 'base';
+    const xs = [0.25, 0.75, 0.1, 0.9, 0.5].map(f => cx(p, f * W)).sort((a, b) => Math.abs(a - p.x) - Math.abs(b - p.x));
+    const cands = [[cx(p, p.x), p.y]]; xs.forEach(x => cands.push([x, p.y]));
+    if (!chao && !parede && chars.length) { const yt = chaoY - charH - p.r.h / 2 - 0.03 * H; cands.push([cx(p, p.x), yt]); xs.forEach(x => cands.push([x, yt])); }
+    const pesoChar = (p.z === 'fundo' || parede) ? 0.1 : 1;
+    let melhor = null, mo = 1e18;
+    for (const [x, y] of cands) {
+      const r = rectP(p, x, y); let o = 0; charR.forEach(c => { o += ov(r, c) * pesoChar; }); placed.forEach(q => { o += ov(r, q) * 0.8; });
+      const rel = o / area(r); if (rel < mo) { mo = rel; melhor = [x, y]; } if (rel < 0.04) break;
+    }
+    p.x = melhor[0]; p.y = melhor[1];
+    if (mo >= 0.12 && chars.length && p.z !== 'fundo') { gProp0.appendChild(p.g); p.z = 'fundo'; }   // nao coube sem cobrir: vai para tras (sem encolher: escala real)
+    p.altura = p.r.h; placed.push(rectP(p, p.x, p.y));
   });
+  // 4) objetos colados em outros objetos/personagens (os do hero ja foram colados acima)
+  props.filter(e => e.juntoDe && !e._colado).forEach(colar);
 }
 
 function estado(e, t, S) {

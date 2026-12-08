@@ -106,5 +106,29 @@ class CorrecoesDeCena(unittest.TestCase):
         self.assertEqual(pl["props"][1]["junto_de"], "celular"); self.assertEqual(pl["props"][1]["lado"], "dir")
 
 
+class ComposicaoELugar(unittest.TestCase):
+    def test_cenario_estavel_no_assunto(self):
+        r = {"titulo": "A visita chegou e a reforma parou", "cenas": [{"narracao": "A visita chegou cedo e tocou a campainha."}, {"narracao": "A reforma estava toda bagunçada."},
+                                                                          {"narracao": "Na escola, a professora soube da história."}, {"narracao": "A tinta nem tinha secado ainda."}]}
+        d = [{"cenario": "rua"}, {"cenario": "parque"}, {"cenario": "sala_aula"}, {"cenario": "abstrato"}]
+        lac = []; out = compilar.estabilizar_cenarios(d, r, lac)
+        self.assertEqual([x["cenario"] for x in out], ["parede", "parede", "sala_aula", "parede"])
+        self.assertTrue(lac)
+        d[3]["gags"] = [{"tipo": "contador"}]; self.assertEqual(compilar.estabilizar_cenarios(d, r)[3]["cenario"], "abstrato")
+
+    def test_foco_limita_lotacao(self):
+        pal = tempos.por_peso("O livro e o carro e a bomba.", 4.0, 0.3)
+        cena = {"foco": "dialogo", "personagens": [{"quem": "A"}, {"quem": "B"}, {"quem": "C"}], "props": [{"ref": "livro"}, {"ref": "carro"}, {"ref": "bomba"}]}
+        pl = compilar.compilar_cena(cena, pal, 4.0, 1080, 1920, {n: props_lib.svg(n) for n in ("livro", "carro", "bomba")}, "", {}, [], 1)
+        self.assertEqual((len(pl["personagens"]), len(pl["props"])), (2, 1))
+
+    def test_escala_real_e_local(self):
+        pal = tempos.por_peso("A campainha da porta.", 3.0, 0.3)
+        cena = {"foco": "objeto", "props": [{"ref": "porta", "slot": "centro", "destaque": True}, {"ref": "campainha", "local": "parede", "junto_de": "porta", "lado": "dir", "y_m": 1.3}]}
+        pl = compilar.compilar_cena(cena, pal, 3.0, 1080, 1920, {n: props_lib.svg(n) for n in ("porta", "campainha")}, "", {}, [], 1)
+        porta, camp = pl["props"]
+        self.assertEqual(porta["m"], 2.1); self.assertEqual(camp["local"], "parede"); self.assertEqual(camp["z"], "fundo"); self.assertEqual(camp["y_m"], 1.3)
+
+
 if __name__ == "__main__":
     unittest.main()

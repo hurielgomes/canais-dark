@@ -59,11 +59,11 @@ function astro(g, W, H, h, hora) {
 function criar(id, hora, cor, W, H, pai) {
   const h = HORA[hora] || HORA.dia, g = el('g', {}, pai), defs = el('defs', {}, g), k = Math.min(W, H) / 1080;
   const horizontal = W > H; G.__H_REL = horizontal ? 0.75 : 1; G.__K = k;
-  const MAPA = { rua: [0.77, 0.74], parque: [0.77, 0.74], sala_aula: [0.78, 0.76], quarto: [0.8, 0.78], cozinha: [0.8, 0.78], escritorio: [0.8, 0.78], espaco: [0.76, 0.76], abstrato: [0.78, 0.76] };
+  const MAPA = { parede: [0.78, 0.76], rua: [0.77, 0.74], parque: [0.77, 0.74], sala_aula: [0.78, 0.76], quarto: [0.8, 0.78], cozinha: [0.8, 0.78], escritorio: [0.8, 0.78], espaco: [0.76, 0.76], abstrato: [0.78, 0.76] };
   const mp = MAPA[id] || MAPA.rua; let chao = horizontal ? mp[1] : mp[0], nuv = null, extra = null;
   const base = () => H * chao;
   const L = (p) => el('g', {}, g);
-  if (id === 'rua' || !['parque', 'sala_aula', 'quarto', 'cozinha', 'escritorio', 'espaco', 'abstrato'].includes(id)) {
+  if (id === 'rua' || !['parede', 'parque', 'sala_aula', 'quarto', 'cozinha', 'escritorio', 'espaco', 'abstrato'].includes(id)) {
     ceu(g, W, H, h, defs); if (hora === 'noite') estrelas(g, W, H, 40, 0.45); astro(g, W, H, h, hora);
     nuv = nuvens(g, W, H, h, hora === 'noite' ? 3 : 5);
     predios(L(), W, base(), h, 'far'); const gn = L(); predios(gn, W, base(), h, 'near'); chaoRua(L(), W, H, base(), h);
@@ -74,6 +74,15 @@ function criar(id, hora, cor, W, H, pai) {
     const t = L(); [0.12, 0.88, 0.7].forEach((fx, i) => { const x = W * fx, y = base() - 10, s = k * (0.9 + i * 0.2); el('rect', { x: x - 18 * s, y: y - 170 * s, width: 36 * s, height: 180 * s, fill: '#8a5a3b', stroke: OUT, 'stroke-width': 6 }, t); el('circle', { cx: x, cy: y - 230 * s, r: 110 * s, fill: d[2], stroke: OUT, 'stroke-width': 6 }, t); el('circle', { cx: x - 50 * s, cy: y - 190 * s, r: 70 * s, fill: d[1], stroke: OUT, 'stroke-width': 6 }, t); });
     const gr = L(); el('rect', { x: -50, y: base(), width: W + 100, height: H, fill: d[1] }, gr); el('rect', { x: -50, y: base(), width: W + 100, height: 8, fill: OUT }, gr);
     el('path', { d: `M${W * 0.3} ${H} L${W * 0.46} ${base() + 8} L${W * 0.56} ${base() + 8} L${W * 0.78} ${H} Z`, fill: '#e8d6a8', stroke: OUT, 'stroke-width': 6 }, gr);
+  } else if (id === 'parede') {
+    const PAREDE = { azul: '#bcd7f5', verde: '#cfe8cf', laranja: '#f8d9b4', vermelho: '#f2c4bd', roxo: '#d9c8f5', escuro: '#a9b0c4', amarelo: '#f6e7b8', rosa: '#f5cfe0' };
+    const cp = PAREDE[cor] || PAREDE.amarelo, noite = hora === 'noite';
+    el('rect', { width: W, height: H, fill: cp }, g);
+    if (noite) el('rect', { width: W, height: H, fill: '#1d1650', opacity: .22 }, g);
+    el('rect', { y: base() - 46 * k, width: W, height: 46 * k, fill: '#ffffff', opacity: .55 }, g);              // rodape
+    el('rect', { y: base() - 46 * k, width: W, height: 5, fill: OUT, opacity: .6 }, g);
+    el('rect', { y: base(), width: W, height: H, fill: '#d9b98a' }, g); el('rect', { y: base(), width: W, height: 8, fill: OUT }, g);
+    for (let i = 0; i < 14; i++) el('line', { x1: i * W / 7, y1: base(), x2: (i - 3) * W / 7, y2: H, stroke: '#b99560', 'stroke-width': 4, opacity: .7 }, g);
   } else if (id === 'sala_aula') {
     el('rect', { width: W, height: H, fill: '#f3dcb0' }, g); el('rect', { y: base(), width: W, height: H, fill: '#c8a070' }, g); el('rect', { y: base(), width: W, height: 8, fill: OUT }, g);
     el('rect', { y: base() - 40 * k, width: W, height: 40 * k, fill: '#d9b98a' }, g);

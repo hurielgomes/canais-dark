@@ -47,7 +47,7 @@ def preparar(pedidos, llm, log=print, pasta_recebidos=None, permitir_ia=True):
         existe = nome if nome in props_lib.listar() else (None if desc else props_lib.achar(nome))
         if existe:
             mapa[nome] = props_lib.svg(existe); rel.append({'nome': nome, 'origem': 'biblioteca', 'usado': existe}); continue
-        novos.append({'nome': nome, 'descricao': desc or nome.replace('_', ' ')})
+        novos.append({'nome': nome, 'descricao': desc or nome.replace('_', ' '), 'm': p.get('m')})
     if novos and llm is not None and permitir_ia:
         for off in range(0, len(novos), 2):
             lote = novos[off:off + 2]; ids = [s['nome'] for s in lote]
@@ -61,7 +61,7 @@ def preparar(pedidos, llm, log=print, pasta_recebidos=None, permitir_ia=True):
                 if raw and pasta_recebidos:
                     pathlib.Path(pasta_recebidos).mkdir(parents=True, exist_ok=True); (pathlib.Path(pasta_recebidos) / (s['nome'] + '.svg')).write_text(raw, encoding='utf-8')
                 if r['svg']:
-                    props_lib.salvar(s['nome'], r['svg'], [s['nome']] + [w for w in V.slug(s['descricao']).split('_') if len(w) > 3][:4])
+                    props_lib.salvar(s['nome'], r['svg'], [s['nome']] + [w for w in V.slug(s['descricao']).split('_') if len(w) > 3][:4], s.get('m'))
                     mapa[s['nome']] = r['svg']; rel.append({'nome': s['nome'], 'origem': 'ia', 'status': r['status'], 'avisos': r['avisos']})
                 else:
                     rel.append({'nome': s['nome'], 'origem': 'ia', 'status': 'reprovado', 'avisos': r['avisos']})

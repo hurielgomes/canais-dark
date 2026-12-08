@@ -114,7 +114,7 @@ def preparar_props(direcoes, llm, pasta):
         for p in (d.get("props") or []):
             ref = vocab.slug(p.get("ref") or p.get("nome") or "")
             if ref:
-                pedidos.append({"nome": ref, "descricao": p.get("novo")})
+                pedidos.append({"nome": ref, "descricao": p.get("novo"), "m": p.get("maior_dimensao_m")})
     mapa, rel = props_ia.preparar(pedidos, llm, cv.info, pasta / "humor" / "props_recebidos")
     cv.salvar_json(pasta / "humor" / "props.json", rel)
     novos = [r["nome"] for r in rel if r.get("origem") == "ia" and r.get("status") != "reprovado"]
@@ -331,6 +331,8 @@ def main():
     direcoes, llm = montar_direcao(roteiro, duracoes, palavras, canal, cfg, modo, pasta, f"{a.canal}_{pasta.name}")
     if llm is None and modo not in ("local",) and (pasta / "humor" / "direcao.json").exists() and cv.ler_json(pasta / "humor" / "direcao.json").get("ia") != "local":
         llm, _ = criar_llm(modo, cfg, f"{a.canal}_{pasta.name}")   # direcao veio do cache: ainda precisamos da IA para desenhar props novos
+    lacunas = {"itens": []}
+    direcoes_cena = compilar.estabilizar_cenarios(direcoes, roteiro, lacunas["itens"])   # um cenario coerente com o assunto
     mapa_props = preparar_props(direcoes, llm, pasta)
 
     # 4. render + montagem
@@ -338,11 +340,10 @@ def main():
     musica = cv.escolher_musica(canal, pasta)
     titulo_arq = cv.slug(roteiro["titulo"])
     fonte = _fonte_uri(canal)
-    lacunas = {"itens": []}
     primeiros = None
     for nome in formatos:
         w, h = cv.FORMATOS[nome]
-        segdir, planos, rerender = renderizar_formato(nome, w, h, roteiro, direcoes, palavras, duracoes, mapa_props, canal, pasta, lacunas, fonte)
+        segdir, planos, rerender = renderizar_formato(nome, w, h, roteiro, direcoes_cena, palavras, duracoes, mapa_props, canal, pasta, lacunas, fonte)
         primeiros = primeiros or (nome, planos)
         video = montar_final(nome, segdir, narracao, musica, duracoes, canal, pasta, titulo_arq, refazer=rerender)
         try:

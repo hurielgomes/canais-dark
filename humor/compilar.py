@@ -2,6 +2,7 @@
 Regras: valor fora do vocabulario vira o mais proximo (e vai para o relatorio de lacunas); tempos 'em'/'fim' aceitam palavra, segundos, 'inicio', 'meio', 'fim'."""
 import difflib, re
 from . import vocab as V
+from . import props_lib
 
 STOP = set('a o as os um uma uns umas de do da dos das em no na nos nas por para com sem que e ou mas se ao aos como mais muito voce voces seu sua seus suas isso essa esse esta este eles elas ele ela ja so tem ter ser foi vai vao the'.split())
 
@@ -98,7 +99,7 @@ def compilar_cena(cena, palavras, dur, W, H, props_svg, fonte_uri='', canal=None
         plano['personagens'].append(pe)
     # ---------------- props
     plano['props'] = []
-    for p in (cena.get('props') or [])[:4]:
+    for p in (cena.get('props') or [])[:8]:
         ref = V.slug(p.get('ref') or p.get('nome') or '')
         svg = props_svg.get(ref)
         if svg and not _relevante(ref, p, canal):
@@ -108,6 +109,13 @@ def compilar_cena(cena, palavras, dur, W, H, props_svg, fonte_uri='', canal=None
               'tam': min(0.6 if p.get('gigante') else 0.34, max(0.06, _num(p.get('tam'), 0.2))), 'gigante': bool(p.get('gigante')),
               'z': 'fundo' if (p.get('gigante') or str(p.get('z', '')).startswith('fund')) else 'frente', 'espelhar': bool(p.get('espelhar')), 'acoes': []}
         if isinstance(p.get('pos'), list) and len(p['pos']) == 2: pr['pos'] = [float(p['pos'][0]), float(p['pos'][1])]
+        m = _num(p.get('maior_dimensao_m')) or _num(p.get('altura_m')) or _num(p.get('tamanho_m')) or (props_lib.indice().get(ref) or {}).get('m')
+        if m: pr['m'] = round(min(15.0, max(0.02, float(m))), 3)
+        pr['local'] = V.escolher(p.get('local'), V.LOCAIS, {'solo': 'chao', 'piso': 'chao', 'teto': 'ar', 'alto': 'ar', 'voando': 'ar', 'mural': 'parede', 'fixo_na_parede': 'parede'}, None)
+        if not pr['local'] and str(pr['slot']).startswith('ar_'): pr['local'] = 'ar'
+        if _num(p.get('y_m')) is not None: pr['y_m'] = _num(p.get('y_m'))
+        pr['destaque'] = bool(p.get('destaque'))
+        if pr['local'] == 'parede': pr['z'] = 'fundo'
         if p.get('junto_de'):
             pr['junto_de'] = V.slug(p['junto_de']); pr['lado'] = V.escolher(p.get('lado'), ['cima', 'esq', 'dir', 'baixo'], {'topo': 'cima', 'acima': 'cima', 'esquerda': 'esq', 'direita': 'dir'}, 'cima', onde + ' lado', L)
             if not p.get('tam'): pr['tam'] = 0.12
@@ -116,6 +124,27 @@ def compilar_cena(cena, palavras, dur, W, H, props_svg, fonte_uri='', canal=None
             if ac: pr['acoes'].append(ac)
         if not any(a['tipo'].startswith('entra') for a in pr['acoes']): pr['acoes'].insert(0, {'tipo': 'entra_pop', 't0': 0.15, 'dur': 0.4})
         plano['props'].append(pr)
+    # ---------------- foco da cena e limite de lotacao (menos e mais)
+    foco = V.escolher(cena.get('foco'), V.FOCOS, {'objetos': 'objeto', 'cenario': 'ambiente', 'conversa': 'dialogo', 'grupo_de_pessoas': 'grupo', 'pessoa': 'personagem', 'mascote': 'personagem'}, None, onde + ' foco', L)
+    if not foco: foco = 'ambiente' if not plano['personagens'] else ('dialogo' if len(plano['personagens']) == 2 and not plano['props'] else 'personagem')
+    max_c, max_p = V.LIMITES_FOCO[foco]
+    plano['personagens'] = plano['personagens'][:max_c]
+    if len(plano['props']) > max_p:
+        toks = {V.slug(re.sub(r'[^\w]', '', w['p'])) for w in (palavras or [])}
+        def _score(pr):
+            d = props_lib.indice().get(pr['id'], {}); nomes = {pr['id']} | set(pr['id'].split('_')) | {V.slug(x) for x in d.get('tags', []) + d.get('alias', [])}
+            s = (3 if any(a['tipo'] not in ('entra_pop', 'entra_cai', 'entra_esq', 'entra_dir', 'entra_sobe', 'entra_fade') for a in pr['acoes']) else 0) + (3 if pr.get('destaque') else 0)
+            return s + (2 if {n[:5] for n in nomes if len(n) >= 4} & {t[:5] for t in toks if len(t) >= 4} else 0)
+        ordem = sorted(range(len(plano['props'])), key=lambda i: (-_score(plano['props'][i]), i))[:max_p]
+        mantidos = [plano['props'][i] for i in sorted(ordem)]
+        for pr in plano['props']:
+            if pr not in mantidos: L.append({'onde': onde + ' prop', 'pedido': pr['id'], 'usado': f'omitido (cena com foco "{foco}" aceita {max_p} objetos)'})
+        plano['props'] = mantidos
+    ids_ok = {p['id'] for p in plano['props']} | {p['id'] for p in plano['personagens']} | {'personagem', 'personagem1'}
+    plano['props'] = [p for p in plano['props'] if not p.get('junto_de') or p['junto_de'] in ids_ok]
+    if foco in ('objeto', 'ambiente'):   # o objeto/lugar e a estrela: personagens menores (a escala dos objetos nao muda)
+        for pe in plano['personagens']: pe['tam'] = round(pe['tam'] * 0.8, 2)
+    plano['foco'] = foco
     # ---------------- gags
     gags = []
     for g in (cena.get('gags') or [])[:14]:
@@ -221,3 +250,49 @@ def _acao(a, palavras, dur, L, onde):
     e = _extras(a, {'tipo', 'em'}); e['tipo'] = tipo; e['t0'] = round(t0, 3); e['dur'] = _num(a.get('dur')) or V.DUR_ACAO.get(tipo, 0.5)
     if tipo == 'atravessar': e['dir'] = 'esq' if str(a.get('dir', '')).startswith('e') else 'dir'
     return e
+
+
+EVID = {'sala_aula': 'escola aula professor professora prova aluno alunos colegio faculdade',
+        'quarto': 'dormir quarto cama travesseiro acordar',
+        'cozinha': 'cozinha geladeira fogao panela receita',
+        'escritorio': 'escritorio reuniao chefe empresa expediente',
+        'espaco': 'espaco planeta orbita astronauta galaxia universo',
+        'parque': 'parque praca jardim quintal piquenique',
+        'rua': 'rua transito calcada onibus semaforo avenida'}
+TEMA_PAREDE = 'casa reforma obra apartamento visita campainha porta sala moveis tinta parede vizinho condominio mudanca morar'
+CORES_PAREDE = ['amarelo', 'azul', 'verde', 'rosa', 'roxo', 'laranja']
+HUD = ('contador', 'medidor', 'barra')
+
+
+def _hits(texto, palavras):
+    toks = [V.slug(w) for w in re.findall(r'\w+', texto)]
+    return sum(1 for t in toks if any(t == p or (len(p) >= 5 and t.startswith(p[:5])) for p in palavras.split()))
+
+
+def estabilizar_cenarios(direcoes, roteiro, lacunas=None):
+    """Mantem UM cenario coerente com o assunto: so troca de lugar quando a fala cita o lugar (ou para cenas de numeros/HUD).
+    Retorna copias das direcoes com cenario/hora/cor ajustados."""
+    textos = [c['narracao'] for c in roteiro['cenas']]
+    todo = ' '.join(textos) + ' ' + str(roteiro.get('titulo', ''))
+    pedidos = [V.escolher(d.get('cenario'), V.CENARIOS, V.SIN_CENARIO, None) for d in direcoes]
+    pontos = {c: 0 for c in V.CENARIOS}
+    pontos['parede'] += 2 * _hits(todo, TEMA_PAREDE)
+    for c, kw in EVID.items(): pontos[c] += 2 * _hits(todo, kw)
+    for p in pedidos:
+        if p and p != 'abstrato': pontos[p] += 1
+    base = max(['parede', 'rua', 'parque', 'sala_aula', 'quarto', 'cozinha', 'escritorio', 'espaco'], key=lambda c: (pontos[c], -V.CENARIOS.index(c)))
+    cor = CORES_PAREDE[sum(map(ord, str(roteiro.get('titulo', '')))) % len(CORES_PAREDE)]
+    out, hora_ant = [], 'dia'
+    for i, (d, t) in enumerate(zip(direcoes, textos)):
+        n = dict(d); ped = pedidos[i]
+        ev = max(EVID, key=lambda c: _hits(t, EVID[c])); ev = ev if _hits(t, EVID[ev]) else None
+        hud = any(str(g.get('tipo', '')).startswith(HUD) or V.slug(g.get('tipo', '')) in ('numero', 'contagem', 'velocimetro', 'progresso') for g in (d.get('gags') or []))
+        final = ev or ('abstrato' if (ped == 'abstrato' and hud) else base)
+        if lacunas is not None and ped and ped != final:
+            lacunas.append({'onde': f'cena {i + 1} cenario', 'pedido': ped, 'usado': final + ' (sem lugar citado na fala: mantido o cenario do video)'})
+        n['cenario'] = final
+        n['cor'] = cor if final == 'parede' else n.get('cor')
+        h = 'noite' if _hits(t, 'noite madrugada lua escuro') else ('tarde' if _hits(t, 'tarde entardecer') else hora_ant)
+        n['hora'] = hora_ant = h
+        out.append(n)
+    return out

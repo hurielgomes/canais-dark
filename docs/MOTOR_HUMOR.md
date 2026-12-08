@@ -42,3 +42,11 @@ Lista completa e sinonimos aceitos: `humor/vocab.py`.
 ## Se o navegador travar durante o render
 O motor reabre o navegador e retoma do mesmo quadro (ate 3 vezes) e avisa no console quando um quadro demora mais de 4 s, listando os efeitos ativos naquele instante.
 Se a falha persistir, ele grava `segmentos/<formato>/cena_NN.diag.json` (quadro, instante, efeitos e tamanho dos objetos). Experimente `"humor_processos": 1` no canal.
+
+## Composicao da cena (como o motor evita cena bagunçada)
+A direcao (IA) informa por cena: `foco` (personagem | objeto | dialogo | ambiente | grupo), e por objeto `maior_dimensao_m` (tamanho real em metros; o personagem mede 1,7 m), `local` (chao | parede | ar), `y_m` (altura do chao, para objetos de parede), `destaque` e `junto_de`/`lado`.
+- **Lotacao por foco** (o motor corta o excesso, ficando com os objetos que a fala cita): personagem 2 pers./3 objetos; objeto 2/4; dialogo 2/1; ambiente 2/4; grupo 3/1.
+- **Escala real:** porta 2,1 m fica maior que o personagem; objetos muito pequenos (celular, campainha) sao realcados para aparecer.
+- **Objeto principal** (foco objeto/ambiente): fica no lugar pedido, atras dos personagens, que se afastam; objeto de parede (campainha, quadro) fica na altura certa, atras dos personagens; objeto "junto_de" outro e colado nele.
+- **Cenario estavel:** o motor mantem UM cenario coerente com o assunto e so troca de lugar quando a fala cita o lugar (escola, rua, parque...) ou, para "abstrato", quando a cena tem contador/medidor/barra. Interiores e reformas usam o cenario `parede` (parede lisa + piso). Cada troca recusada fica em `humor/lacunas.json`.
+- **Biblioteca:** `index_base.json` (distribuido com o motor, com o tamanho real dos objetos) + `index.json` (os que o MyHub desenhou; este prevalece).

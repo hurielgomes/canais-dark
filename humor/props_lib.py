@@ -5,7 +5,18 @@ AQUI = pathlib.Path(__file__).parent.resolve() / 'biblioteca_props'
 def _n(s): return re.sub(r'[^a-z0-9 ]', '', unicodedata.normalize('NFKD', s.lower()).encode('ascii', 'ignore').decode()).strip()
 
 def indice():
-    return json.loads((AQUI / 'index.json').read_text(encoding='utf-8')) if (AQUI / 'index.json').exists() else {}
+    """index_base.json (distribuido com o motor) + index.json (props que o MyHub desenhou; o do usuario prevalece)."""
+    idx = {}
+    for nome in ('index_base.json', 'index.json'):
+        f = AQUI / nome
+        if f.exists():
+            for k, v in json.loads(f.read_text(encoding='utf-8')).items():
+                idx[k] = {**idx.get(k, {}), **v}
+    return idx
+
+def _indice_usuario():
+    f = AQUI / 'index.json'
+    return json.loads(f.read_text(encoding='utf-8')) if f.exists() else {}
 
 def listar(): return sorted(indice().keys())
 
@@ -26,9 +37,10 @@ def svg(nome):
     f = AQUI / (nome + '.svg')
     return f.read_text(encoding='utf-8') if f.exists() else (AQUI / '_generico.svg').read_text(encoding='utf-8')
 
-def salvar(nome, svg_limpo, tags=None):
-    """Guarda um prop novo (ja validado) na biblioteca para reuso."""
+def salvar(nome, svg_limpo, tags=None, m=None):
+    """Guarda um prop novo (ja validado) na biblioteca para reuso (e a maior dimensao real, em metros, quando conhecida)."""
     AQUI.mkdir(exist_ok=True)
     (AQUI / (nome + '.svg')).write_text(svg_limpo + '\n', encoding='utf-8')
-    idx = indice(); idx[nome] = {'tags': tags or [nome], 'alias': []}
+    idx = _indice_usuario(); idx[nome] = {'tags': tags or [nome], 'alias': []}
+    if m: idx[nome]['m'] = m
     (AQUI / 'index.json').write_text(json.dumps(idx, ensure_ascii=False, indent=1), encoding='utf-8')
