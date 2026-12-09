@@ -52,7 +52,7 @@ FX.sombra_chao = () => {};
 
 /* ---------------- texto e HUD (fora da camera) ---------------- */
 FX.texto = (g, p, t, c) => { const u = t - p.t0; if (u < 0 || t > p.t1) return; const a = clamp(Math.min(1, (p.t1 - t) / 0.2)); const est = p.estilo || 'pop';
-  const q = ponto(c, p.pos, [0.5, 0.3]); const s = (p.tam || 0.13) * c.U; let sc = E.back(clamp(u / 0.28)), rot = p.rot != null ? p.rot : -6, dx = 0, dy = 0;
+  const q = ponto(c, p.pos, [0.5, 0.22]); const s = (p.tam || 0.13) * c.U; let sc = E.back(clamp(u / 0.28)), rot = p.rot != null ? p.rot : -6, dx = 0, dy = 0;
   if (est === 'carimbo') { sc = 1 + (1 - E.out(clamp(u / 0.16))) * 1.4; rot = p.rot != null ? p.rot : -10; if (u < 0.3) { dx = Math.sin(u * 90) * 6 * c.k * (1 - u / 0.3); } }
   if (est === 'tremer') { dx = Math.sin(t * 70) * 7 * c.k; dy = Math.cos(t * 83) * 7 * c.k; }
   if (est === 'sobe') { dy = -u * 50 * c.k; }
@@ -62,7 +62,7 @@ FX.texto = (g, p, t, c) => { const u = t - p.t0; if (u < 0 || t > p.t1) return; 
   if (est === 'carimbo') { const w = Math.max(...String(p.texto).split('\n').map(l => l.length)) * s * 0.62 + s * 0.6, h = s * (String(p.texto).split('\n').length) * 1.2 + s * 0.3; el('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: s * 0.18, fill: 'rgba(255,255,255,.92)', stroke: fill, 'stroke-width': s * 0.09 }, gg); linhas(gg, 0, s * 0.34, s, fill, p.texto, { stroke: 'none' }); }
   else linhas(gg, 0, s * 0.34, s, fill, p.texto);
   gg.__fit(); };
-FX.selo = (g, p, t, c) => { const u = t - p.t0; if (u < 0 || t > p.t1) return; const a = clamp(Math.min(1, (p.t1 - t) / 0.2)), q = ponto(c, p.pos, [0.5, 0.26]); const s = (p.tam || 0.04) * c.U, w = String(p.texto).length * s * 0.72 + s * 1.2;
+FX.selo = (g, p, t, c) => { const u = t - p.t0; if (u < 0 || t > p.t1) return; const a = clamp(Math.min(1, (p.t1 - t) / 0.2)), q = ponto(c, p.pos, [0.5, 0.16]); const s = (p.tam || 0.04) * c.U, w = String(p.texto).length * s * 0.72 + s * 1.2;
   const gg = el('g', { transform: `translate(${q.x} ${q.y}) rotate(${p.rot != null ? p.rot : 0}) scale(${E.back(clamp(u / 0.25))})`, opacity: a }, g);
   el('rect', { x: -w / 2, y: -s * 0.8, width: w, height: s * 1.6, rx: s * 0.8, fill: cor(p.cor, '#14102e'), stroke: '#fff', 'stroke-width': s * 0.12 }, gg); texto(gg, 0, s * 0.36, s, cor(p.cor_texto, '#fff'), { stroke: 'none' }).textContent = String(p.texto).toUpperCase(); };
 FX.contador = (g, p, t, c) => { const u = t - p.t0; if (u < 0 || t > p.t1 + (p.fica || 0)) return; const dur = Math.max(0.2, (p.dur_cont || (p.t1 - p.t0)) * 0.8); const v = lerp(p.de || 0, p.ate || 0, E.out(clamp(u / dur)));
@@ -70,18 +70,18 @@ FX.contador = (g, p, t, c) => { const u = t - p.t0; if (u < 0 || t > p.t1 + (p.f
   const pulso = 1 + 0.04 * Math.sin(t * 14) * (u < dur ? 1 : 0); gg.setAttribute('transform', gg.getAttribute('transform') + ` scale(${pulso})`);
   if (p.rotulo) texto(gg, 0, -s * 0.78, s * 0.3, '#fff', {}).textContent = String(p.rotulo).toUpperCase();
   texto(gg, 0, s * 0.34, s, cor(p.cor, '#ffffff')).textContent = (p.prefixo || '') + fmt(v, p.casas || 0) + (p.unidade ? ' ' + (Math.round(v) === 1 && !(p.casas > 0) ? singular(p.unidade) : p.unidade) : ''); };
-FX.medidor = (g, p, t, c) => { const u = t - p.t0; if (u < 0 || t > p.t1 + (p.fica || 0)) return; const q = ponto(c, p.pos, [0.5, 0.28]), r = (p.tam || 0.26) * c.U; const v = lerp(p.de != null ? p.de : 0, p.ate != null ? p.ate : 1, E.out(clamp(u / Math.max(0.3, (p.t1 - p.t0) * 0.7))));
+FX.medidor = (g, p, t, c) => { const u = t - p.t0; if (u < 0 || t > p.t1 + (p.fica || 0)) return; const q = ponto(c, p.pos, [0.5, 0.26]), r = (p.tam || 0.26) * c.U; const v = lerp(p.de != null ? p.de : 0, p.ate != null ? p.ate : 1, E.out(clamp(u / Math.max(0.3, (p.t1 - p.t0) * 0.7))));
   const gg = el('g', { transform: `translate(${q.x} ${q.y}) scale(${E.back(clamp(u / 0.3))})` }, g);
   [['#3fd36a', 0], ['#ffd21f', 1], ['#ff4d4d', 2]].forEach(([cc, i]) => { const a0 = Math.PI + i * Math.PI / 3 + 0.02, a1 = Math.PI + (i + 1) * Math.PI / 3 - 0.02; el('path', { d: arco(0, 0, r, a0, a1), fill: 'none', stroke: OUT, 'stroke-width': r * 0.3, 'stroke-linecap': 'butt' }, gg); el('path', { d: arco(0, 0, r, a0, a1), fill: 'none', stroke: cc, 'stroke-width': r * 0.2 }, gg); });
   const ang = Math.PI + clamp(v) * Math.PI + Math.sin(t * 30) * 0.01; el('line', { x1: 0, y1: 0, x2: Math.cos(ang) * r * 0.9, y2: Math.sin(ang) * r * 0.9, stroke: OUT, 'stroke-width': r * 0.1, 'stroke-linecap': 'round' }, gg); el('line', { x1: 0, y1: 0, x2: Math.cos(ang) * r * 0.9, y2: Math.sin(ang) * r * 0.9, stroke: '#fff', 'stroke-width': r * 0.05, 'stroke-linecap': 'round' }, gg); el('circle', { r: r * 0.1, fill: '#fff', stroke: OUT, 'stroke-width': r * 0.04 }, gg);
   if (p.rotulo) texto(gg, 0, r * 0.4, r * 0.2, '#fff').textContent = String(p.rotulo).toUpperCase(); };
-FX.barra = (g, p, t, c) => { const u = t - p.t0; if (u < 0 || t > p.t1 + (p.fica || 0)) return; const q = ponto(c, p.pos, [0.5, 0.24]), w = (p.larg || 0.74) * c.U, h = w * 0.09; const v = lerp(p.de != null ? p.de : 0, p.ate != null ? p.ate : 1, E.out(clamp(u / Math.max(0.3, (p.t1 - p.t0) * 0.75))));
+FX.barra = (g, p, t, c) => { const u = t - p.t0; if (u < 0 || t > p.t1 + (p.fica || 0)) return; const q = ponto(c, p.pos, [0.5, 0.2]), w = (p.larg || 0.74) * c.U, h = w * 0.09; const v = lerp(p.de != null ? p.de : 0, p.ate != null ? p.ate : 1, E.out(clamp(u / Math.max(0.3, (p.t1 - p.t0) * 0.75))));
   const gg = el('g', { transform: `translate(${q.x} ${q.y}) scale(${E.back(clamp(u / 0.3))})` }, g);
   if (p.rotulo) texto(gg, 0, -h * 0.9, h * 0.8, '#fff').textContent = String(p.rotulo).toUpperCase();
   el('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: h / 2, fill: '#14102e', stroke: '#fff', 'stroke-width': h * 0.1 }, gg);
   const f = Math.max(0.001, clamp(v)) * (w - h * 0.3); el('rect', { x: -w / 2 + h * 0.15, y: -h / 2 + h * 0.15, width: f, height: h * 0.7, rx: h * 0.35, fill: cor(p.cor, v < .25 ? '#ff4d4d' : '#3fd36a') }, gg);
   texto(gg, 0, h * 0.2, h * 0.5, '#fff', { 'stroke-width': h * 0.08 }).textContent = fmt(clamp(v) * 100, 0) + '%'; };
-FX.comentario = (g, p, t, c) => { const u = t - p.t0; if (u < 0 || t > p.t1 + (p.fica || 0)) return; const q = ponto(c, p.pos, [0.5, 0.3]), w = 0.8 * c.U, h = w * 0.15, s = h * 0.36;
+FX.comentario = (g, p, t, c) => { const u = t - p.t0; if (u < 0 || t > p.t1 + (p.fica || 0)) return; const q = ponto(c, p.pos, [0.5, 0.24]), w = 0.8 * c.U, h = w * 0.15, s = h * 0.36;
   const gg = el('g', { transform: `translate(${q.x} ${q.y}) scale(${E.back(clamp(u / 0.3))})` }, g);
   texto(gg, 0, -h * 0.85, s * 1.6, '#fff').textContent = (p.titulo || 'COMENTA').toUpperCase();
   el('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: h / 2, fill: '#fff', stroke: OUT, 'stroke-width': s * 0.18 }, gg); el('circle', { cx: -w / 2 + h * 0.5, cy: 0, r: h * 0.28, fill: '#5fa8ff', stroke: OUT, 'stroke-width': s * 0.14 }, gg);

@@ -1,0 +1,9 @@
+{
+  "titulo": "O funcionário que enganou o relógio",
+  "cenas": [
+    {"narracao": "O funcionário chegou atrasado pela terceira vez.", "visual": "Ele entra correndo no escritório enquanto o chefe olha o relógio."},
+    {"narracao": "O chefe apontou para o relógio e ameaçou descontar o dia.", "visual": "O chefe aponta para o relógio sobre a mesa."},
+    {"narracao": "Mas o funcionário percebeu que o relógio estava adiantado.", "visual": "Close no relógio e reação de surpresa do funcionário."},
+    {"narracao": "Ele entregou ao chefe a nota da manutenção: o próprio chefe tinha pedido para adiantar vinte minutos.", "visual": "O funcionário entrega um documento; o chefe fica sem reação."}
+  ]
+}

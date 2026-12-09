@@ -8,9 +8,28 @@
       "status": "active",
       "entrypoint": "criar_video.py",
       "description": "Pipeline atual de roteiro, Kokoro, imagens/videos de apoio, legendas e FFmpeg. Mantido sem quebrar a producao existente.",
-      "recommended_categories": ["curiosidades", "historia", "esportes", "celebridades", "documentario"],
-      "formats": ["16x9", "9x16"],
-      "features": ["image_stock", "video_stock", "kokoro_tts", "ffmpeg", "thumbnail_legacy", "independent_scripts_per_format", "channel_branding", "category_editorial_profiles", "comment_engagement_cta"],
+      "recommended_categories": [
+        "curiosidades",
+        "historia",
+        "esportes",
+        "celebridades",
+        "documentario"
+      ],
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "features": [
+        "image_stock",
+        "video_stock",
+        "kokoro_tts",
+        "ffmpeg",
+        "thumbnail_legacy",
+        "independent_scripts_per_format",
+        "channel_branding",
+        "category_editorial_profiles",
+        "comment_engagement_cta"
+      ],
       "limitations": [],
       "adapter": "motores.adapters.classic:ClassicEngine",
       "supports_independent_deliverables": true,
@@ -23,7 +42,12 @@
       "adapter": "motores.adapters.broadcast_motion:BroadcastMotionEngine",
       "icon": "📊",
       "description": "Explicador jornalistico com icones, setas, contadores e graficos animados sobre imagens reais.",
-      "features": ["icones animados", "diagramas com setas", "graficos de barra, linha e rosca", "midia de fundo"]
+      "features": [
+        "icones animados",
+        "diagramas com setas",
+        "graficos de barra, linha e rosca",
+        "midia de fundo"
+      ]
     },
     {
       "id": "broadcast_news",
@@ -32,7 +56,12 @@
       "adapter": "motores.adapters.broadcast_news:BroadcastNewsEngine",
       "icon": "📊",
       "description": "Explicador jornalistico com icones, setas, contadores e graficos animados sobre imagens reais.",
-      "features": ["icones animados", "diagramas com setas", "graficos de barra, linha e rosca", "midia de fundo"]
+      "features": [
+        "icones animados",
+        "diagramas com setas",
+        "graficos de barra, linha e rosca",
+        "midia de fundo"
+      ]
     },
     {
       "id": "animado_whiteboard",
@@ -40,10 +69,27 @@
       "status": "active",
       "entrypoint": "criar_animado.py",
       "description": "Quadro branco com caneta que escreve e desenha ao vivo, sincronizado com a narracao. Ideal para conteudo educativo.",
-      "recommended_categories": ["educacao", "como_funciona", "ciencia", "curiosidades"],
-      "formats": ["16x9", "9x16"],
-      "features": ["handwriting_animation", "steps_lists_highlights", "word_timed_captions", "kokoro_tts", "category_editorial_profiles", "comment_engagement_cta"],
-      "limitations": ["Sem imagens reais; apenas texto e desenhos vetoriais."],
+      "recommended_categories": [
+        "educacao",
+        "como_funciona",
+        "ciencia",
+        "curiosidades"
+      ],
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "features": [
+        "handwriting_animation",
+        "steps_lists_highlights",
+        "word_timed_captions",
+        "kokoro_tts",
+        "category_editorial_profiles",
+        "comment_engagement_cta"
+      ],
+      "limitations": [
+        "Sem imagens reais; apenas texto e desenhos vetoriais."
+      ],
       "adapter": "motores.adapters.animado:WhiteboardEngine",
       "supports_independent_deliverables": true,
       "icon": "✍️"
@@ -54,10 +100,29 @@
       "status": "active",
       "entrypoint": "criar_animado.py",
       "description": "Pacote visual de telejornal com manchetes, listas de pontos-chave e numeros em destaque animados. Ideal para economia e documentario.",
-      "recommended_categories": ["economia", "documentario", "noticias", "historia"],
-      "formats": ["16x9", "9x16"],
-      "features": ["headline_cards", "animated_counters", "key_points_list", "lower_third", "word_timed_captions", "kokoro_tts", "category_editorial_profiles", "comment_engagement_cta"],
-      "limitations": ["Numeros em destaque exigem conferencia manual antes da publicacao."],
+      "recommended_categories": [
+        "economia",
+        "documentario",
+        "noticias",
+        "historia"
+      ],
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "features": [
+        "headline_cards",
+        "animated_counters",
+        "key_points_list",
+        "lower_third",
+        "word_timed_captions",
+        "kokoro_tts",
+        "category_editorial_profiles",
+        "comment_engagement_cta"
+      ],
+      "limitations": [
+        "Numeros em destaque exigem conferencia manual antes da publicacao."
+      ],
       "adapter": "motores.adapters.animado:TelejornalAnimadoEngine",
       "supports_independent_deliverables": true,
       "icon": "📺"
@@ -68,10 +133,26 @@
       "status": "planned",
       "entrypoint": null,
       "description": "Ambientes isometricos e processos visuais; o protagonista e o sistema, cidade, objeto ou processo, nao um apresentador.",
-      "recommended_categories": ["como_funciona", "educacao", "tecnologia", "cidades", "ciencia"],
-      "formats": ["16x9", "9x16"],
-      "features": ["isometric_scenes", "object_animation", "process_visualization", "camera_paths"],
-      "limitations": ["Motor visual ainda nao implementado."],
+      "recommended_categories": [
+        "como_funciona",
+        "educacao",
+        "tecnologia",
+        "cidades",
+        "ciencia"
+      ],
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "features": [
+        "isometric_scenes",
+        "object_animation",
+        "process_visualization",
+        "camera_paths"
+      ],
+      "limitations": [
+        "Motor visual ainda nao implementado."
+      ],
       "icon": "🏙️"
     },
     {
@@ -80,23 +161,60 @@
       "status": "planned",
       "entrypoint": null,
       "description": "Desenhos tecnicos animados, cortes, componentes explodidos e explicacoes de engenharia e funcionamento.",
-      "recommended_categories": ["engenharia", "mecanica", "construcao", "tecnologia", "como_funciona"],
-      "formats": ["16x9", "9x16"],
-      "features": ["technical_lines", "exploded_views", "labels", "component_highlights"],
-      "limitations": ["Motor visual ainda nao implementado."],
+      "recommended_categories": [
+        "engenharia",
+        "mecanica",
+        "construcao",
+        "tecnologia",
+        "como_funciona"
+      ],
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "features": [
+        "technical_lines",
+        "exploded_views",
+        "labels",
+        "component_highlights"
+      ],
+      "limitations": [
+        "Motor visual ainda nao implementado."
+      ],
       "icon": "📐"
     },
     {
       "id": "stickman",
-      "name": "Stickman",
-      "status": "planned",
-      "entrypoint": null,
-      "description": "Personagem palito expressivo, com silhuetas e movimentos organicos; sem engrenagens aparentes nas articulacoes.",
-      "recommended_categories": ["what_if", "humor", "experimentos", "historias"],
-      "formats": ["16x9", "9x16"],
-      "features": ["character_poses", "expressions", "actions", "word_timed_captions"],
-      "limitations": ["Motor visual ainda nao implementado."],
-      "icon": "🧍"
+      "name": "Stickman Ricksclips",
+      "status": "active",
+      "entrypoint": "motores/stickman_ricks/runtime/run_dynamic_story.py",
+      "description": "Motor dinâmico Ricksclips: gera roteiro, narração e cenas com personagens 2D oficiais sobre cenários 3D toon construídos no Blender.",
+      "recommended_categories": [
+        "humor",
+        "what_if",
+        "historias",
+        "curiosidades"
+      ],
+      "formats": [
+        "9x16"
+      ],
+      "features": [
+        "ricksclips_locked_character_renderer",
+        "dynamic_story_interpreter",
+        "procedural_toon_3d_sets",
+        "blender_eevee_gpu_render",
+        "voicebox_kokoro_audio",
+        "captions_and_music_mix",
+        "videos_prontos_delivery"
+      ],
+      "limitations": [
+        "Somente 9x16 nesta integração.",
+        "Exige Node.js 22+, Playwright, Edge ou Brave, Blender 4.x e FFmpeg.",
+        "Os ambientes e props são selecionados por arquétipos e vocabulário do storyboard; conteúdo muito específico pode exigir novos assets."
+      ],
+      "icon": "🧍",
+      "adapter": "motores.adapters.stickman_ricks:StickmanRicksEngine",
+      "supports_independent_deliverables": true
     },
     {
       "id": "character_2_5d",
@@ -104,10 +222,28 @@
       "status": "active",
       "entrypoint": "criar_cenas2d.py",
       "description": "Personagens ilustrados com contorno e expressoes, integrados a cenarios com profundidade 2.5D. O personagem aparece quando a narrativa pede, sem dominar todos os videos.",
-      "recommended_categories": ["historias", "what_if", "humor", "educacao", "curiosidades"],
-      "formats": ["16x9", "9x16"],
-      "features": ["layered_2d_scenes", "json_scene_composition", "svg_resource_library", "articulated_characters", "kokoro_tts", "word_timed_captions"],
-      "limitations": ["Usa apenas recursos aprovados da biblioteca M1 (biblioteca_m1/); recursos novos precisam ser registrados e aprovados."],
+      "recommended_categories": [
+        "historias",
+        "what_if",
+        "humor",
+        "educacao",
+        "curiosidades"
+      ],
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "features": [
+        "layered_2d_scenes",
+        "json_scene_composition",
+        "svg_resource_library",
+        "articulated_characters",
+        "kokoro_tts",
+        "word_timed_captions"
+      ],
+      "limitations": [
+        "Usa apenas recursos aprovados da biblioteca M1 (biblioteca_m1/); recursos novos precisam ser registrados e aprovados."
+      ],
       "adapter": "motores.adapters.character_2_5d:Character25DEngine",
       "supports_independent_deliverables": true,
       "icon": "🎭"
@@ -118,10 +254,30 @@
       "status": "active",
       "entrypoint": "criar_humor.py",
       "description": "Animacao cartoon de humor: mascote e elenco com expressoes e poses, objetos em SVG gerados pela IA, gags (explosoes, numeros, efeitos) e legenda sincronizada. Renderizado em navegador headless, sem IA na renderizacao.",
-      "recommended_categories": ["humor", "what_if", "historias", "curiosidades", "educacao"],
-      "formats": ["16x9", "9x16"],
-      "features": ["json_scene_composition", "svg_prop_generation", "rigged_characters", "gag_library", "kinetic_captions", "word_timed_captions", "kokoro_tts"],
-      "limitations": ["Precisa do Playwright (pip install playwright) e de um navegador Chromium, Chrome ou Edge.", "Objetos novos dependem da qualidade do SVG gerado pela IA; os aprovados ficam na biblioteca humor/biblioteca_props."],
+      "recommended_categories": [
+        "humor",
+        "what_if",
+        "historias",
+        "curiosidades",
+        "educacao"
+      ],
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "features": [
+        "json_scene_composition",
+        "svg_prop_generation",
+        "rigged_characters",
+        "gag_library",
+        "kinetic_captions",
+        "word_timed_captions",
+        "kokoro_tts"
+      ],
+      "limitations": [
+        "Precisa do Playwright (pip install playwright) e de um navegador Chromium, Chrome ou Edge.",
+        "Objetos novos dependem da qualidade do SVG gerado pela IA; os aprovados ficam na biblioteca humor/biblioteca_props."
+      ],
       "adapter": "motores.adapters.humor_cartoon:HumorCartoonEngine",
       "supports_independent_deliverables": true,
       "icon": "😂"

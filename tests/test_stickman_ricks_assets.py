@@ -7,11 +7,14 @@ KIT = ROOT / "motores" / "stickman_ricks" / "original"
 
 
 class StickmanRicksAssetsTests(unittest.TestCase):
-    def test_catalog_keeps_stickman_unavailable_until_full_pipeline(self):
+    def test_catalog_exposes_dynamic_stickman_adapter(self):
         catalog = json.loads((ROOT / "motores" / "catalogo.json").read_text(encoding="utf-8"))
         engine = next(item for item in catalog["engines"] if item["id"] == "stickman")
-        self.assertEqual(engine["status"], "planned")
-        self.assertFalse(engine.get("adapter"))
+        self.assertEqual(engine["status"], "active")
+        self.assertEqual(engine["formats"], ["9x16"])
+        self.assertEqual(engine["adapter"], "motores.adapters.stickman_ricks:StickmanRicksEngine")
+        self.assertTrue(any("Blender" in x for x in engine["limitations"]))
+        self.assertIn("dynamic_story_interpreter", engine["features"])
 
     def test_original_kit_core_files_are_present(self):
         required = [

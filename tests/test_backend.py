@@ -48,7 +48,7 @@ class EngineCatalogTests(unittest.TestCase):
         self.assertTrue(engine_registry.is_engine_executable("classico"))
         self.assertTrue(engine_registry.is_engine_executable("broadcast_news"))
         self.assertTrue(engine_registry.is_engine_executable("character_2_5d"))
-        for engine_id in ("isometric", "blueprint", "stickman"):
+        for engine_id in ("isometric", "blueprint"):
             self.assertFalse(engine_registry.is_engine_executable(engine_id), engine_id)
 
     def test_broadcast_news_adapter_does_not_require_google_search(self):

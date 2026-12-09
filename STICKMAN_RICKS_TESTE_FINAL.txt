@@ -1,0 +1,15 @@
+PATCH STICKMAN RICKS — PACOTE PARA TESTES
+
+Instalação: extraia o ZIP na raiz do projeto C:\canais-dark e aceite mesclar/substituir os arquivos. O pacote contém somente os arquivos do motor e testes; não altera app.py nem criar_animado.py.
+
+Pré-requisitos: Python do projeto, Node.js, FFmpeg no PATH, Playwright instalado em projetos/stickman_ricks/teste-stickman (npm install playwright). Para modo Blender/Both: Blender 4.x instalado ou BLENDER_PATH apontando para blender.exe.
+
+Teste rápido do render Browser (não exige Blender):
+py motores\stickman_ricks\runtime\run_dynamic_story.py --canal Minuto_Ciencia --tema "Como funciona a memória humana" --categoria ciencia --duracao 20 --render-mode browser --simular
+
+Teste comparativo (gera dois vídeos com o MESMO roteiro, áudio e storyboard):
+py motores\stickman_ricks\runtime\run_dynamic_story.py --canal Minuto_Ciencia --tema "Como funciona a memória humana" --categoria ciencia --duracao 20 --render-mode both --simular
+
+Modos: browser = renderização procedural 2D acelerada por navegador; blender = cenários 3D toon em EEVEE; both = duas versões para comparação. Os arquivos são registrados em projetos\<canal>\stickman_<titulo>_<id>\saida. Cada roteiro.json registra render_mode e número de frames.
+
+Observação de teste: o modo Browser é uma prévia 2D procedural baseada no mesmo storyboard, não é equivalente visual ao render 3D Blender. Serve para medir velocidade e validar narrativa/timing; compare qualidade como dois níveis de render, não como dois renderizadores 3D idênticos.

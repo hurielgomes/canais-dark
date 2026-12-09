@@ -29,14 +29,20 @@ async function carregar(plano) {
   const gHud = el('g', {}, svg), gChip = el('g', {}, svg), gCap = el('g', {}, svg);
   const flash = el('rect', { width: W, height: H, fill: '#fff', opacity: 0 }, svg);
   const ents = [];
-  const nCh = Math.min(3, Math.max(1, (plano.personagens || []).length)), multCh = [1, 0.9, 0.78][nCh - 1];
-  const escChar = (H * (horiz ? 0.54 : 0.34)) / 570 * multCh;
+  const nCh = Math.min(3, Math.max(1, (plano.personagens || []).length)), multCh = (horiz ? [1, 0.9, 0.78] : [1, 0.88, 0.8])[nCh - 1];
+  const escChar = (H * (horiz ? 0.54 : 0.44)) / 570 * multCh;
   (plano.personagens || []).forEach((p, i) => {
     const g = el('g', {}, gChars); const ch = G.HUMOR.criar(g, p.quem || 'A'); const s = slot(p.slot || (i ? 'dir' : 'centro'), W, H, chaoY, 'chao');
     const e = { tipo: 'char', id: p.id || ('personagem' + (i + 1)), g, ch, x: s.x, y: s.y + (p.dy || 0) * H, sc: escChar * (p.tam || 1), flip: p.espelhar ? -1 : 1, acoes: p.acoes || [], eventos: (p.eventos || []).slice().sort((a, b) => a.t - b.t), pose0: p.pose || 'parado', expr0: p.expr || 'neutro', olhar0: p.olhar, prop: p.prop !== false, altura: 570 * escChar * (p.tam || 1), sombra: el('ellipse', { fill: '#000', opacity: .25 }, gSombra) };
     ents.push(e);
   });
-  const refH = H * (horiz ? 0.54 : 0.34) * multCh, M = refH / 1.7;          // px por metro: o personagem mede 1,7 m
+  { const cs = ents.filter(e => e.tipo === 'char');
+    if (cs.length === 3) {   // triangulo: o mais central vai para a frente (maior e mais baixo); os laterais ficam um pouco atras
+      const ord = cs.slice().sort((a, b) => Math.abs(a.x - W / 2) - Math.abs(b.x - W / 2));
+      ord.forEach((e, i) => { if (i === 0) { e.sc *= 1.06; e.y += 0.012 * H; } else { e.sc *= 0.93; e.y -= 0.012 * H; } e.altura = 570 * e.sc; });
+      [ord[1], ord[2], ord[0]].forEach(e => gChars.appendChild(e.g));
+    } }
+  const refH = H * (horiz ? 0.54 : 0.44) * multCh, M = refH / 1.7;          // px por metro: o personagem mede 1,7 m
   const foco = plano.foco || 'personagem', focoObj = foco === 'objeto' || foco === 'ambiente';
   (plano.props || []).forEach((p, i) => {
     const alvoG = p.junto_de ? gProp2 : p.z === 'fundo' ? gProp0 : gProp1; const g = el('g', {}, alvoG); const local = p.local || null;
@@ -49,7 +55,7 @@ async function carregar(plano) {
       yFixo: p.junto_de && p.y_m != null ? chaoY - p.y_m * M : null, movel: (p.acoes || []).some(a => a.tipo === 'atravessar'), juntoDe: p.junto_de || null, lado: p.lado || 'cima', sombra: s.ancora === 'base' ? el('ellipse', { fill: '#000', opacity: .22 }, gSombra) : null, frag: null };
     ents.push(e);
   });
-  layout(ents, W, H, chaoY, gProp0, { refH, focoObj });
+  layout(ents, W, H, chaoY, gProp0, { refH, focoObj, horiz });
   // chip
   let chip = null;
   if (plano.chip && plano.chip.texto) { const s = (horiz ? H : W) * 0.036, w = String(plano.chip.texto).length * s * 0.72 + s * 2.6; chip = el('g', {}, gChip);
@@ -70,17 +76,20 @@ function layout(ents, W, H, chaoY, gProp0, ctx) {
   const rectP = (p, x, y) => p.ancora === 'base' ? { x0: x - p.r.w / 2, x1: x + p.r.w / 2, y0: y - p.r.h, y1: y } : { x0: x - p.r.w / 2, x1: x + p.r.w / 2, y0: y - p.r.h / 2, y1: y + p.r.h / 2 };
   const rectC = c => ({ x0: c.x - c.altura * 0.3, x1: c.x + c.altura * 0.3, y0: c.y - c.altura, y1: c.y });
   const cx = (p, x) => Math.min(W - margem - p.r.w / 2, Math.max(margem + p.r.w / 2, x));
+  const livres0 = props.filter(p => !p.juntoDe && !p.movel);
+  const hero0 = ctx.focoObj ? livres0.slice().sort((a, b) => ((b.hero ? 1 : 0) - (a.hero ? 1 : 0)) || (b.alt0 - a.alt0))[0] || null : null;
   props.forEach(p => {   // 1) tamanho
     const bb = p.r.bb, maxd = p.r.maxd;
     let alt = p.real ? p.alt0 : Math.min(p.alt0, p.gigante ? 0.66 * H : Math.min(chars.length ? 0.85 * charH : 0.42 * H, 0.42 * H));
+    if (p === hero0) alt = Math.max(alt, (ctx.horiz ? 0.5 : 0.36) * H);     // o objeto-estrela preenche a tela
     alt = Math.min(alt, 0.74 * H);
     const wmax = (p.gigante || p.local === 'parede' ? 0.9 : 0.5) * W; if (alt * bb.width / maxd > wmax) alt = wmax * maxd / bb.width;
     p.r.ajustar(alt); p.altura = p.r.h;
+    if (p.ancora === 'centro' && !p.juntoDe) p.y = Math.min(chaoY - p.r.h / 2 - 0.03 * H, Math.max(0.07 * H + p.r.h / 2, p.y));
   });
   const placed = [];
   const livres = props.filter(p => !p.juntoDe && !p.movel);
-  let hero = null;
-  if (ctx.focoObj) hero = livres.slice().sort((a, b) => ((b.hero ? 1 : 0) - (a.hero ? 1 : 0)) || (b.r.h * b.r.w - a.r.h * a.r.w))[0] || null;
+  const hero = hero0;
   const colar = p => {   // objeto colado em outro (campainha ao lado da porta, ondas no celular, coracao acima do personagem)
     const alvo = ents.find(e => e.id === p.juntoDe || (p.juntoDe === 'personagem' && e === chars[0])); p._colado = true;
     if (!alvo) { p.x = W * 0.5; p.y = H * 0.3; p.altura = p.r.h; return; }
@@ -188,6 +197,33 @@ function fragmentos(e, S) { // monta pecas do prop (uma vez)
   e.frag = out; r.inner.setAttribute('data-orig', '1');
 }
 
+
+/* camera: segmentos {t0,t1,z0,z1, alvo | fx,fy (fracoes) [, fx1,fy1 para panoramica]} vindos do ritmo automatico; mistura suave entre segmentos */
+function camState(t, plano, posMap, W, H) {
+  const seg = plano.camera, base = { z: 1, x: W / 2, y: H / 2 };
+  if (!seg || !seg.length) return { z: 1 + 0.025 * clamp(t / Math.max(plano.dur, 1)), x: W / 2, y: H / 2 };
+  const caixa = id => { const a = posMap[id]; return a ? { x0: a.x - a.w * 1.05, x1: a.x + a.w * 1.05, y0: a.y - a.h, y1: a.y } : null; };
+  const foco = (s, fim) => {
+    const a = s.alvo && posMap[s.alvo];
+    if (a) {
+      const rs = [s.alvo].concat(s.inclui || []).map(caixa).filter(Boolean);
+      if (rs.length > 1) {   // aproxima do assunto SEM cortar o personagem: enquadra todos e limita o zoom ao que cabe
+        const x0 = Math.min(...rs.map(r => r.x0)), x1 = Math.max(...rs.map(r => r.x1)), y0 = Math.min(...rs.map(r => r.y0)), y1 = Math.max(...rs.map(r => r.y1));
+        return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, zcap: Math.min(W / ((x1 - x0) * 1.14), H / ((y1 - y0) * 1.14)) };
+      }
+      return { x: a.x, y: a.cy != null ? a.cy : a.y, zcap: 9 };
+    }
+    return { x: (fim && s.fx1 != null ? s.fx1 : (s.fx != null ? s.fx : 0.5)) * W, y: (fim && s.fy1 != null ? s.fy1 : (s.fy != null ? s.fy : 0.5)) * H, zcap: 9 };
+  };
+  const est = (s, u) => { const e = E.inout(clamp(u)), f0 = foco(s, false), f1 = foco(s, true), zc = Math.max(1, Math.min(f0.zcap, f1.zcap)); return { z: Math.min(lerp(s.z0, s.z1, e), zc), x: lerp(f0.x, f1.x, e), y: lerp(f0.y, f1.y, e) }; };
+  let i = -1; for (let k = 0; k < seg.length; k++) if (t >= seg[k].t0) i = k;
+  if (i < 0) return base;
+  const s = seg[i]; let st = est(s, (t - s.t0) / Math.max(0.05, s.t1 - s.t0));
+  const bl = 0.4;
+  if (t < s.t0 + bl) { const prev = i > 0 ? est(seg[i - 1], 1) : base, m = E.inout(clamp((t - s.t0) / bl)); st = { z: lerp(prev.z, st.z, m), x: lerp(prev.x, st.x, m), y: lerp(prev.y, st.y, m) }; }
+  return st;
+}
+
 function seek(t) {
   const { W, H, k, plano } = S;
   S.cen.atualizar(t);
@@ -223,18 +259,20 @@ function seek(t) {
     if (!q && !soAlvo) q = primeiro ? primeiro.cur : { x: W / 2, y: S.chaoY, h: H * 0.3, w: W * 0.3, cy: S.chaoY - H * 0.15, top: S.chaoY - H * 0.3 };
     return q; } };
   // camera
-  let z = 1 + 0.025 * clamp(t / Math.max(plano.dur, 1)), sx = 0, sy = 0, fl = 0, flCor = '#fff';
+  let zm = 1, sx = 0, sy = 0, fl = 0, flCor = '#fff';
   const tr = plano.transicao;
-  if (tr === 'zoom') z *= 1 + 0.12 * (1 - E.out(clamp(t / 0.3))); if (tr === 'flash') fl = Math.max(fl, 0.9 * (1 - clamp(t / 0.25)));
+  if (tr === 'zoom') zm *= 1 + 0.12 * (1 - E.out(clamp(t / 0.3))); if (tr === 'flash') fl = Math.max(fl, 0.9 * (1 - clamp(t / 0.25)));
   (plano.gags || []).forEach(g => {
     const cauda = CAUDA[g.tipo] || 0.1;
-    if (g.tipo === 'zoom_punch') { const u = (t - g.t0) / 0.38; if (u >= 0 && u <= 1) z *= 1 + (g.amp || 0.1) * Math.sin(u * Math.PI) ; }
-    else if (g.tipo === 'zoom_lento') { const u = clamp((t - g.t0) / Math.max(0.1, g.t1 - g.t0)); if (t >= g.t0) z *= 1 + (g.amp || 0.12) * E.inout(u); }
+    if (g.tipo === 'zoom_punch') { const u = (t - g.t0) / 0.38; if (u >= 0 && u <= 1) zm *= 1 + (g.amp || 0.1) * Math.sin(u * Math.PI); }
+    else if (g.tipo === 'zoom_lento') { const u = clamp((t - g.t0) / Math.max(0.1, g.t1 - g.t0)); if (t >= g.t0) zm *= 1 + (g.amp || 0.12) * E.inout(u); }
     else if (g.tipo === 'shake') { if (t >= g.t0 && t <= g.t1) { const a = (g.amp || 14) * k * clamp(Math.min((t - g.t0) / 0.05, (g.t1 - t) / 0.2)); sx += Math.sin(t * 83) * a; sy += Math.cos(t * 97) * a; } }
     else if (g.tipo === 'flash') { const u = (t - g.t0) / (g.dur || 0.3); if (u >= 0 && u <= 1) { fl = Math.max(fl, (g.forca || 0.95) * (1 - u)); flCor = cor(g.cor, '#fff'); } }
     else if (FX[g.tipo] && t >= g.t0 - 0.001 && t <= g.t1 + cauda) { const grp = FX_GRUPO[g.tipo] || 'fx'; const alvo = grp === 'tras' ? S.gTras : grp === 'hud' ? S.gHud : S.gFx; FX[g.tipo](alvo, g, t, ctx); }
   });
-  S.cam.setAttribute('transform', `translate(${sx} ${sy}) translate(${W / 2} ${H * 0.5}) scale(${z.toFixed(4)}) translate(${-W / 2} ${-H * 0.5})`);
+  const cs = camState(t, plano, posMap, W, H), z = Math.min(1.6, cs.z * zm);
+  const cxp = Math.min(W - W / (2 * z), Math.max(W / (2 * z), cs.x)), cyp = Math.min(H - H / (2 * z), Math.max(H / (2 * z), cs.y));   // a camera nunca mostra fora do cenario
+  S.cam.setAttribute('transform', `translate(${sx} ${sy}) translate(${W / 2} ${H / 2}) scale(${z.toFixed(4)}) translate(${-cxp.toFixed(1)} ${-cyp.toFixed(1)})`);
   S.flash.setAttribute('opacity', fl.toFixed(3)); S.flash.setAttribute('fill', flCor);
   // chip
   if (S.chip) { const s = (S.horiz ? H : W) * 0.036, c = E.back(clamp((t - 0.2) / 0.35)); S.chip.setAttribute('transform', `translate(${W / 2} ${H * (S.horiz ? 0.08 : 0.072)}) scale(${Math.max(0.01, c)})`); if (S.chip._dot && plano.chip.pisca !== false) S.chip._dot.setAttribute('opacity', Math.sin(t * 6) > -0.3 ? 1 : 0.4); }

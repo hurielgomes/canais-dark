@@ -142,5 +142,32 @@ class VariacoesDoFormatoDaIA(unittest.TestCase):
         self.assertTrue(n[0]["props"][0]["novo"].startswith("escada"))
 
 
+class RitmoAutomatico(unittest.TestCase):
+    def _pl(self, narr, dur=7.0, canal=None, cena=None):
+        pal = tempos.por_peso(narr, dur, 0.3)
+        cena = cena or {"foco": "personagem", "personagens": [{"quem": "A"}], "props": [{"ref": "porta"}]}
+        return compilar.compilar_cena(cena, pal, dur, 1080, 1920, {"porta": props_lib.svg("porta")}, "", canal or {}, [], 1)
+
+    def test_camera_cobre_a_cena_em_janelas(self):
+        cam = self._pl("A visita chegou cedo e tocou a porta da casa velha.", 7.0)["camera"]
+        self.assertGreaterEqual(len(cam), 2); self.assertEqual(cam[0]["modo"], "push")
+        self.assertAlmostEqual(cam[0]["t0"], 0.0); self.assertAlmostEqual(cam[-1]["t1"], 7.0, places=2)
+        for a, b in zip(cam, cam[1:]): self.assertAlmostEqual(a["t1"], b["t0"], places=2)
+        self.assertEqual(self._pl("Oi.", 1.8)["camera"], [])
+
+    def test_tres_batidas_viram_tres_toc(self):
+        gs = self._pl("Três batidas secas apareciam no prédio.", 5.0)["gags"]
+        toc = [g for g in gs if g["tipo"] == "texto" and g["texto"] == "TOC!"]
+        self.assertEqual(len(toc), 3); self.assertAlmostEqual(toc[1]["t0"] - toc[0]["t0"], 0.5, places=2)
+        self.assertTrue(any(g["tipo"] == "shake" for g in gs)); self.assertTrue(any(g["tipo"] == "anel_choque" for g in gs))
+
+    def test_som_respeita_o_que_a_ia_ja_pediu_e_pode_ser_desligado(self):
+        cena = {"foco": "personagem", "personagens": [{"quem": "A"}], "gags": [{"tipo": "texto", "em": "estrondo", "texto": "ESTRONDO!"}]}
+        gs = self._pl("Houve um estrondo na rua.", 4.0, cena=cena)["gags"]
+        self.assertEqual([g["texto"] for g in gs if g["tipo"] == "texto"], ["ESTRONDO!"])
+        pl = self._pl("Três batidas e um estrondo.", 5.0, canal={"humor_som": False, "humor_ritmo": False})
+        self.assertFalse(any(g.get("auto") for g in pl["gags"])); self.assertEqual(pl.get("camera", []), [])
+
+
 if __name__ == "__main__":
     unittest.main()

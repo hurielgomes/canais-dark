@@ -1,0 +1,10 @@
+{
+  "name": "stickman-ricks-browser-renderer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dependencias locais do renderizador Browser do Stickman Ricksclips",
+  "dependencies": {
+    "playwright": "^1.57.0"
+  }
+}

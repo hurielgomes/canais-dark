@@ -1,0 +1,24 @@
+PATCH STICKMAN RICKSCLIPS - INTEGRACAO DO PIPELINE ORIGINAL
+
+Aplicar na raiz do projeto (C:\canais-dark ou C:\ProjetoDark), mesclando pastas e substituindo os dois arquivos:
+- motores/stickman_ricks/runtime/dynamic_project.py
+- motores/stickman_ricks/runtime/run_dynamic_story.py
+
+O patch remove o renderizador Browser simplificado da rota de produção.
+A produção usa o pipeline documentado no kit original:
+1) Three.js + rick.js/rick_ext.js exporta frames.json, cartões e câmera.
+2) Blender/EEVEE usa os parts originais, inclusive d_sets_example.py (street/study).
+3) FFmpeg finaliza áudio e legendas.
+
+Os sets originais NÃO são sobrescritos por geometria gerada. Ambientes internos do storyboard são roteados para o set original 'study'; ambientes externos para 'street'. A semântica original do ambiente continua sendo usada para escolher figurino.
+
+IMPORTANTE:
+- Não substitui nem altera app.py ou criar_animado.py.
+- Não redesenha personagens, materiais, luzes ou cenários originais.
+- Requer o kit original já presente em motores/stickman_ricks/original, Blender 4.x, Node, Playwright e FFmpeg.
+- O argumento --render-mode aceito passa a ser apenas 'blender', pois esse modo é o pipeline combinado Three.js + Blender do próprio kit.
+
+Comando de teste:
+py motores\stickman_ricks\runtime\run_dynamic_story.py --canal randomizando --tema "Uma situação cotidiana inesperada" --categoria humor --duracao 20 --render-mode blender --simular
+
+Atenção: a integração foi validada por compilação Python e testes isolados de roteamento de cenas. Não foi possível executar Blender/EEVEE nesta máquina de desenvolvimento; a renderização final precisa ser testada no PC Windows com Blender instalado.

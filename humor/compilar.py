@@ -204,6 +204,13 @@ def compilar_cena(cena, palavras, dur, W, H, props_svg, fonte_uri='', canal=None
     for ch in plano['legenda']:
         if any(w['d'] for w in ch['palavras']) and ch['t0'] - ult >= 0.7:
             plano['batidas'].append(round(ch['t0'] + 0.05, 3)); ult = ch['t0']
+    from . import ritmo
+    if canal.get('humor_ritmo', True):          # ritmo automatico: camera por janelas + zoom nas palavras destacadas
+        plano['camera'] = ritmo.camera_auto(plano, palavras, dur)
+        plano['gags'] = plano['gags'] + ritmo.punches(plano, dur)
+    if canal.get('humor_som', True):            # som visualizado: onomatopeia + tremor + ondas de choque
+        plano['gags'] = plano['gags'] + ritmo.som_visual(plano, palavras, dur)
+    plano['gags'].sort(key=lambda g: g['t0'])
     return plano
 
 

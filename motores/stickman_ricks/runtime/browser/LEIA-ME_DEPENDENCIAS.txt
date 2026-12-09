@@ -1,0 +1,16 @@
+CORRECAO DA DEPENDENCIA PLAYWRIGHT - STICKMAN RICKSCLIPS
+
+O erro "Cannot find package 'playwright'" ocorre porque o Node procura os pacotes
+nos diretorios acima do arquivo runtime/browser/render.mjs.
+
+Esta correcao adiciona package.json dentro de runtime/browser para manter a
+ dependencia isolada do restante do projeto.
+
+INSTALACAO:
+1. Extraia o patch na raiz do projeto, mesclando as pastas.
+2. Execute:
+   motores\stickman_ricks\runtime\browser\INSTALAR_DEPENDENCIAS.bat
+3. Ao terminar, volte ao terminal do projeto e rode novamente o comando Browser.
+
+Nao e necessario gerar novamente roteiro ou narracoes. O comando de teste vai
+refazer as etapas automaticamente, reaproveitando a configuracao atual da fabrica.

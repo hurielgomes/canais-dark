@@ -59,7 +59,7 @@ function astro(g, W, H, h, hora) {
 function criar(id, hora, cor, W, H, pai) {
   const h = HORA[hora] || HORA.dia, g = el('g', {}, pai), defs = el('defs', {}, g), k = Math.min(W, H) / 1080;
   const horizontal = W > H; G.__H_REL = horizontal ? 0.75 : 1; G.__K = k;
-  const MAPA = { parede: [0.78, 0.76], rua: [0.77, 0.74], parque: [0.77, 0.74], sala_aula: [0.78, 0.76], quarto: [0.8, 0.78], cozinha: [0.8, 0.78], escritorio: [0.8, 0.78], espaco: [0.76, 0.76], abstrato: [0.78, 0.76] };
+  const MAPA = { parede: [0.73, 0.76], rua: [0.73, 0.74], parque: [0.73, 0.74], sala_aula: [0.73, 0.76], quarto: [0.73, 0.78], cozinha: [0.73, 0.78], escritorio: [0.73, 0.78], espaco: [0.73, 0.76], abstrato: [0.73, 0.76] };   // vertical: linha do chao mais alta = personagens e objetos maiores e centrais, legenda no piso
   const mp = MAPA[id] || MAPA.rua; let chao = horizontal ? mp[1] : mp[0], nuv = null, extra = null;
   const base = () => H * chao;
   const L = (p) => el('g', {}, g);

@@ -39,7 +39,7 @@ elif ENGINE == 'CYCLES':
         S.cycles.device = 'GPU' if any(d.type != 'CPU' for d in pref.devices) else 'CPU'
     except Exception: S.cycles.device = 'CPU'
 else:
-    S.render.engine = 'BLENDER_EEVEE'
+    S.render.engine = 'BLENDER_EEVEE_NEXT'
     ee = S.eevee
     for k, v in [('taa_render_samples', SAMPLES), ('use_shadows', True), ('use_raytracing', True), ('shadow_ray_count', 2), ('shadow_step_count', 6), ('use_gtao', True)]:
         try: setattr(ee, k, v)
