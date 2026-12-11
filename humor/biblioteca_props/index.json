@@ -653,5 +653,60 @@
   ],
   "alias": [],
   "m": 0.5
+ },
+ "mesa_cozinha": {
+  "tags": [
+   "mesa_cozinha",
+   "mesa",
+   "retangular",
+   "madeira",
+   "clara"
+  ],
+  "alias": [],
+  "m": 1.5
+ },
+ "pizza_calabresa": {
+  "tags": [
+   "pizza_calabresa",
+   "pizza",
+   "redonda",
+   "rodelas",
+   "calabresa"
+  ],
+  "alias": [],
+  "m": 0.35
+ },
+ "pizza_marguerita": {
+  "tags": [
+   "pizza_marguerita",
+   "pizza",
+   "redonda",
+   "tomate",
+   "queijo"
+  ],
+  "alias": [],
+  "m": 0.35
+ },
+ "fatia_pizza": {
+  "tags": [
+   "fatia_pizza",
+   "fatia",
+   "triangular",
+   "pizza",
+   "sendo"
+  ],
+  "alias": [],
+  "m": 0.2
+ },
+ "pizza_meio_a_meio": {
+  "tags": [
+   "pizza_meio_a_meio",
+   "pizza",
+   "redonda",
+   "dividida",
+   "claramente"
+  ],
+  "alias": [],
+  "m": 0.35
  }
 }
