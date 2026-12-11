@@ -19,8 +19,8 @@ FPS = 30
 ENVIRONMENTS = {
     "escritorio": ("escritório", "escritorio", "reunião", "reuniao", "computador", "empresa", "trabalho", "salário", "salario"),
     "escola": ("escola", "professor", "aluno", "prova", "sala de aula", "colega", "diretor", "lição", "licao", "caderno"),
-    "rua": ("rua", "cidade", "carro", "ônibus", "onibus", "trânsito", "transito", "calçada", "calcada", "loja", "mercado", "vizinho"),
-    "casa": ("casa", "cozinha", "quarto", "sala", "família", "familia", "mãe", "mae", "pai", "filho", "geladeira", "sofá", "sofa"),
+    "rua": ("rua", "cidade", "carro", "ônibus", "onibus", "trânsito", "transito", "calçada", "calcada", "loja", "mercado", "vizinho", "street", "sidewalk", "bakery", "shop", "awning", "road", "rain", "car"),
+    "casa": ("casa", "cozinha", "quarto", "sala", "família", "familia", "mãe", "mae", "pai", "filho", "geladeira", "sofá", "sofa", "home", "house", "kitchen", "bedroom", "living room"),
     "antigo": ("rei", "rainha", "castelo", "império", "imperio", "roma", "romano", "medieval", "cavaleiro", "soldado", "exército", "exercito", "templo", "pirata", "navio", "século", "seculo"),
     "floresta": ("floresta", "árvore", "arvore", "mata", "selva", "animal", "lobo", "urso", "rio", "montanha", "acampamento"),
     "espaco": ("espaço", "espaco", "planeta", "astronauta", "lua", "marte", "nave", "galáxia", "galaxia", "estrela", "universo"),
@@ -33,22 +33,22 @@ PROPS = {
     "dinheiro": ("dinheiro", "moeda", "nota", "prêmio", "premio", "salário", "salario", "preço", "preco", "dinheiro"),
     "relogio": ("relógio", "relogio", "hora", "minuto", "prazo", "tempo", "atrasado"),
     "veiculo": ("carro", "ônibus", "onibus", "trem", "bicicleta", "moto", "caminhão", "caminhao"),
-    "comida": ("comida", "panela", "prato", "bolo", "pizza", "sanduíche", "sanduiche", "café", "cafe", "sopa"),
+    "comida": ("comida", "panela", "prato", "bolo", "pizza", "sanduíche", "sanduiche", "café", "cafe", "sopa", "bread", "loaf", "bag", "paper bag", "coffee", "food"),
     "ferramenta": ("martelo", "chave", "ferramenta", "serra", "parafuso", "alavanca"),
     "arma": ("espada", "escudo", "lança", "lanca", "arco", "flecha", "arma"),
     "computador": ("computador", "notebook", "teclado", "monitor", "tela", "servidor"),
-    "caixa": ("caixa", "pacote", "presente", "baú", "bau", "encomenda"),
+    "caixa": ("caixa", "pacote", "presente", "baú", "bau", "encomenda", "bag", "paper bag", "package", "box"),
     "livro": ("livro", "caderno", "manual", "página", "pagina", "biblioteca"),
 }
 
 ACTIONS = {
-    "correr": ("correu", "corre", "correndo", "fugiu", "foge", "perseguiu", "persegue"),
-    "cair": ("caiu", "cai", "caindo", "tropeçou", "tropecou", "desabou", "despencou"),
-    "apontar": ("apontou", "aponta", "mostrou", "mostra", "indicou", "indica"),
+    "correr": ("correu", "corre", "correndo", "fugiu", "foge", "perseguiu", "persegue", "running", "run", "ran", "hurrying", "rushing", "sprinted"),
+    "cair": ("caiu", "cai", "caindo", "tropeçou", "tropecou", "desabou", "despencou", "falling", "falls", "fell", "trips", "tripped"),
+    "apontar": ("apontou", "aponta", "mostrou", "mostra", "indicou", "indica", "pointing", "points", "pointed", "showing", "shows"),
     "entregar": ("entregou", "entrega", "deu", "passou", "ofereceu"),
-    "pegar": ("pegou", "pega", "agarrou", "agarra", "roubou", "rouba", "segurou"),
-    "olhar": ("olhou", "olha", "observou", "observa", "percebeu", "notou", "encarou"),
-    "falar": ("disse", "falou", "gritou", "respondeu", "perguntou", "sussurrou", "avisou"),
+    "pegar": ("pegou", "pega", "agarrou", "agarra", "roubou", "rouba", "segurou", "grab", "grabbed", "holding", "held", "picked up", "takes", "took"),
+    "olhar": ("olhou", "olha", "observou", "observa", "percebeu", "notou", "encarou", "looking", "notices", "noticed", "sees", "saw"),
+    "falar": ("disse", "falou", "gritou", "respondeu", "perguntou", "sussurrou", "avisou", "saying", "says", "shouts", "shouting", "speaks", "speaking"),
     "comemorar": ("venceu", "ganhou", "comemorou", "festejou", "aplaudiu", "vibrou"),
     "discutir": ("brigou", "discutiu", "reclamou", "protestou", "acusou", "ameaçou", "ameacou"),
     "trabalhar": ("trabalhou", "construiu", "consertou", "montou", "escreveu", "digitou", "calculou"),
@@ -131,7 +131,7 @@ def _source_beats(roteiro: Any) -> tuple[str, list[dict[str, Any]]]:
                 else:
                     continue
                 if narration:
-                    beats.append({"narration": narration, "visual_hint": visual})
+                    beats.append({"narration": narration, "visual_hint": visual, "visual_direction": {k: item.get(k) for k in ("ambiente_ricks", "personagem", "acao_principal", "acao_detalhada", "objeto_principal", "interacao_objeto", "expressao", "continuidade", "camera_ricks", "movimento_camera", "efeito_fisico", "props_necessarios") if item.get(k) is not None}})
             if beats:
                 return title, beats
         text = str(roteiro.get("texto") or roteiro.get("roteiro") or "").strip()
@@ -152,26 +152,39 @@ def interpret(roteiro: Any, fps: int = FPS, max_scene_seconds: float = 4.8) -> d
     shot_cycle = ["macro_detalhe", "plano_aberto", "close_rosto", "plano_conjunto", "follow_action"]
     for index, beat in enumerate(beats):
         narration = beat["narration"]
-        visual_text = f"{narration} {beat.get('visual_hint', '')}".strip()
+        visual_text = f"{narration} {beat.get('visual_hint', '')} {json.dumps(beat.get('visual_direction', {}), ensure_ascii=False)}".strip()
         words = len(re.findall(r"\b[\wÀ-ÿ'-]+\b", narration))
         seconds = min(max_scene_seconds, max(1.4, words / 3.7))
         frames = max(42, round(seconds * fps))
-        env = choose_environment(visual_text, last_env)
+        direction = beat.get("visual_direction") or {}
+        env_hint = str(direction.get("ambiente_ricks") or "").lower()
+        env = "rua" if env_hint == "street" else ("escritorio" if env_hint == "study" else choose_environment(visual_text, last_env))
         last_env = env
-        action = choose_action(visual_text)
+        action_hint = norm(str(direction.get("acao_principal") or ""))
+        action_map = {"correr":"correr", "correr/andar":"correr", "pegar":"pegar", "agarrar":"pegar", "olhar":"olhar", "observar":"olhar", "apontar":"apontar", "cair":"cair", "tropecar":"cair", "falar":"falar", "entregar":"entregar", "comemorar":"comemorar", "discutir":"discutir", "trabalhar":"trabalhar", "pensar":"pensar"}
+        action = action_map.get(action_hint, choose_action(visual_text))
         mood = choose_mood(visual_text)
         props = choose_props(visual_text)
+        object_hint = norm(str(direction.get("objeto_principal") or ""))
+        if object_hint and object_hint not in ("nenhum", "none"):
+            if any(x in object_hint for x in ("bread", "pao", "comida", "sacola", "bag")):
+                props = ["sacola_pao"] + [p for p in props if p not in ("documento", "caixa", "comida")]
+            elif any(x in object_hint for x in ("paper", "papel", "carta", "mapa")) and "documento" not in props: props.insert(0, "documento")
+            elif any(x in object_hint for x in ("phone", "telefone", "celular")) and "telefone" not in props: props.insert(0, "telefone")
+            elif any(x in object_hint for x in ("clock", "relogio", "watch")) and "relogio" not in props: props.insert(0, "relogio")
+        props = props[:3]
         surprise = hit(visual_text, ACTIONS["surpresa"])
         scenes.append({
             "id": f"scene_{index + 1:02d}",
             "narration": narration,
             "visual_hint": beat.get("visual_hint", ""),
+            "visual_direction": direction,
             "environment": env,
             "action": action,
             "mood": mood,
             "props": props,
             "cast": ["protagonista", "coadjuvante"] if hit(visual_text, ("chefe", "amigo", "rival", "colega", "rei", "soldado", "professor", "mãe", "mae", "pai", "policial", "cliente")) else ["protagonista"],
-            "camera": shot_cycle[index % len(shot_cycle)],
+            "camera": {"macro":"macro_detalhe", "close":"close_rosto", "aberto":"plano_aberto", "conjunto":"plano_conjunto", "follow":"follow_action"}.get(str(direction.get("camera_ricks") or "").lower(), shot_cycle[index % len(shot_cycle)]),
             "lighting": {"tensao": "moon_blue", "comedia": "warm_stage", "drama": "golden_violet", "triunfo": "golden_key", "curiosidade": "neutral_cinematic"}[mood],
             "visual_event": "reveal" if surprise else ("impact" if action in ("cair", "comemorar", "discutir") else "continuous_action"),
             "start_frame": frame_cursor,

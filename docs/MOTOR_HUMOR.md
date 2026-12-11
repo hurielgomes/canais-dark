@@ -55,3 +55,11 @@ A direcao (IA) informa por cena: `foco` (personagem | objeto | dialogo | ambient
 - **Tela cheia (9x16):** linha do chao mais alta e personagens/objetos maiores e centrais (1 personagem 0,44 da altura; 2 e 3 personagens menores; 3 em triangulo com o do meio a frente). O objeto-estrela do foco "objeto/ambiente" ocupa pelo menos ~36% da altura. Objetos flutuantes nunca saem da tela. Textos e HUD ficam no terco superior.
 - **Ritmo (camera):** cada cena vira janelas de ~2,5 s: empurra, aproxima do assunto (sem perder o personagem de vista), abre, panoramica. Zoom curto nas palavras destacadas da legenda (ate 3 por cena). Desligar: `"humor_ritmo": false` no canal.
 - **Som visualizado:** palavras como batida, estrondo, explosao, barulho, vento, grito, campainha, passos viram onomatopeia (TOC!, BUM!, UUUSH!...) com tremor de tela e onda de choque; "tres batidas" vira 3 TOC. Nao duplica texto que a IA ja pediu e limita a 3 por cena. Desligar: `"humor_som": false`. Lista em `humor/ritmo.py` (SONS).
+
+## Tratamento visual e elementos (o roteiro/direcao decide o que aparece, nao so personagens e objetos)
+A direcao agora devolve `conceito_visual` (ideia central do video, elementos que o assunto realmente pede e por que, cenario base e cor) e, por cena, `elementos`.
+Elementos disponiveis (todos opcionais; **nenhum e usado por habito**): `calendario`, `grade` (N icones enchendo), `relogio`, `nivel` (agua/liquido subindo), `termometro`, `placar`, `manchete`, `tela_celular` (conversa), `linha_do_tempo`, `lista`, `balao` (fala/pensamento), `titulo` (gancho, com faixa tipo "SPOILER"), `cartao` (virada/"PARTE 2"), `enquete`.
+- `chaves: [{"em": palavra, "v": valor}]` amarram calendario, grade, nivel e termometro a palavras da fala (o calendario marca o dia 30 quando a narracao diz "dia trinta"). Cada palavra e procurada depois da anterior.
+- Elementos grandes (tela_celular, manchete, lista, enquete, cartao) viram `foco: "elemento"`: o personagem fica pequeno na lateral e o elemento ocupa a cena.
+- Na faixa superior so um elemento por vez (o anterior termina antes do proximo comecar). Elementos nao cabem fora da tela (o motor ajusta).
+- O conceito fica em `humor/direcao.json` (campo `conceito`) e o cenario base/cor dele mandam no estabilizador de cenario. Para regerar com o novo formato, apague `humor/direcao.json`.

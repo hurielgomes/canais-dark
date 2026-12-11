@@ -3,37 +3,78 @@ Saida: lista de 'direcoes' (uma por cena) no formato lido por compilar.py."""
 import json, re
 from . import props_lib, vocab as V
 
-SCHEMA_EXEMPLO = {"cenas": [{
-    "n": 1, "foco": "objeto", "cenario": "parede", "cor": "azul", "hora": "dia", "chip": {"texto": "A VISITA CHEGOU", "cor": "vermelho"},
-    "personagens": [{"quem": "B", "slot": "esq", "pose": "parado", "expr": "nervoso", "acoes": [{"tipo": "entra_esq", "em": "inicio"}]}],
-    "props": [{"ref": "porta", "maior_dimensao_m": 2.1, "local": "chao", "slot": "centro", "destaque": True},
-              {"ref": "campainha", "maior_dimensao_m": 0.12, "local": "parede", "junto_de": "porta", "lado": "dir", "y_m": 1.3, "destaque": True, "acoes": [{"tipo": "pulsar", "em": "campainha"}]}],
-    "gags": [{"tipo": "texto", "em": "campainha", "texto": "DIM-DOM!", "estilo": "pop", "pos": [0.5, 0.2]}, {"tipo": "zoom_punch", "em": "campainha"}],
-    "destaques": ["visita", "campainha"], "transicao": "corte"}]}
+SCHEMA_EXEMPLO = {
+    "conceito_visual": {
+        "ideia_central": "a chuva vira calendario: um calendario de 100 dias vai sendo marcado enquanto a agua sobe pela tela",
+        "elementos_do_video": ["calendario", "nivel", "tela_celular"],
+        "por_que": "o assunto e sobre dias passando e algo que cresce; so por isso calendario e nivel de agua",
+        "cenario_base": "parede", "cor": "azul"},
+    "cenas": [
+        {"n": 1, "foco": "personagem", "cenario": "parede", "cor": "azul", "hora": "noite",
+         "personagens": [{"quem": "A", "slot": "centro", "expr": "nervoso", "eventos": [{"em": "rio", "expr": "chocado"}]}],
+         "elementos": [{"tipo": "calendario", "titulo": "CHUVA", "dias": 100, "marcar": "icone", "icone": "gota", "cor": "azul", "em": "chovesse", "fim": "cem",
+                        "chaves": [{"em": "primeiro", "v": 1}, {"em": "trinta", "v": 30}, {"em": "cem", "v": 100}]},
+                       {"tipo": "nivel", "onde": "tela", "de": 0, "ate": 0.7, "em": "rio", "fim": "cem", "rotulo": "NIVEL DA AGUA"}],
+         "gags": [{"tipo": "zoom_punch", "em": "rio"}], "destaques": ["cem", "chuva", "rio"], "transicao": "corte"},
+        {"n": 2, "foco": "elemento", "cenario": "parede", "cor": "azul",
+         "personagens": [{"quem": "B", "slot": "esq", "expr": "confuso"}],
+         "elementos": [{"tipo": "tela_celular", "titulo": "GRUPO DA FAMILIA", "em": "mensagem", "fica": "cena",
+                        "mensagens": [{"de": "outro", "texto": "Previsao: chuva por 100 dias", "em": "mensagem"}, {"de": "eu", "texto": "Como assim??", "em": "como"}]}],
+         "destaques": ["mensagem", "grupo"], "transicao": "corte"},
+        {"n": 3, "foco": "objeto", "cenario": "parede", "cor": "azul", "hora": "noite",
+         "personagens": [{"quem": "B", "slot": "esq", "pose": "parado", "expr": "nervoso"}],
+         "props": [{"ref": "porta", "maior_dimensao_m": 2.1, "local": "chao", "slot": "centro", "destaque": True},
+                   {"ref": "campainha", "maior_dimensao_m": 0.12, "local": "parede", "junto_de": "porta", "lado": "dir", "y_m": 1.3, "destaque": True, "acoes": [{"tipo": "pulsar", "em": "campainha"}]}],
+         "gags": [{"tipo": "texto", "em": "campainha", "texto": "DIM-DOM!", "estilo": "pop", "pos": [0.5, 0.2]}], "destaques": ["visita", "campainha"], "transicao": "corte"}]}
 
 REGRAS = """Voce e o DIRETOR de um video de humor em animacao cartoon 2D (shorts verticais, estilo flat com contorno grosso). A imagem e montada por CODIGO a partir de um JSON: \
-voce escolhe cenario, personagens, objetos, acoes e efeitos DO CATALOGO e define QUANDO cada coisa acontece, citando a PALAVRA da narracao.
+voce planeja o TRATAMENTO VISUAL do video inteiro (o que aparece na tela, alem de personagens e objetos) e, cena a cena, escolhe cenario, personagens, objetos, elementos visuais, acoes e efeitos DO CATALOGO, \
+dizendo QUANDO cada coisa acontece pela PALAVRA da narracao.
 
-PRINCIPIO: ilustre a IDEIA da cena, nao cada palavra dita. Menos e mais: composicao limpa, um assunto principal por cena, nada empilhado. O personagem NEM SEMPRE e o foco: quando a ideia e um objeto ou um lugar, o objeto e o foco.
+PRINCIPIO: ilustre a IDEIA, nao cada palavra. Para cada cena pergunte: "que imagem faz o espectador entender e rir mesmo sem ouvir?". Menos e mais: composicao limpa, um assunto principal por cena, nada empilhado. \
+O personagem NEM SEMPRE e o foco: quando a ideia e um objeto, um lugar ou uma informacao, ela e o foco.
 
-REGRAS
-1. Devolva um unico objeto JSON {"cenas":[...]} com UMA entrada para CADA cena da narracao, na mesma ordem (n = 1..N). Sem Markdown, sem comentarios.
+PASSO 1 - "conceito_visual" (obrigatorio, vem ANTES das cenas): leia a narracao inteira e decida
+ - "ideia_central": em uma frase, como ESTE assunto vira imagem (a imagem recorrente do video);
+ - "elementos_do_video": quais ELEMENTOS visuais (lista abaixo) este assunto realmente pede, e "por_que" (uma frase). Pode ser lista vazia.
+ - "cenario_base" e "cor": o lugar e a cor dominante.
+Elementos so entram quando AGREGAM: informacao (quanto, quando, quem), prova, humor ou tensao. NAO use contador, grafico ou qualquer elemento por habito; muitos videos nao precisam de nenhum. \
+Se a fala nao traz quantidade, passagem de tempo, conversa, comparacao ou noticia, prefira personagens, objetos e reacoes.
+
+ELEMENTOS (em "elementos": [...] da cena; cada um com "tipo", "em" e "fim" = palavras da narracao; "fica": "cena" mantem ate o fim; "pos": [x,y] opcional em fracoes da tela):
+ - calendario {dias, titulo, marcar: "x|pintar|icone", icone, cor, chaves}: passagem de dias (ex.: 100 dias de chuva).
+ - grade {n, icone: "pessoa|gota|raio|moeda|estrela|coracao|quadrado|circulo", titulo, cor, unidade, chaves}: muitas unidades que vao enchendo (pessoas, aquecedores, moedas).
+ - relogio {de: [h,m], ate: [h,m], voltas, rotulo}: tempo curto passando (3 minutos, 3 segundos).
+ - nivel {onde: "tela|caixa", de, ate (0 a 1), cor, rotulo, chaves}: agua/liquido subindo (enchente, copo, bateria).
+ - termometro {de, ate (0 a 1), rotulo: "42°C", chaves}: calor/febre/tensao.
+ - placar {esq: {nome, de, ate}, dir: {nome, de, ate}}: disputa entre dois lados.
+ - manchete {texto, sub, fonte}: noticia, boato, "saiu no jornal".
+ - tela_celular {titulo, mensagens: [{de: "eu|outro", texto, em}]}: mensagem, grupo, notificacao.
+ - linha_do_tempo {marcos: ["1989", "1995", ...], cor}: historia, antes e depois, anos.
+ - lista {titulo, itens: [{texto, em}], marcar: "check|x"}: passos, regras, o que dar errado.
+ - balao {alvo: "personagem1", texto, tipo: "fala|pensamento|grito", lado}: fala ou pensamento de quem esta em cena (curto).
+ - titulo {texto, destaque, faixa}: abertura/gancho (destaque = 2a linha amarela; faixa = etiqueta como "SPOILER").
+ - cartao {texto, sub, cor, fundo}: virada, aviso, piada final, "PARTE 2".
+ - enquete {pergunta, opcoes: [...3 a 5 respostas criativas]}: pergunta ao publico no fim.
+ "chaves": [{"em": palavra, "v": valor}] amarram o valor de calendario, grade, nivel e termometro a palavras da fala (o calendario marca o dia 30 quando a narracao diz "dia trinta"). Use sempre que a fala cita marcos.
+ Elementos grandes (tela_celular, manchete, lista, enquete, cartao) ocupam a cena: use "foco": "elemento". No maximo 2 elementos por cena.
+
+REGRAS DAS CENAS
+1. Devolva UM objeto JSON {"conceito_visual": {...}, "cenas": [...]} com UMA entrada para CADA cena da narracao, na mesma ordem (n = 1..N). Sem Markdown, sem comentarios.
 2. "foco" de cada cena (obrigatorio) e o que limita a lotacao:
-   - "personagem": 1 a 2 personagens + ate 3 objetos (reacao, fala, acao do personagem).
+   - "personagem": 1 a 2 personagens + ate 3 objetos (reacao, fala, acao do personagem), com elementos pequenos (calendario, relogio, nivel...) no topo.
    - "objeto": o objeto/lugar e a estrela: objeto grande no centro + ate 3 objetos de apoio + 0 a 2 personagens pequenos nas laterais.
-   - "dialogo": 2 personagens conversando, ate 1 objeto.
-   - "ambiente": sem protagonista (lugar, situacao, passagem de tempo): ate 4 objetos e 0 a 2 personagens pequenos.
-   - "grupo": ate 3 personagens juntos, ate 1 objeto.
-3. CENARIO COERENTE: escolha o cenario do ASSUNTO e MANTENHA em todas as cenas. So mude de lugar quando a narracao disser explicitamente que mudou (escola, rua, parque...). "parede" e o cenario padrao para interiores e reformas (parede lisa de uma cor + piso): ideal para portas, moveis e objetos de parede. Use "abstrato" (com "cor" do tema) so em cenas com numeros/medidores. Nunca use rua, parque ou sala_aula para um assunto de casa.
-4. ESCALA REAL: para cada objeto informe "maior_dimensao_m" = a maior medida real dele em METROS (o personagem tem 1.7). Exemplos: porta 2.1, geladeira 1.8, sofa 2.0, mesa 1.5, cadeira 0.9, escada 2.0, carro 4.0, bicicleta 1.7, lata de tinta 0.3, martelo 0.35, celular 0.15, campainha 0.12, copo 0.12, bomba 0.35. O motor ajusta o desenho a essa escala (objetos muito pequenos sao realcados). Use "destaque": true no objeto-chave da cena.
-5. ONDE FICA CADA OBJETO ("local"): "chao" (apoiado no piso), "parede" (fixo na parede: campainha, quadro, relogio, interruptor; informe "y_m" = altura do chao em metros, ex.: campainha 1.3, quadro 1.6, relogio 2.2) ou "ar" (flutuando/voando/caindo). Objeto de parede fica atras dos personagens. Objeto que pertence a outro (campainha da porta, ondas do celular, coracao do personagem) usa "junto_de": "<ref do outro objeto ou personagem1>" e "lado": "cima|esq|dir".
-6. Nao coloque dois objetos no mesmo lugar nem objetos em cima de personagens. No maximo o que o foco permite; na duvida, use menos. Objetos so se aparecem na fala ou sao necessarios para entende-la.
-7. Props: "ref" em snake_case sem acento. Se o objeto esta em OBJETOS EXISTENTES e faz sentido, use esse nome e NAO escreva "novo". Se nao existe, escreva "novo" com uma descricao visual curta e especifica (cor, forma, partes, vista de frente). Objetos existentes so se fizerem sentido para a fala.
-8. Personagens: "A" e o mascote. B, C e D sao coadjuvantes (visita, vizinho, chefe, apresentador...). Varie quem aparece e a posicao (esq, centro, dir). EXPRESSOES: a base e neutro/sorrindo/feliz/pensativo/confuso; reserve deslumbrado, chocado, bravo, morto, zonzo para os picos (no maximo 1 a cada 3 cenas).
-9. Tempo: "em" = palavra da narracao (copie a palavra como esta no texto) em que o evento comeca; "fim" = palavra em que termina (opcional); tambem vale "inicio", "meio", "fim" ou segundos ("2.5s").
-10. Texto na tela ("texto"): palavras de impacto curtas (ate 3, MAIUSCULAS) so nos picos de humor. Numeros da fala: "contador" (de/ate/unidade); niveis: "medidor" ou "barra" (0 a 1). Efeitos (gags): no maximo 4 por cena; explosao/estilhacar/zoom_punch/shake nos picos; informe "alvo" (ref do objeto ou "personagem1") em explosao, anel_choque, fumaca, brilhos, seta e aura.
-11. "destaques": 1 a 3 palavras-chave da narracao (amarelas na legenda). "chip" (ate 3 palavras) so quando ajuda a situar o assunto. Acoes de movimento (flutuar, queda, atravessar, pular) ja trocam a pose sozinhas.
-12. Ultima cena (pergunta ao publico): efeito "comentario" com UMA palavra de "texto" que apareca na narracao deste video (objeto, sentimento ou personagem central). Nunca reaproveite palavras de outros videos."""
+   - "elemento": um elemento visual grande e a estrela (celular, jornal, lista, enquete, calendario grande): 0 a 1 personagem pequeno na lateral, ate 2 objetos.
+   - "dialogo": 2 personagens conversando, ate 1 objeto. "ambiente": sem protagonista, ate 4 objetos. "grupo": ate 3 personagens, ate 1 objeto.
+3. CENARIO COERENTE: use o cenario do ASSUNTO e MANTENHA em todas as cenas; so mude de lugar quando a narracao disser que mudou. "parede" e o padrao para interiores e reformas (parede lisa + piso). "abstrato" so em cenas de elemento/numeros.
+4. ESCALA REAL: para cada objeto informe "maior_dimensao_m" (maior medida real em METROS; o personagem tem 1.7): porta 2.1, geladeira 1.8, sofa 2.0, mesa 1.5, cadeira 0.9, carro 4.0, lata de tinta 0.3, celular 0.15, campainha 0.12, copo 0.12, bomba 0.35. Use "destaque": true no objeto-chave.
+5. ONDE FICA CADA OBJETO ("local"): "chao", "parede" (campainha, quadro, relogio; informe "y_m" = altura do chao em metros, ex.: 1.3) ou "ar". Objeto que pertence a outro usa "junto_de": "<ref ou personagem1>" e "lado": "cima|esq|dir". Nao coloque dois objetos no mesmo lugar nem objetos em cima de personagens; na duvida, use menos.
+6. Props: "ref" em snake_case sem acento. Se o objeto esta em OBJETOS EXISTENTES e faz sentido, use esse nome e NAO escreva "novo". Se nao existe, escreva "novo" com uma descricao visual curta (cor, forma, partes, vista de frente) e um "ref" proprio (nunca "novo" como nome).
+7. Personagens: "A" e o mascote; B, C e D sao coadjuvantes. Varie quem aparece e a posicao. EXPRESSOES: base neutro/sorrindo/feliz/pensativo/confuso; deslumbrado, chocado, bravo, morto, zonzo so nos picos (no maximo 1 a cada 3 cenas).
+8. Tempo: "em" = palavra da narracao (copie a palavra como esta no texto); "fim" = palavra em que termina; tambem vale "inicio", "meio", "fim" ou segundos ("2.5s").
+9. Texto na tela ("texto"): palavras de impacto curtas (ate 3, MAIUSCULAS) so nos picos. Efeitos (gags): no maximo 4 por cena; informe "alvo" (ref do objeto ou "personagem1") em explosao, anel_choque, fumaca, brilhos, seta e aura.
+10. "destaques": 1 a 3 palavras-chave (amarelas na legenda). "chip" (ate 3 palavras) so quando ajuda. Acoes de movimento (flutuar, queda, atravessar, pular) ja trocam a pose sozinhas.
+11. Cena 1: considere um "titulo" de gancho (com "faixa" se houver spoiler). Ultima cena (pergunta ao publico): "enquete" com 3 a 5 respostas criativas OU o efeito "comentario" com UMA palavra que apareca na narracao. Nunca reaproveite palavras de outros videos."""
 
 
 def prompt_direcao(roteiro, duracoes, palavras_cena, canal):
@@ -46,7 +87,7 @@ def prompt_direcao(roteiro, duracoes, palavras_cena, canal):
         'CATALOGO:\n' + json.dumps(V.catalogo_para_prompt(), ensure_ascii=False, indent=1),
         'OBJETOS EXISTENTES (use estes nomes em "ref" quando servirem): ' + ', '.join(objetos),
         'MASCOTE DESTE CANAL: ' + str(mascote) + (('. Elenco de apoio permitido: ' + ', '.join(canal['humor_elenco'])) if canal.get('humor_elenco') else ''),
-        'FORMATO (exemplo de UMA cena; copie a estrutura):\n' + json.dumps(SCHEMA_EXEMPLO, ensure_ascii=False),
+        'FORMATO (exemplo com conceito_visual e 3 cenas de tipos diferentes; copie a estrutura, nao o conteudo):\n' + json.dumps(SCHEMA_EXEMPLO, ensure_ascii=False),
         'TITULO DO VIDEO: ' + str(roteiro.get('titulo', '')),
         'NARRACAO POR CENA:\n' + '\n'.join(blocos)])
 
@@ -103,7 +144,9 @@ def dirigir_local(roteiro, canal, log=print):
         if _tem(low, 'explode explodiu explosao boom'): gags += [{'tipo': 'zoom_punch', 'em': next((w for w in palavras if V.slug(w).startswith('explo') or V.slug(w) == 'boom'), 'meio')}]
         if _tem(low, 'rapido velocidade corre correr correndo'): gags.append({'tipo': 'linhas_velocidade', 'em': 'inicio'})
         if i == n: gags.append({'tipo': 'comentario', 'em': 'meio', 'texto': canal.get('humor_cta_palavra', 'EU')})
-        out.append({'n': i, 'cenario': cen, 'hora': hora, 'cor': ['azul', 'verde', 'laranja', 'roxo'][i % 4],
+        if i == 1 and 0 < len(str(roteiro.get('titulo', ''))) <= 48: gags_el = [{'tipo': 'titulo', 'texto': str(roteiro['titulo']), 'em': 'inicio', 'fim': 'meio'}]
+        else: gags_el = []
+        out.append({'n': i, 'elementos': gags_el, 'cenario': cen, 'hora': hora, 'cor': ['azul', 'verde', 'laranja', 'roxo'][i % 4],
                     'personagens': [{'quem': mascote, 'slot': 'centro', 'pose': pose, 'expr': expr, 'acoes': [{'tipo': 'entra_pop', 'em': 'inicio'}] if i == 1 else []}],
                     'props': props, 'gags': gags[:5], 'transicao': 'zoom' if i % 4 == 0 else 'corte'})
     return out
@@ -118,6 +161,7 @@ def dirigir_ia(llm, roteiro, duracoes, palavras_cena, canal, log=print, cv=None)
         log('   direcao: JSON invalido (%s); pedindo uma correcao estrutural...' % str(e)[:80])
         texto = llm('Corrija SOMENTE a sintaxe do JSON abaixo (aspas, virgulas, colchetes), sem mudar o conteudo, e devolva apenas o JSON.\n\n' + (texto or ''), True)
         dados = _parse(texto, cv)
+    conceito = dados.get('conceito_visual') if isinstance(dados, dict) else None
     cenas = dados.get('cenas') if isinstance(dados, dict) else dados
     if not isinstance(cenas, list) or not cenas: raise ValueError('JSON sem a lista "cenas"')
     n = len(roteiro['cenas']); por_n = {}
@@ -128,4 +172,4 @@ def dirigir_ia(llm, roteiro, duracoes, palavras_cena, canal, log=print, cv=None)
         if i in por_n: out.append(por_n[i])
         else:
             local = local or dirigir_local(roteiro, canal, log); out.append(local[i - 1]); log('   direcao: cena %d veio sem direcao da IA; usei o diretor local nela.' % i)
-    return out
+    return out, (conceito if isinstance(conceito, dict) else None)

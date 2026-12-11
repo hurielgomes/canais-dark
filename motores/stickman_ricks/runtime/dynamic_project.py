@@ -8,7 +8,7 @@ import json, re, shutil, hashlib
 from pathlib import Path
 from typing import Any
 
-ENV_NAMES = {"escritorio":"study", "escola":"study", "rua":"street", "casa":"study", "antigo":"street", "floresta":"street", "espaco":"street", "laboratorio":"study"}
+ENV_NAMES = {"escritorio":"escritorio", "escola":"escola", "rua":"rua", "casa":"casa", "antigo":"antigo", "floresta":"floresta", "espaco":"espaco", "laboratorio":"laboratorio"}
 
 
 def _js(value: Any) -> str:
@@ -16,7 +16,7 @@ def _js(value: Any) -> str:
 
 
 def _safe_env(value: str) -> str:
-    return ENV_NAMES.get(str(value), "street")
+    return ENV_NAMES.get(str(value), "rua")
 
 
 def _appearance(env: str, secondary: bool = False) -> dict[str, Any]:
@@ -70,12 +70,11 @@ def generate_story_js(board: dict[str, Any], durations: list[float] | None = Non
     shots = []
     normalized = []
     for i, sc in enumerate(scenes):
-        semantic_env = str(sc.get("environment", "rua"))
-        set_name = _safe_env(semantic_env)
+        env = _safe_env(sc.get("environment", "rua"))
         seconds = float(durations[i]) if i < len(durations) else float(sc.get("duration_seconds") or sc.get("duration_frames", 90) / fps)
         frames = max(45, int(round(seconds * fps)))
         a, b = cursor, cursor + frames - 1
-        item = {"id": f"s{i+1:02d}", "a": a, "b": b, "set": set_name, "env": semantic_env,
+        item = {"id": f"s{i+1:02d}", "a": a, "b": b, "set": env, "env": env,
                 "action": str(sc.get("action") or "reagir"), "mood": str(sc.get("mood") or "curiosidade"),
                 "props": sc.get("props") or [], "camera": str(sc.get("camera") or "plano_aberto"),
                 "support": len(sc.get("cast") or []) > 1, "narration": str(sc.get("narration") or "")}
@@ -225,6 +224,11 @@ def _build_story_set(env):
         obj('clock_hand',g_box(.045,.43,.035),mat_toon('#382b25'),(px,1.76,pz+.1),parent=G,ink=.006)
     if 'documento' in props:
         obj('story_paper',g_box(.72,.025,.9),mat_toon('#f0e8d4'),(px,.95,pz),parent=G,ink=.008)
+    if 'sacola_pao' in props:
+        # Saco de papel 3D simples, usando a geometria toon/ink do kit.
+        _story_box(G,'story_bread_bag',(px,.95,pz),(.52,.72,.24),'#b98a55')
+        _story_box(G,'story_bread_bag_fold',(px,1.34,pz),(.54,.12,.25),'#d1a873')
+        obj('story_bread',(g_sphere(.16,12,8)),mat_toon('#d6a04b'),(px,1.12,pz+.16),parent=G,ink=.008,smooth=True)
     if 'telefone' in props:
         _story_box(G,'story_phone',(px,1.05,pz),(.34,.68,.12),'#242a35')
     if 'dinheiro' in props:
@@ -283,10 +287,6 @@ def prepare_dynamic_workspace(project: Path, original: Path, board: dict[str, An
     ]), encoding="utf-8")
     (work / "web" / "story.js").write_text(generate_story_js(board, durations), encoding="utf-8")
     (work / "data" / "storyboard.json").write_text(json.dumps(board, ensure_ascii=False, indent=2), encoding="utf-8")
-    # IMPORTANT: preserve the original Ricksclips set library unchanged.
-    # The supplied kit contains the authored street/study sets in d_sets_example.py.
-    # Story environments are routed to those existing sets; no replacement geometry is generated.
-    generated_sets = work / "blender" / "parts" / "d_sets_story.py"
-    if generated_sets.exists(): generated_sets.unlink()
+    (work / "blender" / "parts" / "d_sets_story.py").write_text(generate_blender_sets(board), encoding="utf-8")
     total = sum(max(45, int(round((float(durations[i]) if durations and i < len(durations) else float(s.get("duration_frames",90)/30))*30))) for i,s in enumerate(scenes))
     return total, work

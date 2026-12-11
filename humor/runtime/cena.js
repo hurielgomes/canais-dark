@@ -4,8 +4,8 @@
 const NS = 'http://www.w3.org/2000/svg', OUT = '#2a1a3a';
 const { FX, E, clamp, lerp, rnd, el, cor, texto, FONT } = G.HUMOR_FX;
 let S = null;
-const FX_GRUPO = { aura: 'tras', raios: 'tras', texto: 'hud', selo: 'hud', contador: 'hud', medidor: 'hud', barra: 'hud', comentario: 'hud', seta: 'hud' };
-const CAUDA = { texto: 0.3, contador: 4, medidor: 4, barra: 4, comentario: 4, seta: 0.3, selo: 0.3 };
+const FX_GRUPO = { aura: 'tras', raios: 'tras', texto: 'hud', selo: 'hud', contador: 'hud', medidor: 'hud', barra: 'hud', comentario: 'hud', seta: 'hud', calendario: 'hud', grade: 'hud', relogio: 'hud', termometro: 'hud', placar: 'hud', manchete: 'hud', tela_celular: 'hud', linha_do_tempo: 'hud', lista: 'hud', titulo: 'hud', cartao: 'hud', enquete: 'hud', nivel: 'fx', balao: 'fx' };
+const CAUDA = { texto: 0.3, contador: 4, medidor: 4, barra: 4, comentario: 4, seta: 0.3, selo: 0.3, calendario: 4, grade: 4, relogio: 4, termometro: 4, placar: 4, manchete: 0.7, tela_celular: 3, linha_do_tempo: 4, lista: 4, titulo: 0.4, cartao: 0.5, enquete: 4, nivel: 4, balao: 0.5 };
 const SLOT_X = { ext_esq: 0.1, esq: 0.25, centro: 0.5, dir: 0.75, ext_dir: 0.9 };
 function bounce(x) { const n1 = 7.5625, d1 = 2.75; if (x < 1 / d1) return n1 * x * x; if (x < 2 / d1) return n1 * (x -= 1.5 / d1) * x + 0.75; if (x < 2.5 / d1) return n1 * (x -= 2.25 / d1) * x + 0.9375; return n1 * (x -= 2.625 / d1) * x + 0.984375; }
 

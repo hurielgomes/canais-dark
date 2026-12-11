@@ -84,20 +84,28 @@ def main() -> int:
     ap.add_argument("--categoria",default="curiosidades")
     ap.add_argument("--duracao",type=int,default=0)
     ap.add_argument("--simular",action="store_true")
-    ap.add_argument("--render-mode",choices=["blender"],default="blender",help="Usa o pipeline original Ricksclips: exportação Three.js + render Blender/EEVEE.")
     args=ap.parse_args()
     import criar_video as cv
     if not shutil.which("ffmpeg"): raise RuntimeError("FFmpeg não encontrado no PATH.")
     node=shutil.which("node")
     if not node: raise RuntimeError("Node.js não encontrado no PATH.")
     blender=find_blender()
-    if not blender: raise RuntimeError("Blender não encontrado. O pipeline original Ricksclips exige Blender 4.x (EEVEE).")
+    if not blender: raise RuntimeError("Blender não encontrado. Instale Blender 4.x ou configure BLENDER_PATH com o caminho de blender.exe.")
     project_base=ROOT/"projetos"/"stickman_ricks"/"teste-stickman"
     if not (project_base/"node_modules"/"playwright").is_dir(): raise RuntimeError("Playwright não está instalado em projetos/stickman_ricks/teste-stickman. Execute npm install playwright nessa pasta.")
     original=ROOT/"motores"/"stickman_ricks"/"original"
     if not (original/"blender"/"parts"/"f_drive.py").is_file(): raise RuntimeError("Kit Ricksclips/Blender ausente em motores/stickman_ricks/original.")
     emit("[1/5] Gerando roteiro com o provedor já configurado na Fábrica")
     cfg=cv.carregar_config(); canal=cv.carregar_canal(args.canal)
+    # Direção visual segue as instruções do kit original (CLAUDE.md/RULEBOOK/docs/04).
+    from ricks_prompt import install_ricks_prompt
+    install_ricks_prompt(cv)
+    # Modelo exclusivo do Stickman; vazio mantém o modelo geral configurado no MyHub.
+    stickman_model = str(cfg.get("stickman_myhub_model_texto") or "").strip()
+    if stickman_model:
+        cfg = dict(cfg)
+        cfg["myhub_model_texto"] = stickman_model
+        emit(f"   Modelo MyHub exclusivo do Stickman: {stickman_model}")
     cv.PAUSA_CENA=float(canal.get("pausa_entre_cenas", cv.PAUSA_CENA))
     cv.PAUSA_GANCHO=float(canal.get("pausa_gancho", cv.PAUSA_GANCHO))
     duration=args.duracao or int(canal.get("duracao_alvo_segundos",45))
@@ -123,50 +131,40 @@ def main() -> int:
     board["total_frames"]=cursor; board["duration_seconds"]=round(cursor/30,3)
     (job_root/"storyboard.json").write_text(json.dumps(board,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     emit(f"Storyboard: {len(board['scenes'])} cenas | {cursor} frames | {cursor/30:.1f}s")
-    emit("[3/5] Preparando a mesma história para os renderizadores selecionados")
-    # Shared audio mix and captions are created once and reused by both renderers.
-    total=int(board["total_frames"])
-    work=job_root/"render_work"; work.mkdir(parents=True,exist_ok=True)
-    if args.render_mode in ("blender","both"):
-        total,blender_work=prepare_dynamic_workspace(project_base,original,board,durations)
-        work=blender_work
+    emit("[3/5] Montando personagens, sets 3D, câmera e timeline do Ricksclips Style Kit")
+    total,work=prepare_dynamic_workspace(project_base,original,board,durations)
     music=cv.escolher_musica(canal,job_root)
     if music:
         run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(narration),"-stream_loop","-1","-i",str(music),
              "-filter_complex","[0:a]volume=1.0[v];[1:a]volume=0.10[m];[v][m]amix=inputs=2:duration=first:dropout_transition=2[a]",
              "-map","[a]","-c:a","pcm_s16le",str(work/"mix.wav")],work)
-    else: shutil.copy2(narration,work/"mix.wav")
-    captions=work/"captions.ass"; make_ass(roteiro,durations,captions)
-    fonts=original/"tools"/"fonts"
+    else:
+        shutil.copy2(narration,work/"mix.wav")
     (work/"fonts").mkdir(exist_ok=True)
+    fonts=original/"tools"/"fonts"
     if fonts.is_dir(): shutil.copytree(fonts,work/"fonts",dirs_exist_ok=True)
-    render_modes=["blender"]
-    outputs=[]
-    for mode in render_modes:
-        emit(f"[4/5] Renderizando {total} frames — {mode.upper()} (9:16)")
-        frames_dir=work/"frames_browser" if mode=="browser" else work/"frames"
-        frames_dir.mkdir(parents=True,exist_ok=True)
-        # The original kit is a combined pipeline: Three.js exports camera/character
-        # cards, then Blender/EEVEE renders the authored 3D sets. Do not render a
-        # separate simplified Browser scene here.
-        run([node,"export.mjs","data"],work)
-        run([sys.executable,"build.py"],work/"blender")
-        run([blender,"-b","-P","scene.py","--","--data","../data","--out","../frames","--frames",f"0-{total-1}","--aspect","9:16","--engine","EEVEE","--samples","16"],work/"blender")
-        missing=[i for i in range(total) if not (frames_dir/f"f{i:04d}.jpg").is_file()]
-        if missing: raise RuntimeError(f"Render {mode} incompleto: faltam {len(missing)} frames; primeiro ausente {missing[0]}.")
-        emit(f"[5/5] Montando MP4 final — {mode.upper()}")
-        rendered=job_root/"renders"; rendered.mkdir(exist_ok=True)
-        raw=rendered/f"{slug}_{mode}.mp4"
-        ass_path=str(captions).replace("\\","/").replace(":","\\:")
-        fonts_path=str(work/"fonts").replace("\\","/").replace(":","\\:")
-        vf=f"format=gbrp,split[a][b];[b]curves=all='0/0 0.5/0 1/1',gblur=sigma=20[g];[a][g]blend=all_mode=screen:all_opacity=0.4,format=yuv420p,ass='{ass_path}':fontsdir='{fonts_path}'"
-        run(["ffmpeg","-hide_banner","-loglevel","error","-y","-framerate","30","-i",str(frames_dir/"f%04d.jpg"),"-i",str(work/"mix.wav"),"-filter_complex",f"[0:v]{vf}[v]","-map","[v]","-map","1:a","-c:v","libx264","-preset","medium","-crf","18","-c:a","aac","-b:a","192k","-shortest","-movflags","+faststart",str(raw)],work)
-        if not raw.is_file() or raw.stat().st_size<100_000: raise RuntimeError(f"MP4 {mode} não foi criado corretamente.")
-        folder,target=create_delivery(ROOT/"projetos",args.canal,roteiro.get("titulo","Stickman"),f"{slug}_{mode}",raw,roteiro,args.categoria)
-        meta=json.loads((folder/"roteiro.json").read_text(encoding="utf-8")); meta["render_mode"]=mode; meta["render_fps"]=30; meta["render_frames"]=total
-        (folder/"roteiro.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-        outputs.append(str(target))
-    emit("\nENTREGAS:\n"+"\n".join(outputs))
+    captions=work/"captions.ass"; make_ass(roteiro,durations,captions)
+    (work/"blender"/"build.py")
+    run([node,"export.mjs","data"],work)
+    run([sys.executable,"build.py"],work/"blender")
+    emit(f"[4/5] Renderizando {total} frames no Blender/EEVEE (9:16)")
+    run([blender,"-b","-P","scene.py","--","--data","../data","--out","../frames","--frames",f"0-{total-1}","--aspect","9:16","--engine","EEVEE","--samples","16"],work/"blender")
+    missing=[i for i in range(total) if not (work/"frames"/f"f{i:04d}.jpg").is_file()]
+    if missing: raise RuntimeError(f"Render incompleto: faltam {len(missing)} frames; primeiro ausente {missing[0]}.")
+    emit("[5/5] Montando MP4 com narração, glow e legendas Ricksclips")
+    rendered=project_base/"Rendered"; rendered.mkdir(exist_ok=True)
+    raw=rendered/f"{slug}_dynamic.mp4"
+    ass_path=str(captions).replace("\\","/").replace(":","\\:")
+    fonts_path=str(work/"fonts").replace("\\","/").replace(":","\\:")
+    vf=f"format=gbrp,split[a][b];[b]curves=all='0/0 0.5/0 1/1',gblur=sigma=20[g];[a][g]blend=all_mode=screen:all_opacity=0.4,format=yuv420p,ass='{ass_path}':fontsdir='{fonts_path}'"
+    run(["ffmpeg","-hide_banner","-loglevel","error","-y","-framerate","30","-i",str(work/"frames"/"f%04d.jpg"),"-i",str(work/"mix.wav"),"-filter_complex",f"[0:v]{vf}[v]","-map","[v]","-map","1:a","-c:v","libx264","-preset","medium","-crf","18","-c:a","aac","-b:a","192k","-shortest","-movflags","+faststart",str(raw)],work)
+    if not raw.is_file() or raw.stat().st_size<100_000: raise RuntimeError("MP4 final não foi criado corretamente.")
+    folder,target=create_delivery(ROOT/"projetos",args.canal,roteiro.get("titulo") or args.tema,args.job_id,raw,roteiro,args.categoria)
+    thumb=subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(target),"-frames:v","1","-q:v","2",str(folder/"miniatura.jpg")],capture_output=True,text=True)
+    if thumb.returncode: emit("AVISO: não foi possível gerar miniatura.")
+    emit(f"Projeto: {folder}")
+    emit(f"Saída: {target}")
+    emit("Vídeo dinâmico Ricksclips registrado em Vídeos Prontos.")
     return 0
 
 if __name__=="__main__":

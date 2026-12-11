@@ -12,7 +12,7 @@ def _num(x, d=None):
     except (TypeError, ValueError): return d
 
 
-def resolver(spec, palavras, dur, padrao=None, fim=False):
+def resolver(spec, palavras, dur, padrao=None, fim=False, apos=None):
     if spec is None or spec == '': return padrao
     if isinstance(spec, (int, float)) and not isinstance(spec, bool): return max(0.0, min(float(spec), dur))
     s = str(spec).strip()
@@ -28,10 +28,11 @@ def resolver(spec, palavras, dur, padrao=None, fim=False):
     if not palavras: return padrao
     chave = V.slug(s.split()[0]) if s.split() else ''
     nomes = [V.slug(re.sub(r'[^\w]', '', w['p'])) for w in palavras]
-    idx = next((i for i, n in enumerate(nomes) if n == chave), None)
-    if idx is None: idx = next((i for i, n in enumerate(nomes) if len(chave) >= 3 and (n.startswith(chave[:4]) or chave.startswith(n[:4]) and len(n) >= 4)), None)
+    validos = [i for i, w in enumerate(palavras) if apos is None or w['t0'] >= apos - 0.05] or list(range(len(palavras)))   # 'fim' procura a palavra DEPOIS do inicio
+    idx = next((i for i in validos if nomes[i] == chave), None)
+    if idx is None: idx = next((i for i in validos if len(chave) >= 3 and (nomes[i].startswith(chave[:4]) or chave.startswith(nomes[i][:4]) and len(nomes[i]) >= 4)), None)
     if idx is None:
-        m2 = difflib.get_close_matches(chave, nomes, n=1, cutoff=0.6); idx = nomes.index(m2[0]) if m2 else None
+        m2 = difflib.get_close_matches(chave, [nomes[i] for i in validos], n=1, cutoff=0.6); idx = next((i for i in validos if nomes[i] == m2[0]), None) if m2 else None
     if idx is None: return padrao
     w = palavras[idx]; return min(dur, w['t1']) if fim else max(0.0, w['t0'] - 0.03)
 
@@ -125,7 +126,9 @@ def compilar_cena(cena, palavras, dur, W, H, props_svg, fonte_uri='', canal=None
         if not any(a['tipo'].startswith('entra') for a in pr['acoes']): pr['acoes'].insert(0, {'tipo': 'entra_pop', 't0': 0.15, 'dur': 0.4})
         plano['props'].append(pr)
     # ---------------- foco da cena e limite de lotacao (menos e mais)
+    tem_grande = any(V.escolher(g.get('tipo'), V.ELEMENTOS, V.SIN_ELEMENTO, None) in V.ELEMENTOS_GRANDES for g in (cena.get('elementos') or []) if isinstance(g, dict))
     foco = V.escolher(cena.get('foco'), V.FOCOS, {'objetos': 'objeto', 'cenario': 'ambiente', 'conversa': 'dialogo', 'grupo_de_pessoas': 'grupo', 'pessoa': 'personagem', 'mascote': 'personagem'}, None, onde + ' foco', L)
+    if tem_grande or (foco == 'elemento'): foco = 'elemento'      # elemento grande (celular, jornal, lista...) pede a cena inteira
     if not foco: foco = 'ambiente' if not plano['personagens'] else ('dialogo' if len(plano['personagens']) == 2 and not plano['props'] else 'personagem')
     max_c, max_p = V.LIMITES_FOCO[foco]
     plano['personagens'] = plano['personagens'][:max_c]
@@ -142,15 +145,21 @@ def compilar_cena(cena, palavras, dur, W, H, props_svg, fonte_uri='', canal=None
         plano['props'] = mantidos
     ids_ok = {p['id'] for p in plano['props']} | {p['id'] for p in plano['personagens']} | {'personagem', 'personagem1'}
     plano['props'] = [p for p in plano['props'] if not p.get('junto_de') or p['junto_de'] in ids_ok]
+    if foco == 'elemento':
+        for i, pe in enumerate(plano['personagens']):
+            pe['tam'] = round(pe['tam'] * 0.68, 2); pe['slot'] = 'esq' if i == 0 else 'dir'; pe['espelhar'] = i != 0
     if foco in ('objeto', 'ambiente'):   # o objeto/lugar e a estrela: personagens menores (a escala dos objetos nao muda)
         for pe in plano['personagens']: pe['tam'] = round(pe['tam'] * 0.8, 2)
     plano['foco'] = foco
     # ---------------- gags
     gags = []
+    foco_el = False
+    for g in _elementos_da_cena(cena, palavras, dur, L, onde):
+        gags.append(g)
     for g in (cena.get('gags') or [])[:14]:
         tipo = V.escolher(g.get('tipo'), V.GAGS, V.SIN_GAG, None, onde + ' gag', L)
         if not tipo: continue
-        t0 = resolver(g.get('em'), palavras, dur, 0.25); t1 = resolver(g.get('fim'), palavras, dur, None, fim=True)
+        t0 = resolver(g.get('em'), palavras, dur, 0.25); t1 = _fim_min(g.get('fim'), palavras, dur, t0, 0.5)
         if t1 is None: t1 = t0 + (_num(g.get('dur')) or V.DUR_GAG.get(tipo, 1.0))
         t1 = min(max(t1, t0 + 0.2), dur + 0.5)
         e = _extras(g, {'tipo', 'em', 'fim', 'dur'}); e.update({'tipo': tipo, 't0': round(t0, 3), 't1': round(t1, 3)})
@@ -169,6 +178,11 @@ def compilar_cena(cena, palavras, dur, W, H, props_svg, fonte_uri='', canal=None
             if k in e and isinstance(e[k], str) and not e[k].startswith('#'): e[k] = V.escolher(e[k], V.CORES_TEXTO, {'amarela': 'amarelo', 'vermelha': 'vermelho', 'azul_claro': 'ciano', 'dourada': 'dourado', 'laranjado': 'laranja'}, 'branco', onde + ' cor', L)
         if isinstance(e.get('alvo'), str): e['alvo'] = V.slug(e['alvo']) if V.slug(e['alvo']) not in ('personagem', 'personagem1', 'personagem2', 'personagem3', 'tela') else V.slug(e['alvo'])
         gags.append(e)
+    if foco == 'elemento':
+        for g in gags:
+            if g['tipo'] in V.ELEMENTOS and g['tipo'] not in ('titulo', 'balao', 'nivel') and not g.get('pos'):
+                g['grande'] = True
+                if plano['personagens']: g['pos'] = [0.6 if plano['personagens'][0]['slot'] == 'esq' else 0.4, 0.38]    # afasta o elemento do personagem
     # ---------------- alvos dos efeitos (nome aproximado -> objeto real) e explosao que destroi o objeto
     ids_prop = [p['id'] for p in plano['props']]; ids_char = [p['id'] for p in plano['personagens']]
     for g in gags:
@@ -196,6 +210,10 @@ def compilar_cena(cena, palavras, dur, W, H, props_svg, fonte_uri='', canal=None
             pose = V.POSE_AUTO.get(a['tipo'])
             if pose and not any(abs(ev['t'] - a['t0']) < 0.2 and 'pose' in ev for ev in pe['eventos']): pe['eventos'].append({'t': a['t0'], 'pose': pose})
         pe['eventos'].sort(key=lambda e: e['t'])
+    # faixa superior: um elemento por vez (o anterior termina um pouco antes do proximo comecar), para nada ficar por cima de nada
+    topo = sorted([g for g in gags if g['tipo'] in TOPO and not g.get('pos') and not g.get('grande')], key=lambda g: g['t0'])
+    for a_, b_ in zip(topo, topo[1:]):
+        if a_['t1'] > b_['t0'] - 0.1: a_['t1'] = round(max(a_['t0'] + 0.8, b_['t0'] - 0.1), 3); a_['fica'] = 0.15
     gags.sort(key=lambda g: g['t0']); plano['gags'] = gags
     plano['transicao'] = V.escolher(cena.get('transicao'), V.TRANSICOES, {'cortar': 'corte', 'zoom_in': 'zoom', 'clarao': 'flash'}, 'corte', onde + ' transicao', L)
     plano['legenda'] = montar_legenda(palavras, cena.get('destaques'), int(canal.get('humor_legenda_palavras', 3)), bool(canal.get('humor_legenda_maiusculas', False)), dur)
@@ -225,7 +243,18 @@ def _relevante(ref, p, canal):
     return bool({t[:5] for t in toks if len(t) >= 4} & {w[:5] for w in pv if len(w) >= 4})
 
 
+TOPO = ('calendario', 'grade', 'relogio', 'termometro', 'placar', 'linha_do_tempo', 'titulo', 'contador', 'medidor', 'barra')
 ALVO_TIPOS = ('explosao', 'anel_choque', 'fumaca', 'brilhos', 'seta', 'aura')
+
+
+def _fim_min(spec, palavras, dur, t0, minimo):
+    """palavra de 'fim' que da uma janela de pelo menos 'minimo' s (se a palavra se repete, usa a ocorrencia seguinte)."""
+    apos, t = t0, None
+    for _ in range(5):
+        t = resolver(spec, palavras, dur, None, fim=True, apos=apos)
+        if t is None or t - t0 >= minimo: return t
+        apos = t + 0.05
+    return t
 
 
 def _alvo(g, ids_prop, ids_char, plano, palavras):
@@ -276,7 +305,7 @@ def _hits(texto, palavras):
     return sum(1 for t in toks if any(t == p or (len(p) >= 5 and t.startswith(p[:5])) for p in palavras.split()))
 
 
-def estabilizar_cenarios(direcoes, roteiro, lacunas=None):
+def estabilizar_cenarios(direcoes, roteiro, lacunas=None, conceito=None):
     """Mantem UM cenario coerente com o assunto: so troca de lugar quando a fala cita o lugar (ou para cenas de numeros/HUD).
     Retorna copias das direcoes com cenario/hora/cor ajustados."""
     textos = [c['narracao'] for c in roteiro['cenas']]
@@ -288,7 +317,9 @@ def estabilizar_cenarios(direcoes, roteiro, lacunas=None):
     for p in pedidos:
         if p and p != 'abstrato': pontos[p] += 1
     base = max(['parede', 'rua', 'parque', 'sala_aula', 'quarto', 'cozinha', 'escritorio', 'espaco'], key=lambda c: (pontos[c], -V.CENARIOS.index(c)))
-    cor = CORES_PAREDE[sum(map(ord, str(roteiro.get('titulo', '')))) % len(CORES_PAREDE)]
+    cb = V.escolher((conceito or {}).get('cenario_base'), V.CENARIOS, V.SIN_CENARIO, None)
+    if cb and cb != 'abstrato': base = cb                      # o conceito visual do video manda no cenario base
+    cor = V.escolher((conceito or {}).get('cor'), V.CORES_FUNDO, None, None) or CORES_PAREDE[sum(map(ord, str(roteiro.get('titulo', '')))) % len(CORES_PAREDE)]
     out, hora_ant = [], 'dia'
     for i, (d, t) in enumerate(zip(direcoes, textos)):
         n = dict(d); ped = pedidos[i]
@@ -342,4 +373,54 @@ def normalizar_props(direcoes, lacunas=None):
                 if alvo == q['ref']: q.pop('junto_de', None); q.pop('lado', None)     # objeto colado em si mesmo
                 else: q['junto_de'] = alvo
         n['props'] = novos; out.append(n)
+    return out
+
+
+def _elementos_da_cena(cena, palavras, dur, L, onde):
+    """elementos visuais pedidos pela direcao -> itens do plano (mesmo formato dos efeitos), com tempos resolvidos."""
+    out = []
+    for e in (cena.get('elementos') or [])[:4]:
+        if not isinstance(e, dict): continue
+        tipo = V.escolher(e.get('tipo'), V.ELEMENTOS, V.SIN_ELEMENTO, None, onde + ' elemento', L)
+        if not tipo: continue
+        ok = set(V.PARAMS_ELEMENTO[tipo].split())
+        p = {k: v for k, v in e.items() if k in ok and v is not None}
+        t0 = resolver(e.get('em'), palavras, dur, 0.3); t1 = _fim_min(e.get('fim'), palavras, dur, t0, 1.5)
+        if str(e.get('fica', '')).lower() in ('cena', 'sempre', 'ate_o_fim') or e.get('fica') is True: t1 = dur
+        if t1 is None: t1 = t0 + (_num(e.get('dur')) or V.DUR_ELEMENTO.get(tipo, 3.0))
+        t1 = min(max(t1, t0 + 0.5), dur + 0.3)
+        p.update({'tipo': tipo, 't0': round(t0, 3), 't1': round(t1, 3), 'auto': None})
+        p.pop('auto')
+        for k in ('texto', 'sub', 'titulo', 'pergunta', 'rotulo', 'destaque', 'faixa', 'fonte'):
+            if k in p: p[k] = str(p[k])[:60]
+        if tipo == 'calendario' and 'dias' in p: p['dias'] = int(min(120, max(1, _num(p['dias'], 30))))
+        if tipo == 'grade' and 'n' in p: p['n'] = int(min(150, max(1, _num(p['n'], 24))))
+        if tipo in ('nivel', 'termometro'):
+            for k in ('de', 'ate'):
+                v = _num(p.get(k)); 
+                if v is not None: p[k] = v / 100.0 if v > 1.0 else v
+        if tipo == 'cartao' and not p.get('texto'): continue
+        if tipo in ('manchete', 'balao', 'titulo') and not p.get('texto'): continue
+        if tipo == 'balao': p['alvo'] = V.slug(p.get('alvo') or 'personagem1') or 'personagem1'
+        for lista, rot in (('mensagens', 'texto'), ('itens', 'texto'), ('opcoes', 'texto')):
+            if isinstance(p.get(lista), list):
+                itens, prev = [], t0
+                for i, it in enumerate(p[lista][:8]):
+                    d = dict(it) if isinstance(it, dict) else {rot: str(it)}
+                    if d.get('em') is not None:
+                        d['t0'] = round(max(resolver(d.pop('em'), palavras, dur, prev + 0.4, apos=prev + 0.05), prev + 0.2), 3); prev = d['t0']
+                    else: d.pop('em', None)
+                    if rot in d: d[rot] = str(d[rot])[:50]
+                    itens.append(d)
+                p[lista] = itens
+        if isinstance(p.get('chaves'), list):   # valor do elemento amarrado a palavras: [{em:'trinta', v:30}, ...]
+            ch, prev = [], t0
+            for i, it in enumerate(p['chaves'][:10]):     # chaves em ordem: cada palavra e procurada DEPOIS da anterior
+                if not isinstance(it, dict) or _num(it.get('v')) is None: continue
+                v = _num(it['v']); v = v / 100.0 if (tipo in ('nivel', 'termometro') and v > 1.0) else v
+                tk = resolver(it.get('em'), palavras, dur, prev + 0.5, apos=prev + 0.05)
+                tk = max(tk, prev + 0.2); ch.append({'t0': round(tk, 3), 'v': v}); prev = tk
+            p['chaves'] = ch
+        if tipo == 'linha_do_tempo' and isinstance(p.get('marcos'), list): p['marcos'] = [m if isinstance(m, str) else dict(m) for m in p['marcos'][:8]]
+        out.append(p)
     return out

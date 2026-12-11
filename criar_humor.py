@@ -19,7 +19,7 @@ from humor import compilar, diretor, props_ia, tempos, vocab
 from humor.render import RUNTIME, renderizar_cena
 
 VERSAO_HUMOR = "1"
-VERSAO_DIRECAO = "1"
+VERSAO_DIRECAO = "2"
 
 
 def _sha(obj):
@@ -91,12 +91,12 @@ def montar_direcao(roteiro, duracoes, palavras, canal, cfg, modo, pasta, chat_sc
         antigo = cv.ler_json(arq)
         if antigo.get("manual") or antigo.get("chave") == chave:
             cv.info("   direcao.json reaproveitada" + (" (editada por voce)" if antigo.get("manual") else "") + ".")
-            return antigo["cenas"], None
+            return antigo["cenas"], None, antigo.get("conceito")
     llm, nome_ia = criar_llm(modo, cfg, chat_scope)
-    cenas = None
+    cenas, conceito = None, None
     if llm:
         try:
-            cenas = diretor.dirigir_ia(llm, roteiro, duracoes, palavras, canal, cv.info, cv)
+            cenas, conceito = diretor.dirigir_ia(llm, roteiro, duracoes, palavras, canal, cv.info, cv)
             cv.info(f"   direcao: {nome_ia}")
         except Exception as e:  # noqa
             cv.info(f"   direcao por {nome_ia} falhou ({str(e)[:160]}); usando o diretor local.")
@@ -104,8 +104,10 @@ def montar_direcao(roteiro, duracoes, palavras, canal, cfg, modo, pasta, chat_sc
     if cenas is None:
         cenas = diretor.dirigir_local(roteiro, canal, cv.info)
         cv.info("   direcao: local (palavras-chave + biblioteca)")
-    cv.salvar_json(arq, {"chave": chave, "ia": nome_ia if llm else "local", "manual": False, "cenas": cenas})
-    return cenas, llm
+    cv.salvar_json(arq, {"chave": chave, "ia": nome_ia if llm else "local", "manual": False, "conceito": conceito, "cenas": cenas})
+    if conceito:
+        cv.info(f"   conceito visual: {str(conceito.get('ideia_central', ''))[:150]}")
+    return cenas, llm, conceito
 
 
 def preparar_props(direcoes, llm, pasta):
@@ -328,12 +330,12 @@ def main():
     # 3. direcao + props
     cv.info("\n[3/5] Direcao (cenarios, personagens, objetos, efeitos)")
     modo = str(a.diretor or ("local" if a.simular else (cfg.get("humor_diretor_padrao") or cfg.get("m1_diretor_padrao") or "auto"))).strip().lower()
-    direcoes, llm = montar_direcao(roteiro, duracoes, palavras, canal, cfg, modo, pasta, f"{a.canal}_{pasta.name}")
+    direcoes, llm, conceito = montar_direcao(roteiro, duracoes, palavras, canal, cfg, modo, pasta, f"{a.canal}_{pasta.name}")
     if llm is None and modo not in ("local",) and (pasta / "humor" / "direcao.json").exists() and cv.ler_json(pasta / "humor" / "direcao.json").get("ia") != "local":
         llm, _ = criar_llm(modo, cfg, f"{a.canal}_{pasta.name}")   # direcao veio do cache: ainda precisamos da IA para desenhar props novos
     lacunas = {"itens": []}
     direcoes = compilar.normalizar_props(direcoes, lacunas["itens"])   # aceita variacoes do formato da IA (ex.: ref "novo" + descricao)
-    direcoes_cena = compilar.estabilizar_cenarios(direcoes, roteiro, lacunas["itens"])   # um cenario coerente com o assunto
+    direcoes_cena = compilar.estabilizar_cenarios(direcoes, roteiro, lacunas["itens"], conceito)   # um cenario coerente com o assunto
     mapa_props = preparar_props(direcoes, llm, pasta)
 
     # 4. render + montagem

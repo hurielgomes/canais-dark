@@ -4,8 +4,8 @@ import difflib, re, unicodedata
 PERSONAGENS = ['A', 'B', 'C', 'D']
 NOMES_PERSONAGEM = {'extrovertido': 'A', 'criativa': 'B', 'apresentador': 'C', 'descontraida': 'D', 'descontraída': 'D', 'menino': 'A', 'garoto': 'A', 'garota': 'B', 'menina': 'B', 'reporter': 'C', 'repórter': 'C'}
 CENARIOS = ['parede', 'rua', 'parque', 'sala_aula', 'quarto', 'cozinha', 'escritorio', 'espaco', 'abstrato']
-FOCOS = ['personagem', 'objeto', 'dialogo', 'ambiente', 'grupo']
-LIMITES_FOCO = {'personagem': (2, 3), 'objeto': (2, 4), 'dialogo': (2, 1), 'ambiente': (2, 4), 'grupo': (3, 1)}   # (max personagens, max objetos)
+FOCOS = ['personagem', 'objeto', 'dialogo', 'ambiente', 'grupo', 'elemento']
+LIMITES_FOCO = {'personagem': (2, 3), 'objeto': (2, 4), 'dialogo': (2, 1), 'ambiente': (2, 4), 'grupo': (3, 1), 'elemento': (1, 2)}   # (max personagens, max objetos)
 LOCAIS = ['chao', 'parede', 'ar']
 SIN_CENARIO = {'cidade': 'rua', 'rua_cidade': 'rua', 'predio': 'rua', 'escola': 'sala_aula', 'sala': 'parede', 'aula': 'sala_aula', 'casa': 'parede', 'interior': 'parede', 'apartamento': 'parede', 'entrada': 'parede', 'reforma': 'parede', 'obra': 'parede', 'dormitorio': 'quarto', 'cama': 'quarto', 'cozinha_casa': 'cozinha',
                'trabalho': 'escritorio', 'empresa': 'escritorio', 'office': 'escritorio', 'universo': 'espaco', 'galaxia': 'espaco', 'planeta': 'espaco', 'natureza': 'parque', 'campo': 'parque', 'praca': 'parque',
@@ -93,10 +93,26 @@ def personagem(valor, lacunas=None, onde=''):
 
 def catalogo_para_prompt():
     return {
-        'focos_da_cena': FOCOS, 'locais_do_objeto': LOCAIS,
+        'focos_da_cena': FOCOS, 'locais_do_objeto': LOCAIS, 'elementos_visuais': ELEMENTOS,
         'personagens': 'A (menino cacheado de moletom laranja, extrovertido; MASCOTE), B (ruiva de oculos e jaqueta jeans, criativa), C (apresentador de blazer com microfone), D (morena de franja e moletom verde com caneca, descontraida)',
         'cenarios': CENARIOS + [] , 'horas': HORAS, 'cores_do_fundo_abstrato': CORES_FUNDO, 'slots': SLOTS,
         'slots_props': 'chao_esq|chao_centro|chao_dir (apoiado no chao), ar_esq|ar_centro|ar_dir (flutuando no alto), meio_* (altura do peito), topo_*; tambem esq|centro|dir = chao',
         'expressoes': EXPRESSOES, 'poses': POSES, 'acoes_de_personagem_e_prop': ACOES, 'gags_e_efeitos': GAGS, 'transicoes': TRANSICOES,
         'estilos_de_texto': ESTILOS_TEXTO, 'cores': CORES_TEXTO,
     }
+
+
+# ---- elementos visuais (pecas parametrizadas; a direcao so usa quando o assunto pede)
+ELEMENTOS = ['calendario', 'grade', 'relogio', 'nivel', 'termometro', 'placar', 'manchete', 'tela_celular', 'linha_do_tempo', 'lista', 'balao', 'titulo', 'cartao', 'enquete']
+ELEMENTOS_GRANDES = {'tela_celular', 'manchete', 'cartao', 'enquete', 'lista'}      # pedem a cena inteira (foco "elemento")
+SIN_ELEMENTO = {'dias': 'calendario', 'calend': 'calendario', 'icones': 'grade', 'pessoas': 'grade', 'multidao': 'grade', 'hora': 'relogio', 'tempo': 'relogio', 'cronometro': 'relogio',
+                'agua': 'nivel', 'enchente': 'nivel', 'liquido': 'nivel', 'temperatura': 'termometro', 'calor': 'termometro', 'jornal': 'manchete', 'noticia': 'manchete', 'celular': 'tela_celular',
+                'chat': 'tela_celular', 'conversa': 'tela_celular', 'mensagens': 'tela_celular', 'whatsapp': 'tela_celular', 'timeline': 'linha_do_tempo', 'historico': 'linha_do_tempo',
+                'checklist': 'lista', 'tarefas': 'lista', 'passos': 'lista', 'fala': 'balao', 'pensamento': 'balao', 'grito': 'balao', 'abertura': 'titulo', 'hook': 'titulo', 'poll': 'enquete', 'votacao': 'enquete', 'frase': 'cartao'}
+DUR_ELEMENTO = {'calendario': 4.0, 'grade': 3.0, 'relogio': 3.0, 'nivel': 4.0, 'termometro': 3.0, 'placar': 3.0, 'manchete': 2.5, 'tela_celular': 5.0, 'linha_do_tempo': 4.0, 'lista': 4.0, 'balao': 2.2, 'titulo': 3.0, 'cartao': 2.0, 'enquete': 4.0}
+# parametros aceitos por elemento (o resto e descartado); listas com tempo proprio: mensagens, itens, opcoes
+PARAMS_ELEMENTO = {
+    'calendario': 'dias titulo marcar icone cor cor_cabecalho de ate chaves cols pos tam', 'grade': 'n icone cor titulo unidade de ate chaves cols pos tam mostrar_total', 'relogio': 'de ate voltas rotulo digital pos tam',
+    'nivel': 'onde de ate chaves cor rotulo opacidade pos tam', 'termometro': 'de ate chaves rotulo pos tam', 'placar': 'esq dir pos tam', 'manchete': 'texto sub fonte pos tam', 'tela_celular': 'titulo mensagens pos tam',
+    'linha_do_tempo': 'marcos cor icone mostrar_todos pos tam', 'lista': 'titulo itens marcar pos tam', 'balao': 'alvo texto tipo lado tam', 'titulo': 'texto destaque faixa pos tam', 'cartao': 'texto sub cor fundo rot pos tam',
+    'enquete': 'pergunta opcoes pos tam'}

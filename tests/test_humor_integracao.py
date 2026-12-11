@@ -169,5 +169,41 @@ class RitmoAutomatico(unittest.TestCase):
         self.assertFalse(any(g.get("auto") for g in pl["gags"])); self.assertEqual(pl.get("camera", []), [])
 
 
+class ElementosVisuais(unittest.TestCase):
+    NARR = "E se chovesse cem dias direto? No dia trinta a rua vira rio e no dia cem a cidade fica debaixo d'agua."
+
+    def _pl(self, cena, dur=9.0, narr=None):
+        pal = tempos.por_peso(narr or self.NARR, dur, 0.3)
+        return compilar.compilar_cena(cena, pal, dur, 1080, 1920, {}, "", {"humor_ritmo": False, "humor_som": False}, [], 1)
+
+    def test_calendario_com_chaves_na_fala(self):
+        pl = self._pl({"foco": "personagem", "personagens": [{"quem": "A"}], "elementos": [{"tipo": "calendario", "dias": 100, "em": "chovesse", "fim": "cem",
+                      "chaves": [{"em": "trinta", "v": 30}, {"em": "cem", "v": 100}], "marcar": "icone", "icone": "gota", "lixo": "x"}]})
+        g = [x for x in pl["gags"] if x["tipo"] == "calendario"][0]
+        self.assertNotIn("lixo", g); self.assertEqual([c["v"] for c in g["chaves"]], [30, 100]); self.assertLess(g["chaves"][0]["t0"], g["chaves"][1]["t0"])
+        self.assertGreater(g["t1"] - g["t0"], 1.5)       # 'cem' aparece duas vezes: usa a ocorrencia que da uma janela util
+        self.assertEqual(pl["foco"], "personagem")
+
+    def test_elemento_grande_vira_foco_elemento(self):
+        pl = self._pl({"personagens": [{"quem": "A", "slot": "centro"}, {"quem": "B"}], "elementos": [{"tipo": "celular", "titulo": "Grupo", "mensagens": [{"de": "eu", "texto": "oi", "em": "chovesse"}]}]}, 5.0)
+        self.assertEqual(pl["foco"], "elemento"); self.assertEqual(len(pl["personagens"]), 1)
+        self.assertEqual((pl["personagens"][0]["slot"], pl["personagens"][0]["tam"]), ("esq", 0.68))
+        g = pl["gags"][0]; self.assertEqual(g["tipo"], "tela_celular"); self.assertTrue(g["grande"]); self.assertEqual(g["pos"], [0.6, 0.38])
+
+    def test_elemento_desconhecido_e_limite(self):
+        pl = self._pl({"personagens": [{"quem": "A"}], "elementos": [{"tipo": "hologramazinho"}, {"tipo": "relogio", "de": [3, 0], "ate": [3, 5]}] + [{"tipo": "placar"}] * 5})
+        self.assertLessEqual(len([g for g in pl["gags"] if g["tipo"] in vocab.ELEMENTOS]), 3)
+
+    def test_faixa_superior_um_elemento_por_vez(self):
+        pl = self._pl({"personagens": [{"quem": "A"}], "elementos": [{"tipo": "titulo", "texto": "OI", "em": "chovesse", "fim": "dias"}, {"tipo": "relogio", "em": "trinta", "fim": "cem"}]}, 9.0)
+        a, b = sorted([g for g in pl["gags"] if g["tipo"] in ("titulo", "relogio")], key=lambda g: g["t0"])
+        self.assertLessEqual(a["t1"], b["t0"] - 0.05)
+
+    def test_conceito_manda_no_cenario_base(self):
+        r = {"titulo": "Chuva", "cenas": [{"narracao": "A chuva cai."}, {"narracao": "A chuva continua."}]}
+        out = compilar.estabilizar_cenarios([{"cenario": "rua"}, {"cenario": "rua"}], r, None, {"cenario_base": "parque", "cor": "verde"})
+        self.assertEqual([x["cenario"] for x in out], ["parque", "parque"])
+
+
 if __name__ == "__main__":
     unittest.main()

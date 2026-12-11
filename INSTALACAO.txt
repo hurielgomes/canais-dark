@@ -1,24 +1,26 @@
-PATCH STICKMAN RICKSCLIPS - INTEGRACAO DO PIPELINE ORIGINAL
+PATCH STICKMAN — DIREÇÃO VISUAL RICKSCLIPS + MODELO INDEPENDENTE
 
-Aplicar na raiz do projeto (C:\canais-dark ou C:\ProjetoDark), mesclando pastas e substituindo os dois arquivos:
-- motores/stickman_ricks/runtime/dynamic_project.py
-- motores/stickman_ricks/runtime/run_dynamic_story.py
+Instalação:
+1. Extraia o conteúdo na raiz do projeto (C:\\canais-dark ou C:\\ProjetoDark).
+2. Aceite substituir os arquivos.
+3. Não substitua app.py nem criar_animado.py.
 
-O patch remove o renderizador Browser simplificado da rota de produção.
-A produção usa o pipeline documentado no kit original:
-1) Three.js + rick.js/rick_ext.js exporta frames.json, cartões e câmera.
-2) Blender/EEVEE usa os parts originais, inclusive d_sets_example.py (street/study).
-3) FFmpeg finaliza áudio e legendas.
+O que muda:
+- O prompt de roteiro do Stickman recebe a diretriz técnica do kit original, baseada em CLAUDE.md, RULEBOOK.md e docs/04_PIPELINE.md.
+- Cada cena pode retornar campos estruturados de ação, objeto, continuidade, câmera e efeito físico.
+- O interpretador entende ações/objetos descritos em inglês e usa os campos estruturados quando presentes.
+- Inclui o prop 3D de saco de pão como geometria toon com contorno.
+- O modelo de texto do Stickman pode ser configurado separadamente dos outros canais.
 
-Os sets originais NÃO são sobrescritos por geometria gerada. Ambientes internos do storyboard são roteados para o set original 'study'; ambientes externos para 'street'. A semântica original do ambiente continua sendo usada para escolher figurino.
+Modelo MyHub:
+No config.json, adicione:
+  "stickman_myhub_model_texto": "NOME EXATO DO MODELO NO SELETOR DO MYHUB"
 
-IMPORTANTE:
-- Não substitui nem altera app.py ou criar_animado.py.
-- Não redesenha personagens, materiais, luzes ou cenários originais.
-- Requer o kit original já presente em motores/stickman_ricks/original, Blender 4.x, Node, Playwright e FFmpeg.
-- O argumento --render-mode aceito passa a ser apenas 'blender', pois esse modo é o pipeline combinado Three.js + Blender do próprio kit.
+Se deixar vazio ou omitir a chave, continua usando myhub_model_texto / myhub_model atual.
+Para testar Claude, escolha no MyHub Bridge um modelo Claude disponível (preferencialmente Claude Sonnet, se aparecer) e copie o nome EXATO exibido no seletor para stickman_myhub_model_texto. Não invente o rótulo: ele precisa existir no Bridge.
 
-Comando de teste:
-py motores\stickman_ricks\runtime\run_dynamic_story.py --canal randomizando --tema "Uma situação cotidiana inesperada" --categoria humor --duracao 20 --render-mode blender --simular
+Teste:
+py motores\\stickman_ricks\\runtime\\run_dynamic_story.py --canal randomizando --tema "Uma situação cotidiana inesperada" --categoria humor --duracao 20 --render-mode blender --simular
 
-Atenção: a integração foi validada por compilação Python e testes isolados de roteamento de cenas. Não foi possível executar Blender/EEVEE nesta máquina de desenvolvimento; a renderização final precisa ser testada no PC Windows com Blender instalado.
+Nota:
+Este patch melhora o contrato de direção e a interpretação. A geometria nova de saco de pão é simples e compatível com o estilo toon do projeto; não altera materiais, personagens ou iluminação-base do kit.
