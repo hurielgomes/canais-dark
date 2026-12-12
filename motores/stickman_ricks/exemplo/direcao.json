@@ -1,0 +1,656 @@
+{
+ "biblia": {
+  "elenco": [
+   {
+    "id": "ze",
+    "roupa": "apron",
+    "cor": "#c0503c",
+    "calca": "#3b3f52",
+    "chapeu": "flatcap",
+    "bigode": "#4a3222"
+   },
+   {
+    "id": "vizinha",
+    "roupa": "dress",
+    "cor": "#8a3fd1",
+    "calca": "#3b3f52",
+    "cabelo": "bun",
+    "cor_cabelo": "#2b211c"
+   },
+   {
+    "id": "vizinho",
+    "roupa": "hoodie",
+    "cor": "#2fa35a",
+    "calca": "#3b3f52",
+    "chapeu": "cap",
+    "cor_chapeu": "#e2b84f"
+   },
+   {
+    "id": "ladrao",
+    "roupa": "hoodie",
+    "cor": "#2a2f3a",
+    "calca": "#3b3f52",
+    "chapeu": "beanie",
+    "cor_chapeu": "#1e1c24"
+   }
+  ],
+  "cenarios": [
+   {
+    "id": "padaria",
+    "tipo": "interior",
+    "ceu": "dia",
+    "cor_parede": "#f0cf9c",
+    "cor_chao": "#9a6a40",
+    "pecas": [
+     {
+      "peca": "balcao",
+      "x": 1.3,
+      "z": -1.6
+     },
+     {
+      "peca": "estante",
+      "x": -2.2,
+      "z": -4.6
+     },
+     {
+      "peca": "estante",
+      "x": 2.4,
+      "z": -4.6
+     },
+     {
+      "peca": "janela",
+      "x": 0,
+      "z": -4.9
+     },
+     {
+      "peca": "relogio",
+      "x": -3.6,
+      "z": -4.9
+     },
+     {
+      "peca": "quadro",
+      "x": 3.8,
+      "z": -4.9
+     },
+     {
+      "peca": "caixote",
+      "x": -2,
+      "z": -2
+     },
+     {
+      "peca": "barril",
+      "x": 2.6,
+      "z": -2.8
+     },
+     {
+      "peca": "luminaria",
+      "x": -0.9,
+      "z": -1.8
+     },
+     {
+      "peca": "luminaria",
+      "x": 1.1,
+      "z": -1.8
+     },
+     {
+      "peca": "planta",
+      "x": -1.5,
+      "z": 1.2
+     },
+     {
+      "peca": "mesa",
+      "x": -2.8,
+      "z": -1
+     },
+     {
+      "peca": "tapete",
+      "x": 0,
+      "z": 0
+     }
+    ],
+    "placas": [
+     {
+      "texto": "PÃO QUENTE (DIZEM)",
+      "x": 0,
+      "y": 3.4,
+      "z": -4.8,
+      "cor": "#b8282b"
+     }
+    ]
+   },
+   {
+    "id": "rua",
+    "tipo": "exterior",
+    "ceu": "dia",
+    "cor_chao": "#b9ad98",
+    "pecas": [
+     {
+      "peca": "casa",
+      "x": -3,
+      "z": -5
+     },
+     {
+      "peca": "casa",
+      "x": 0.2,
+      "z": -5.6,
+      "cor": "#e8c26a"
+     },
+     {
+      "peca": "predio",
+      "x": 3.6,
+      "z": -6
+     },
+     {
+      "peca": "arvore",
+      "x": -1.8,
+      "z": -3
+     },
+     {
+      "peca": "poste",
+      "x": 1.7,
+      "z": -2
+     },
+     {
+      "peca": "banco",
+      "x": 2.4,
+      "z": -3
+     },
+     {
+      "peca": "cerca",
+      "x": -3.6,
+      "z": -2
+     },
+     {
+      "peca": "arbusto",
+      "x": 1.5,
+      "z": 1.3
+     },
+     {
+      "peca": "carro",
+      "x": -4,
+      "z": -3
+     },
+     {
+      "peca": "montanha",
+      "x": 0,
+      "z": -12
+     }
+    ],
+    "placas": [
+     {
+      "texto": "DENTISTA 24H",
+      "x": 2.2,
+      "y": 2.7,
+      "z": -3,
+      "cor": "#2a4f9c"
+     }
+    ]
+   },
+   {
+    "id": "noite",
+    "tipo": "interior",
+    "ceu": "noite",
+    "cor_parede": "#5a6a9c",
+    "cor_chao": "#4a3a50",
+    "pecas": [
+     {
+      "peca": "porta",
+      "x": -2,
+      "z": -4.9
+     },
+     {
+      "peca": "janela",
+      "x": 1,
+      "z": -4.9,
+      "cor": "#2a4f9c"
+     },
+     {
+      "peca": "balcao",
+      "x": 1.5,
+      "z": -1.8
+     },
+     {
+      "peca": "estante",
+      "x": 3,
+      "z": -4.6
+     },
+     {
+      "peca": "relogio",
+      "x": -0.5,
+      "z": -4.9
+     },
+     {
+      "peca": "caixote",
+      "x": -2.2,
+      "z": -1.8
+     },
+     {
+      "peca": "barril",
+      "x": 2.8,
+      "z": -1
+     },
+     {
+      "peca": "planta",
+      "x": 1.6,
+      "z": 1.2
+     }
+    ],
+    "placas": [
+     {
+      "texto": "SORRIA: PÃO ARMADO",
+      "x": -0.2,
+      "y": 3.2,
+      "z": -4.8,
+      "cor": "#6b3c8f"
+     }
+    ]
+   }
+  ],
+  "objetos": [
+   {
+    "id": "pao",
+    "partes": [
+     {
+      "forma": "esfera",
+      "tam": [
+       0.5,
+       0.28,
+       0.3
+      ],
+      "pos": [
+       0,
+       0.14,
+       0
+      ],
+      "cor": "#c9853a"
+     },
+     {
+      "forma": "caixa",
+      "tam": [
+       0.03,
+       0.02,
+       0.2
+      ],
+      "pos": [
+       -0.1,
+       0.28,
+       0
+      ],
+      "rot": [
+       0,
+       30,
+       0
+      ],
+      "cor": "#7a4a1e"
+     },
+     {
+      "forma": "caixa",
+      "tam": [
+       0.03,
+       0.02,
+       0.2
+      ],
+      "pos": [
+       0.08,
+       0.28,
+       0
+      ],
+      "rot": [
+       0,
+       30,
+       0
+      ],
+      "cor": "#7a4a1e"
+     }
+    ]
+   }
+  ]
+ },
+ "planos": [
+  {
+   "palavra": 0,
+   "cenario": "padaria",
+   "camera": "chicote",
+   "foco": "ze",
+   "atores": [
+    {
+     "id": "ze",
+     "x": -0.2,
+     "z": 0,
+     "expr": "beam",
+     "esq": "hip",
+     "dir": "holdUp"
+    }
+   ],
+   "objetos": [
+    {
+     "id": "pao",
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "anim": "nenhum",
+     "na_palavra": 0,
+     "segurado_por": "ze"
+    }
+   ],
+   "efeitos": [
+    {
+     "tipo": "faiscas",
+     "na_palavra": 1,
+     "em": "ze"
+    }
+   ],
+   "mudancas": []
+  },
+  {
+   "palavra": 5,
+   "cenario": "padaria",
+   "camera": "macro",
+   "foco": "pao",
+   "atores": [
+    {
+     "id": "ze",
+     "x": -0.5,
+     "z": 0,
+     "expr": "nervous",
+     "esq": "hang",
+     "dir": "point"
+    }
+   ],
+   "objetos": [
+    {
+     "id": "pao",
+     "x": 0.25,
+     "y": 0.9,
+     "z": 0.4,
+     "anim": "cair",
+     "na_palavra": 5
+    }
+   ],
+   "efeitos": [
+    {
+     "tipo": "impacto",
+     "na_palavra": 7,
+     "em": "pao"
+    }
+   ],
+   "mudancas": []
+  },
+  {
+   "palavra": 9,
+   "cenario": "rua",
+   "camera": "conjunto",
+   "foco": "vizinha",
+   "atores": [
+    {
+     "id": "vizinha",
+     "x": -0.45,
+     "z": 0,
+     "expr": "smirk",
+     "esq": "hip",
+     "dir": "hang",
+     "entra": "esquerda"
+    },
+    {
+     "id": "vizinho",
+     "x": 0.4,
+     "z": 0,
+     "expr": "grin",
+     "esq": "hang",
+     "dir": "point",
+     "entra": "direita"
+    }
+   ],
+   "objetos": [],
+   "efeitos": [],
+   "mudancas": [
+    {
+     "na_palavra": 11,
+     "ator": "vizinha",
+     "expr": "laugh",
+     "esq": "mouth"
+    },
+    {
+     "na_palavra": 11,
+     "ator": "vizinho",
+     "expr": "laugh"
+    }
+   ]
+  },
+  {
+   "palavra": 12,
+   "cenario": "rua",
+   "camera": "close",
+   "foco": "vizinho",
+   "atores": [
+    {
+     "id": "vizinha",
+     "x": -0.45,
+     "z": 0,
+     "expr": "laugh",
+     "esq": "hang",
+     "dir": "hang"
+    },
+    {
+     "id": "vizinho",
+     "x": 0.35,
+     "z": 0,
+     "expr": "laugh",
+     "esq": "hang",
+     "dir": "point",
+     "falando": true
+    }
+   ],
+   "objetos": [
+    {
+     "id": "pao",
+     "x": 0,
+     "y": 1.0,
+     "z": 0.3,
+     "anim": "surgir",
+     "na_palavra": 15
+    }
+   ],
+   "efeitos": [
+    {
+     "tipo": "exclamacao",
+     "na_palavra": 15,
+     "em": "vizinho"
+    }
+   ],
+   "mudancas": []
+  },
+  {
+   "palavra": 16,
+   "cenario": "noite",
+   "camera": "revelar",
+   "foco": "ladrao",
+   "atores": [
+    {
+     "id": "ladrao",
+     "x": 0.1,
+     "z": 0,
+     "expr": "sly",
+     "esq": "chin",
+     "dir": "hang",
+     "entra": "esquerda"
+    }
+   ],
+   "objetos": [],
+   "efeitos": [],
+   "mudancas": [
+    {
+     "na_palavra": 20,
+     "ator": "ladrao",
+     "expr": "smirk",
+     "dir": "hold"
+    }
+   ]
+  },
+  {
+   "palavra": 21,
+   "cenario": "noite",
+   "camera": "aberto",
+   "foco": "ladrao",
+   "atores": [
+    {
+     "id": "ladrao",
+     "x": -0.4,
+     "z": 0,
+     "expr": "sly",
+     "esq": "hold",
+     "dir": "hold",
+     "anda_para": [
+      0.4,
+      0
+     ]
+    }
+   ],
+   "objetos": [
+    {
+     "id": "pao",
+     "x": 1.5,
+     "y": 1.05,
+     "z": -1.8,
+     "anim": "nenhum",
+     "na_palavra": 0
+    }
+   ],
+   "efeitos": [],
+   "mudancas": []
+  },
+  {
+   "palavra": 25,
+   "cenario": "noite",
+   "camera": "medio",
+   "foco": "ze",
+   "atores": [
+    {
+     "id": "ze",
+     "x": -0.45,
+     "z": 0,
+     "expr": "angry",
+     "esq": "hip",
+     "dir": "up",
+     "na_mao": null
+    },
+    {
+     "id": "ladrao",
+     "x": 0.5,
+     "z": 0,
+     "expr": "shock",
+     "esq": "up",
+     "dir": "up"
+    }
+   ],
+   "objetos": [
+    {
+     "id": "pao",
+     "x": -0.2,
+     "y": 1.9,
+     "z": 0.1,
+     "anim": "nenhum",
+     "na_palavra": 0
+    }
+   ],
+   "efeitos": [],
+   "mudancas": []
+  },
+  {
+   "palavra": 28,
+   "cenario": "noite",
+   "camera": "conjunto",
+   "foco": "ze",
+   "atores": [
+    {
+     "id": "ze",
+     "x": -0.55,
+     "z": 0,
+     "expr": "angry",
+     "esq": "hang",
+     "dir": "point"
+    },
+    {
+     "id": "ladrao",
+     "x": 0.55,
+     "z": 0,
+     "expr": "shock",
+     "esq": "up",
+     "dir": "up"
+    }
+   ],
+   "objetos": [
+    {
+     "id": "pao",
+     "x": -0.35,
+     "y": 1.3,
+     "z": 0.25,
+     "anim": "voar",
+     "na_palavra": 28,
+     "para": [
+      0.55,
+      1.55,
+      0.15
+     ]
+    }
+   ],
+   "efeitos": [],
+   "mudancas": []
+  },
+  {
+   "palavra": 31,
+   "cenario": "noite",
+   "camera": "medio",
+   "foco": "ladrao",
+   "atores": [
+    {
+     "id": "ze",
+     "x": -0.55,
+     "z": 0,
+     "expr": "smugsmile",
+     "esq": "hip",
+     "dir": "thumb"
+    },
+    {
+     "id": "ladrao",
+     "x": 0.55,
+     "z": 0,
+     "expr": "shock",
+     "esq": "up",
+     "dir": "up"
+    }
+   ],
+   "objetos": [
+    {
+     "id": "pao",
+     "x": 0.5,
+     "y": 0.05,
+     "z": 0.4,
+     "anim": "cair",
+     "na_palavra": 31
+    }
+   ],
+   "efeitos": [
+    {
+     "tipo": "impacto",
+     "na_palavra": 33,
+     "em": "ladrao"
+    },
+    {
+     "tipo": "moedas",
+     "na_palavra": 34,
+     "em": "ladrao"
+    }
+   ],
+   "mudancas": [
+    {
+     "na_palavra": 34,
+     "ator": "ladrao",
+     "expr": "sleepy",
+     "esq": "hang",
+     "dir": "hang"
+    }
+   ]
+  }
+ ]
+}

@@ -187,8 +187,8 @@
       "id": "stickman",
       "name": "Stickman Ricksclips",
       "status": "active",
-      "entrypoint": "motores/stickman_ricks/runtime/run_dynamic_story.py",
-      "description": "Motor dinâmico Ricksclips: gera roteiro, narração e cenas com personagens 2D oficiais sobre cenários 3D toon construídos no Blender.",
+      "entrypoint": "criar_stickman.py",
+      "description": "Stickman no estilo Ricks Clips: roteiro e direção pelo MyHub (sem token), voz local, personagens do kit e cenários 3D toon no Blender. Cada ação e objeto da narração aparece na palavra certa.",
       "recommended_categories": [
         "humor",
         "what_if",
@@ -199,18 +199,19 @@
         "9x16"
       ],
       "features": [
-        "ricksclips_locked_character_renderer",
-        "dynamic_story_interpreter",
-        "procedural_toon_3d_sets",
+        "ricksclips_style_kit_original",
+        "roteiro_myhub_formula_ricks",
+        "direcao_por_palavra",
+        "elenco_cenarios_objetos_novos_por_video",
         "blender_eevee_gpu_render",
         "voicebox_kokoro_audio",
-        "captions_and_music_mix",
-        "videos_prontos_delivery"
+        "legendas_lilita_one",
+        "qa_motion_gate"
       ],
       "limitations": [
-        "Somente 9x16 nesta integração.",
-        "Exige Node.js 22+, Playwright, Edge ou Brave, Blender 4.x e FFmpeg.",
-        "Os ambientes e props são selecionados por arquétipos e vocabulário do storyboard; conteúdo muito específico pode exigir novos assets."
+        "Somente 9x16.",
+        "Exige Node.js 22+, Blender 4.2+, FFmpeg e Playwright (rode motores\\stickman_ricks\\INSTALAR.bat uma vez).",
+        "Render local: cerca de 1 s por frame com GPU (60 s de vídeo = 30 a 60 min)."
       ],
       "icon": "🧍",
       "adapter": "motores.adapters.stickman_ricks:StickmanRicksEngine",

@@ -1,0 +1,21 @@
+{
+ "titulo": "O Pão Que Prendeu um Ladrão",
+ "descricao": "Um pão duro vira herói.",
+ "tags": [
+  "humor"
+ ],
+ "cenas": [
+  {
+   "narracao": "Seu Zé vende um pão que ninguém consegue comer."
+  },
+  {
+   "narracao": "Os vizinhos riem: \"Isso é um tijolo!\""
+  },
+  {
+   "narracao": "Até que um ladrão invade a padaria de madrugada."
+  },
+  {
+   "narracao": "Seu Zé arremessa o pão e o ladrão cai duro no chão."
+  }
+ ]
+}

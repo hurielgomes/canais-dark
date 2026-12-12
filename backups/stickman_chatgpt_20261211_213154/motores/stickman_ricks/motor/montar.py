@@ -1,0 +1,152 @@
+"""Monta o pacote de render a partir do kit original (sem alterá-lo), exporta os cartões, renderiza e finaliza."""
+from __future__ import annotations
+import hashlib, json, os, shutil, subprocess, sys, wave
+from pathlib import Path
+
+MOTOR = Path(__file__).resolve().parent
+KIT = MOTOR.parent / "original"
+FPS = 30
+GLOW = "format=gbrp,split[a][b];[b]curves=all='0/0 0.5/0 1/1',gblur=sigma=20[g];[a][g]blend=all_mode=screen:all_opacity=0.4,format=yuv420p"
+
+
+def rodar(cmd, cwd, log, filtro=None):
+    p = subprocess.Popen([str(c) for c in cmd], cwd=str(cwd), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+    fim = []
+    for linha in p.stdout:
+        linha = linha.rstrip()
+        fim = (fim + [linha])[-25:]
+        if filtro is None: log("   " + linha)
+        else: filtro(linha)
+    if p.wait() or any(x.startswith(("Traceback", "ERR ")) for x in fim):
+        raise RuntimeError(f"{Path(str(cmd[0])).name} falhou:\n" + "\n".join(fim))
+
+
+def achar_blender(cfg):
+    cand = [os.environ.get("BLENDER_PATH"), cfg.get("blender_path"), r"C:\Blender\blender.exe"]
+    pf = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Blender Foundation"
+    cand += [str(p) for p in sorted(pf.glob("*/blender.exe"), reverse=True)] + [shutil.which("blender")]
+    for c in cand:
+        if c and Path(c).is_file(): return c
+    raise RuntimeError("Blender não encontrado. Instale o Blender 4.2 ou superior, ou defina 'blender_path' no config.json.")
+
+
+def preparar(plano, work):
+    web, data, bl = work / "web", work / "data", work / "blender"
+    novo = json.dumps(plano, ensure_ascii=False, sort_keys=True)
+    marca = hashlib.sha1((novo + "".join(p.read_text(encoding="utf-8") for p in sorted(MOTOR.glob("*.*")) if p.suffix in (".py", ".js"))).encode()).hexdigest()
+    arq = work / "plano.hash"
+    if not arq.exists() or arq.read_text() != marca:          # mudou algo: nada de frames antigos
+        for d in (work / "frames", data, work / "previa"):
+            shutil.rmtree(d, ignore_errors=True)
+    for d in (web, data, bl / "parts"):
+        d.mkdir(parents=True, exist_ok=True)
+    for n in ("export.html", "export_page.js", "motion.js"):
+        shutil.copy(KIT / "blender" / "web" / n, web / n)
+    shutil.copy(MOTOR / "story.js", web / "story.js")
+    js = json.dumps({k: plano[k] for k in ("total", "xf", "shots", "quadros")}, ensure_ascii=False)
+    (web / "plan.js").write_text("export default " + js + ";\n", encoding="utf-8")
+    # elenco: toonbase + rick.js + rick_ext.js (mesma composição de tools/build_toon.py)
+    partes = [KIT / "engine" / "web" / "toonbase.js", KIT / "characters" / "rick.js", KIT / "characters" / "rick_ext.js"]
+    (web / "toon.js").write_text("\n".join(p.read_text(encoding="utf-8") for p in partes), encoding="utf-8")
+    placas = {f"placa_{i}_{k}": [s["texto"], s["cor"]] for i, c in enumerate(plano["biblia"]["cenarios"]) for k, s in enumerate(c["placas"])}
+    base = (KIT / "blender" / "web" / "textures.js").read_text(encoding="utf-8")
+    (web / "textures.js").write_text(base + f"""
+for (const [n, [texto, cor]] of Object.entries({json.dumps(placas, ensure_ascii=False)})) TEXTURES[n] = () => C(1024, 320, (g, w, h) => {{
+  g.fillStyle = cor; g.fillRect(0, 0, w, h); g.strokeStyle = '#f0c75a'; g.lineWidth = 18; g.strokeRect(16, 16, w - 32, h - 32);
+  let s = 150; do {{ g.font = 'bold ' + s + 'px sans-serif'; s -= 4; }} while (g.measureText(texto).width > w - 110 && s > 40);
+  g.fillStyle = '#fff'; g.strokeStyle = '#1c1410'; g.lineWidth = 12; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.strokeText(texto, w / 2, h / 2 + 6); g.fillText(texto, w / 2, h / 2 + 6); }});
+""", encoding="utf-8")
+    (data / "plan.json").write_text(json.dumps({k: v for k, v in plano.items() if k != "quadros"}, ensure_ascii=False), encoding="utf-8")
+    for p in (KIT / "blender" / "parts").glob("*.py"):
+        if not p.name.startswith("d_"): shutil.copy(p, bl / "parts" / p.name)
+    shutil.copy(MOTOR / "cenarios.py", bl / "parts" / "d_sets_story.py")
+    cena = "\n".join(p.read_text(encoding="utf-8") for p in sorted((bl / "parts").glob("*.py")))
+    # compatibilidade: o nome do EEVEE muda entre Blender 4.2-4.5 e 5.x
+    for nome in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
+        cena = cena.replace(f"    S.render.engine = '{nome}'\n",
+                            "    try: S.render.engine = 'BLENDER_EEVEE_NEXT'\n    except TypeError: S.render.engine = 'BLENDER_EEVEE'\n")
+    (bl / "scene.py").write_text(cena, encoding="utf-8")
+    arq.write_text(marca)
+
+
+def exportar(plano, work, log):
+    if (work / "data" / "frames.json").exists():
+        return
+    node = shutil.which("node")
+    if not node: raise RuntimeError("Node.js não encontrado no PATH.")
+    if not (MOTOR.parent / "node_modules" / "playwright").is_dir():
+        raise RuntimeError("Playwright (Node) ausente: execute motores\\stickman_ricks\\INSTALAR.bat")
+    rodar([node, KIT / "blender" / "export.mjs", "data"], work, log)
+
+
+def render(blender, work, frames, saida, motor, escala, amostras, log):
+    motor = os.environ.get("STICKMAN_ENGINE", motor)
+    pre = [blender] if Path(blender).stem.lower().startswith("python") else [blender, "-b", "-P"]
+    total = len(frames); feitos = [0]
+    def filtro(l):
+        if l.startswith(("frame ", "done ")) or "Error" in l or l.startswith("Traceback") or l.startswith("  File"):
+            log("   " + l)
+        if l.startswith("frame "):
+            log(f"   [9x16] plano {int(l.split()[1])}/{frames[-1] + 1}")
+    esp = ",".join(map(str, frames)) if frames != list(range(frames[0], frames[-1] + 1)) else f"{frames[0]}-{frames[-1]}"
+    cmd = pre + ["scene.py", "--", "--data", work / "data", "--out", saida, "--frames", esp, "--engine", motor,
+                 "--scale", escala, "--samples", amostras, "--aspect", "9:16", "--resume"]
+    for tentativa in (1, 2, 3):
+        try:
+            rodar(cmd, work / "blender", log, filtro)
+        except RuntimeError as e:
+            if tentativa == 3: raise
+            log(f"   Blender parou ({str(e)[-200:]}); retomando de onde parou...")
+        if all((saida / f"f{f:04d}.jpg").is_file() for f in frames):
+            return
+    raise RuntimeError("Render incompleto. Rode de novo com --projeto para retomar.")
+
+
+def folha(work, saida_previa, destino, log):
+    work, saida_previa, destino = Path(work).resolve(), Path(saida_previa).resolve(), Path(destino).resolve()
+    imgs = sorted(saida_previa.glob("f*.jpg"))
+    lista = work / "previa.txt"
+    lista.write_text("".join(f"file '{p.as_posix()}'\nduration 1\n" for p in imgs), encoding="utf-8")
+    col = 6; lin = -(-len(imgs) // col)
+    rodar(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista, "-vf", f"scale=270:480,tile={col}x{lin}", "-frames:v", "1", "-q:v", "3", destino], work, log)
+
+
+def legendas(palavras, work, log):
+    (work / "words.json").write_text(json.dumps([{"w": p["p"], "s": p["t0"], "e": p["t1"]} for p in palavras], ensure_ascii=False), encoding="utf-8")
+    # captions.py do kit lê o JSON com a codificação do sistema: força UTF-8 no Windows
+    rodar([sys.executable, "-X", "utf8", KIT / "tools" / "captions.py", "words.json", "captions.ass"], work, log)
+    shutil.copytree(KIT / "tools" / "fonts", work / "fonts", dirs_exist_ok=True)
+
+
+def _sfx(plano, pastas):
+    """Efeitos sonoros REAIS (regra do kit): arquivos whoosh*/pop*/impacto*/moeda*/brilho* de uma pasta sfx."""
+    arquivos = [p for d in pastas if d.is_dir() for p in sorted(d.iterdir()) if p.suffix.lower() in (".wav", ".mp3", ".ogg", ".m4a")]
+    def pega(prefixo, n):
+        cand = [a for a in arquivos if a.stem.lower().startswith(prefixo)]
+        return cand[n % len(cand)] if cand else None
+    mapa = {"moedas": "moeda", "notas": "moeda", "impacto": "impacto", "tremor": "impacto", "exclamacao": "pop", "faiscas": "brilho", "fumaca": "whoosh", "suor": "pop"}
+    cues = [(s["a"] / FPS, pega("whoosh", i), .22) for i, s in enumerate(plano["shots"]) if i % 3 == 1]
+    cues += [(e["f0"] / FPS, pega(mapa[e["tipo"]], i), .3) for i, l in enumerate(plano["efeitos"].values()) for e in l]
+    return [c for c in cues if c[1]][:60]
+
+
+def finalizar(plano, work, narracao, musica, pastas_sfx, destino, log):
+    total = plano["total"] / FPS
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", "30", "-i", "frames/f%04d.jpg", "-i", Path(narracao).resolve()]
+    # voz comprimida; música ~20 dB abaixo; master -14 LUFS / TP -2 (RULEBOOK C)
+    audio = ["[1:a]acompressor=threshold=0.09:ratio=3:attack=5:release=80:makeup=2,apad[v]"]
+    nomes, n = ["[v]"], 2
+    if musica:
+        cmd += ["-stream_loop", "-1", "-i", Path(musica).resolve()]
+        audio.append(f"[{n}:a]loudnorm=I=-34:TP=-6[m]"); nomes.append("[m]"); n += 1
+    cues = _sfx(plano, pastas_sfx)
+    for i, (t, arq, vol) in enumerate(cues):
+        cmd += ["-i", arq.resolve()]
+        ms = int(t * 1000); audio.append(f"[{n}:a]volume={vol},adelay={ms}|{ms}[x{i}]"); nomes.append(f"[x{i}]"); n += 1
+    audio.append("".join(nomes) + f"amix=inputs={len(nomes)}:duration=longest:normalize=0,loudnorm=I=-14:TP=-2:LRA=7,aresample=48000[a]")
+    if not cues: log("   sem pasta de efeitos sonoros (sfx): vídeo sai só com voz e música.")
+    grafo = f"[0:v]{GLOW},ass=captions.ass:fontsdir=fonts[vid];" + ";".join(audio)
+    cmd += ["-filter_complex", grafo, "-map", "[vid]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+            "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.3f}", "-movflags", "+faststart", Path(destino).resolve()]
+    rodar(cmd, work, log)
