@@ -197,7 +197,12 @@ class ElementosVisuais(unittest.TestCase):
     def test_faixa_superior_um_elemento_por_vez(self):
         pl = self._pl({"personagens": [{"quem": "A"}], "elementos": [{"tipo": "titulo", "texto": "OI", "em": "chovesse", "fim": "dias"}, {"tipo": "relogio", "em": "trinta", "fim": "cem"}]}, 9.0)
         a, b = sorted([g for g in pl["gags"] if g["tipo"] in ("titulo", "relogio")], key=lambda g: g["t0"])
-        self.assertLessEqual(a["t1"], b["t0"] - 0.05)
+        self.assertLessEqual(a["t1"] + a.get("fica", 4.0), b["t0"] - 0.05)
+
+    def test_elementos_grandes_tambem_um_por_vez(self):
+        pl = self._pl({"personagens": [{"quem": "A"}], "elementos": [{"tipo": "grade", "n": 6, "em": "chovesse", "fim": "dias"}, {"tipo": "placar", "esq": {"nome": "A"}, "dir": {"nome": "B"}, "em": "trinta", "fim": "cem"}]}, 9.0)
+        a, b = sorted([g for g in pl["gags"] if g["tipo"] in ("grade", "placar")], key=lambda g: g["t0"])
+        self.assertLessEqual(a["t1"] + a.get("fica", 4.0), b["t0"] - 0.05)
 
     def test_conceito_manda_no_cenario_base(self):
         r = {"titulo": "Chuva", "cenas": [{"narracao": "A chuva cai."}, {"narracao": "A chuva continua."}]}

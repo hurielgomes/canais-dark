@@ -7,6 +7,17 @@ ENQ = {"close": (.58, 34), "medio": (.92, 40), "aberto": (1.65, 50), "conjunto":
        "seguir": (1.0, 42), "revelar": (.95, 40), "orbita": (1.05, 42), "subir": (.75, 38), "chicote": (.9, 40)}
 
 
+# Intensidade da câmera. "dinamica" = comportamento da v1 (mexe o tempo todo); "suave" = padrão; "calma" = quase parada.
+#   z: zoom de entrada (1.22 = começa 22% mais longe)  yaw0/yaw1: ângulo de entrada -> repouso  ent: frames da entrada
+#   dy: deriva de ângulo no plano  dd: deriva de distância  r0/r1: inclinação (roll) início/fim  mao: tremor de mão
+#   chic/orb0/orb1: chicote e órbita  rev0/rev1: início/fim do "revelar"  tr: força do tremor de impacto
+PERFIS = {
+    "dinamica": dict(z=.22, yaw0=16, yaw1=4, ent=14, dy=7, dd=.07, r0=2.4, r1=-1.2, mao=.012, chic=48, orb0=24, orb1=-16, rev0=.55, rev1=1.12, tr=1.0),
+    "suave":    dict(z=.09, yaw0=9, yaw1=4, ent=20, dy=2.5, dd=.03, r0=1.0, r1=-.4, mao=.005, chic=28, orb0=13, orb1=-7, rev0=.8, rev1=1.05, tr=.55),
+    "calma":    dict(z=.04, yaw0=5, yaw1=3, ent=24, dy=1.0, dd=.012, r0=.4, r1=-.2, mao=.002, chic=16, orb0=7, orb1=-4, rev0=.9, rev1=1.02, tr=.3),
+}
+
+
 def clamp(x, a=0.0, b=1.0): return max(a, min(b, x))
 def smooth(t): t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10)
 def easeout(t): return 1 - (1 - clamp(t)) ** 3
@@ -14,6 +25,13 @@ def lerp(a, b, t): return a + (b - a) * t
 def lerp3(a, b, t): return [lerp(x, y, t) for x, y in zip(a, b)]
 def q(x, passo=.02): return round(round(x / passo) * passo, 3)
 def semente(s): return int(hashlib.sha1(s.encode()).hexdigest()[:6], 16)
+
+
+def objeto_tam(biblia, oid):
+    o = next((x for x in biblia["objetos"] if x["id"] == oid), None)
+    if not o: return .4
+    ext = max(max(p["pos"][k] + p["tam"][k] / 2 for p in o["partes"]) - min(p["pos"][k] - p["tam"][k] / 2 for p in o["partes"]) for k in (0, 1))
+    return max(.15, ext)
 
 
 def aparencia(e):
@@ -27,6 +45,47 @@ def aparencia(e):
 
 def frame_da_palavra(palavras, i):
     return int(round(palavras[min(i, len(palavras) - 1)]["t0"] * FPS))
+
+
+import copy
+
+def ajustar_falas(planos, palavras, trechos, total):
+    """O falante precisa estar na tela e em foco durante a própria fala (só ele mexe a boca)."""
+    planos = [dict(p) for p in planos]
+    falas = [t for t in trechos if t["tipo"] != "narracao" and t.get("quem")]
+    fw = lambda i: frame_da_palavra(palavras, i)
+    for t in falas:
+        f0, f1 = int(t["t0"] * FPS), int(t["t1"] * FPS)
+        j = max((k for k, p in enumerate(planos) if fw(p["palavra"]) <= f0), default=0)
+        if f0 - fw(planos[j]["palavra"]) > 6 and t["i0"] > planos[j]["palavra"]:         # corte novo no início da fala
+            c = copy.deepcopy(planos[j]); c.update(palavra=t["i0"], efeitos=[], mudancas=[], rotulo=None)
+            for o in c["objetos"]: o["anim"] = "nenhum"
+            for a in c["atores"]: a["entra"] = a["anda_para"] = None
+            planos.insert(j + 1, c); j += 1
+            resto = copy.deepcopy(planos[j - 1]); resto.update(palavra=min(t["i1"] + 1, len(palavras) - 1), efeitos=[], mudancas=[], rotulo=None)
+            for o in resto["objetos"]: o["anim"] = "nenhum"
+            for a in resto["atores"]: a["entra"] = a["anda_para"] = None
+            prox = planos[j + 1]["palavra"] if j + 1 < len(planos) else 10 ** 9
+            if resto["palavra"] < prox and fw(resto["palavra"]) - f1 < 40 and fw(resto["palavra"]) - f0 >= 0 and resto["palavra"] > t["i0"]:
+                planos.insert(j + 1, resto)
+    planos.sort(key=lambda p: p["palavra"])
+    ded = []
+    for p in planos:
+        if not ded or p["palavra"] > ded[-1]["palavra"]: ded.append(p)
+    planos = ded
+    for k, p in enumerate(planos):
+        a = fw(p["palavra"]); b = fw(planos[k + 1]["palavra"]) if k + 1 < len(planos) else total
+        for t in falas:
+            f0, f1 = int(t["t0"] * FPS), int(t["t1"] * FPS)
+            ov = max(0, min(b, f1) - max(a, f0))
+            if ov * 2 < max(1, f1 - f0) and not (ov > 12): continue
+            if not any(x["id"] == t["quem"] for x in p["atores"]):
+                livre = next((x for x in (-.45, .45, -.9, .9) if all(abs(x - o["x"]) > .5 for o in p["atores"])), .0)
+                p["atores"] = p["atores"] + [{"id": t["quem"], "x": livre, "z": 0.0, "expr": "neutral", "esq": "hang", "dir": "hang", "na_mao": None,
+                                            "anda_para": None, "entra": None, "sentado": False}]
+            if p["camera"] in ("aberto", "conjunto", "macro", "revelar", "orbita", "subir", "chicote", "seguir"): p["camera"] = "medio"
+            p["foco"] = t["quem"]
+    return planos
 
 
 def dividir(planos, palavras, total):
@@ -70,12 +129,26 @@ def separar(atores):
                 if a.get("anda_para"): a["anda_para"] = [a["anda_para"][0] - sobra, a["anda_para"][1]]
 
 
-def compilar(direcao, palavras, duracao_s):
+def compilar(direcao, palavras, duracao_s, camera_perfil="suave", trechos=None):
+    K = PERFIS.get(camera_perfil, PERFIS["suave"])
     biblia = direcao["biblia"]
     total = int(round(duracao_s * FPS))
     elenco = {e["id"]: e for e in biblia["elenco"]}
     cens = {c["id"]: (i, c) for i, c in enumerate(biblia["cenarios"])}
-    planos = dividir(direcao["planos"], palavras, total)
+    trechos = trechos or []
+    plan_in = ajustar_falas(direcao["planos"], palavras, trechos, total) if trechos else direcao["planos"]
+    planos = dividir(plan_in, palavras, total)
+    if any(a["sentado"] == "chao" for p in planos for a in p["atores"]):     # o kit só desenha "sentado" com as pernas penduradas: o pufe baixo faz a pose valer para "no chão"
+        biblia["objetos"] = [o for o in biblia["objetos"] if o["id"] != "pufe_auto"] + [{"id": "pufe_auto", "partes": [
+            {"forma": "cilindro", "tam": [.62, .36, .62], "pos": [0, .18, 0], "rot": [0, 0, 0], "cor": "#8e4a5a", "brilho": False},
+            {"forma": "cilindro", "tam": [.5, .05, .5], "pos": [0, .37, 0], "rot": [0, 0, 0], "cor": "#b0637a", "brilho": False}]}]
+        for p in planos:
+            p["objetos"] = [o for o in p["objetos"] if o["id"] != "pufe_auto"] + [
+                {"id": "pufe_auto", "x": a["x"], "y": 0.0, "z": a["z"], "escala": 1.0, "anim": "nenhum", "na_palavra": p["palavra"], "para": None, "segurado_por": None}
+                for a in p["atores"] if a["sentado"] == "chao"]
+    falas_por_ator = {}
+    for t in trechos:
+        if t.get("env") and t.get("quem"): falas_por_ator.setdefault(t["quem"], []).append(t)
     shots, quadros, objetos, efeitos = [], {}, {}, {}
     for n, p in enumerate(planos):
         sid, a, b = p["sid"], p["a"], p["b"]
@@ -118,12 +191,14 @@ def compilar(direcao, palavras, duracao_s):
                   "pose": "sit" if at["sentado"] else "stand"}
             if at["na_mao"]: op["propR"] = at["na_mao"]
             if passo is not None: op["walk"] = passo
-            if at["falando"]: op["talk"] = [.9, .3, .8, .2][(f // 4) % 4]
-            y = (.55 if at["sentado"] else 0) + pulo + .006 * math.sin((f + sem % 50) * .11)
+            for t in falas_por_ator.get(at["id"], ()):                  # boca só durante a PRÓPRIA fala, pelo volume real da voz
+                k = f - t["f0"]
+                if 0 <= k < len(t["env"]): op["talk"] = [0, .3, .65, 1][t["env"][k]]; break
+            y = (.36 if at["sentado"] == "chao" else .55 if at["sentado"] else 0) + pulo + .006 * math.sin((f + sem % 50) * .11)
             return {"who": at["id"], "o": aparencia(e), "op": op, "x": round(sx + x, 3), "y": round(y, 3), "z": round(z, 3), "s": 1}
 
         def altura_rosto(at):
-            if at["sentado"]: return 1.4
+            if at["sentado"]: return 1.2 if at["sentado"] == "chao" else 1.4
             return 1.19 if elenco[at["id"]]["crianca"] else 1.59
 
         # ---- alvo da câmera
@@ -156,24 +231,24 @@ def compilar(direcao, palavras, duracao_s):
         def camera(f):
             T = max(1, b - a)
             u = (f - a) / T
-            entrada = easeout((f - a + XF) / (14 + XF))          # chegada rápida
-            yaw = lado * (lerp(16, 4, entrada) - 7 * u)
-            d = dist * lerp(1.22, 1.0, entrada) * (1 - .07 * u)
+            entrada = easeout((f - a + XF) / (K["ent"] + XF))     # chegada
+            yaw = lado * (lerp(K["yaw0"], K["yaw1"], entrada) - K["dy"] * u)
+            d = dist * lerp(1 + K["z"], 1.0, entrada) * (1 - K["dd"] * u)
             look = list(alvo)
-            if cam == "chicote": yaw = lado * (lerp(48, 3, easeout((f - a + 4) / 11)) - 5 * u)
-            if cam == "orbita": yaw = lado * lerp(24, -16, smooth(u))
-            if cam == "revelar": d = dist * lerp(.55, 1.12, easeout(u * 1.4)); look[1] = lerp(alvo[1] - .35, alvo[1], easeout(u * 1.4))
+            if cam == "chicote": yaw = lado * (lerp(K["chic"], 3, easeout((f - a + 4) / (11 + 4 * (K["ent"] - 14) / 6))) - K["dy"] * .7 * u)
+            if cam == "orbita": yaw = lado * lerp(K["orb0"], K["orb1"], smooth(u))
+            if cam == "revelar": d = dist * lerp(K["rev0"], K["rev1"], easeout(u * 1.4)); look[1] = lerp(alvo[1] - .35, alvo[1], easeout(u * 1.4))
             if cam == "subir": look[1] = lerp(alvo[1] - .8, alvo[1], easeout(u * 1.8)); d *= lerp(.85, 1.0, u)
             if cam == "seguir" and foco_at: look[0] = estado_ator(foco_at, int(clamp(f, a, b)))["x"] - sx
             y = look[1] + (.55 if cam in ("aberto", "conjunto") else .12) + (.35 if cam == "macro" else 0)
             pos = [look[0] + d * math.sin(math.radians(yaw)), y, look[2] + d * math.cos(math.radians(yaw))]
             if cen["tipo"] == "interior": pos = [clamp(pos[0], -4.6, 4.6), clamp(pos[1], .35, 4.1), pos[2]]
-            pos[0] += .012 * math.sin(f * .31); pos[1] += .01 * math.sin(f * .23 + 1)
-            roll = lado * lerp(2.4, -1.2, u)
+            pos[0] += K["mao"] * math.sin(f * .31); pos[1] += K["mao"] * .85 * math.sin(f * .23 + 1)
+            roll = lado * lerp(K["r0"], K["r1"], u)
             for t0 in tremores:
                 k = f - t0
                 if 0 <= k < 9:
-                    s = (-1 if k % 2 else 1) * (1 - k / 9); look[1] += s * .09; roll += s * 2.5
+                    sh = (-1 if k % 2 else 1) * (1 - k / 9); look[1] += sh * .09 * K["tr"]; roll += sh * 2.5 * K["tr"]
             return ({"pos": [round(pos[0] + sx, 4), round(pos[1], 4), round(pos[2], 4)], "look": [round(look[0] + sx, 4), round(look[1], 4), round(look[2], 4)],
                      "fov": fov, "roll": round(roll, 3)},
                     {"focus": round(math.dist(pos, look), 3), "cinf": 8 if cam in ("close", "macro") else 3})
@@ -186,6 +261,15 @@ def compilar(direcao, palavras, duracao_s):
         objetos[sid] = []
         for o in p["objetos"]:
             dono = next((x for x in atores if x["id"] == o["segurado_por"]), None)
+            if cam != "macro" and o["id"] != p["foco"] and atores:               # objeto grande/na frente do rosto atrapalha: encolhe e desvia
+                tam = objeto_tam(biblia, o["id"]) * o["escala"]
+                if tam > .8: o["escala"] = round(o["escala"] * .8 / tam, 3); tam = .8
+                cobre = lambda cx: any(abs(cx - x["x"]) < .45 and o["z"] > x["z"] - .15 and o["y"] + tam > .9 and o["y"] < 1.9 for x in atores)
+                if not dono and cobre(o["x"]):
+                    cands = [round(o["x"] + d, 3) for d in (.6, -.6, 1.0, -1.0, 1.4, -1.4)]
+                    livre = next((c for c in cands if abs(c) <= 1.7 and not cobre(c)), None)
+                    if livre is not None: o["x"] = livre
+                    else: o["y"] = 0.0                                          # sem espaço lateral: fica no chão, abaixo dos rostos
             item = dict(o, f0=fw(o["na_palavra"]), a=p["base_a"], b=p["base_b"])
             if dono:
                 item["trilha"] = {f: [estado_ator(dono, f)["x"] - sx + .32, .85, estado_ator(dono, f)["z"] + .16] for f in quadros[sid]}
@@ -196,5 +280,11 @@ def compilar(direcao, palavras, duracao_s):
             ob = next((x for x in p["objetos"] if x["id"] == e["em"]), None)
             em = [at["x"], altura_rosto(at), at["z"]] if at else [ob["x"], ob["y"] + .3, ob["z"]] if ob else [alvo[0], 1.5, alvo[2]]
             efeitos[sid].append({"tipo": e["tipo"], "f0": fw(e["na_palavra"]), "em": em})
-    return {"total": total, "xf": XF, "shots": shots, "quadros": quadros, "objetos": objetos, "efeitos": efeitos,
+    rotulos = []
+    for p in planos:
+        r = p.get("rotulo")
+        if r and not p.get("continuacao"):
+            t0 = palavras[min(r["na_palavra"], len(palavras) - 1)]["t0"]
+            if not rotulos or t0 - rotulos[-1]["t0"] > 3.5: rotulos.append({"texto": r["texto"], "estilo": r["estilo"], "t0": round(t0, 2), "t1": round(t0 + 1.5, 2)})
+    return {"total": total, "xf": XF, "rotulos": rotulos, "shots": shots, "quadros": quadros, "objetos": objetos, "efeitos": efeitos,
             "cenario_de": {p["sid"]: p["cenario"] for p in planos}, "biblia": biblia}

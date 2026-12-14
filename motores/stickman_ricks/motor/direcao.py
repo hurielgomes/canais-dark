@@ -7,45 +7,30 @@ from . import vocab as V
 COR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
-def prompt_roteiro(canal, tema, duracao, anteriores):
-    n = max(110, min(250, int(duracao * 3.1)))
-    return f"""Escreva o roteiro de UM Short no estilo do canal Ricks Clips, em {canal.get('idioma','português do Brasil')}.
-TEMA: {tema}
-TOM DO CANAL: {canal.get('tom','')}
-TAMANHO: cerca de {n} palavras.
-
-REGRAS OBRIGATÓRIAS (style kit):
-- É uma HISTÓRIA, nunca uma aula: uma pessoa específica, um truque ou problema e uma virada.
-- Frase 1 = gancho de 8 a 20 palavras: ação + detalhe absurdo (contexto, expectativa e quebra).
-- Estrutura: gancho; contexto ("Veja bem,"); o herói é zoado em falas curtas entre aspas; escalada com marcadores de tempo
-  ("Semanas depois..."); um momento "Peraí, ...?"; virada; "Veja bem," + uma analogia do dia a dia; imagem física final que volta ao gancho.
-- Presente, frases curtas, números específicos, uma piada a cada 10 s.
-- CADA oração precisa ser FILMÁVEL: um verbo que o personagem executa ou uma coisa que a câmera mostra.
-- SEM CTA, sem pergunta para comentários, sem despedida. A última palavra encerra o vídeo.
-- Não apresente ficção como fato real. Não repita: {', '.join(anteriores[-12:]) or 'nenhum'}.
-
-Responda SOMENTE JSON:
-{{"titulo":"até 65 caracteres","descricao":"2 frases","tags":["..."],"texto_miniatura":"até 4 palavras",
-"cenas":[{{"narracao":"1 ou 2 frases"}}]}}"""
-
-
-def prompt_biblia(titulo, texto):
+def prompt_biblia(titulo, texto, personagens=None, tipo=""):
+    elenco_fixo = ""
+    if personagens:
+        linhas = "\n".join(f"  - id \"{p['id']}\" ({p['nome']}, {p['genero']}, {p['idade']})" for p in personagens)
+        elenco_fixo = (f"\nELENCO OBRIGATÓRIO (use EXATAMENTE estes ids; o gênero e a idade já estão definidos, e a voz é escolhida por eles):\n{linhas}\n"
+                       "Mulher: cabelo (bun, long, pigtails ou curly) e/ou vestido. Idoso: cabelo/bigode cinza (#c9c9c9), óculos ou chapéu. Criança: crianca=true. "
+                       "Você pode acrescentar 1 ou 2 figurantes que só reagem (sem fala), com outros ids.\n")
     return f"""Você é o diretor de arte de um Short 3D toon (personagens "cabeça redonda" 2D dentro de cenários 3D).
 Planeje elenco, cenários e objetos ESPECÍFICOS desta história. Nada genérico.
 
 TÍTULO: {titulo}
 NARRAÇÃO: {texto}
-
-ELENCO: elenco NOVO para este vídeo, 2 a 6 personagens (inclua figurantes que reagem). Cores bem diferentes entre si.
+{elenco_fixo}
+ELENCO: cada personagem com silhueta inconfundível (roupa + cor + chapéu/cabelo diferentes). Cores bem diferentes entre si.
  roupa: {V.ROUPAS} | chapeu (opcional): {V.CHAPEUS} | cabelo (opcional): {V.CABELOS} | oculos (opcional): {V.OCULOS}
 CENARIOS: um para cada lugar da história (2 a 6). tipo "interior" ou "exterior"; ceu: {V.CEUS}.
+ Use a luz como emoção: "dia" = seguro/comum, "entardecer" = tensão leve, "noite" = perigo ou intimidade.
  pecas disponíveis: {V.PECAS}
  Coordenadas em metros: x de -4 a 4 (esquerda/direita), z de -5 (fundo) a 2 (perto da câmera). Os atores ficam em z≈0:
  não coloque peça grande entre z=-0.8 e z=1 perto de x=0. Use 10 a 22 peças por cenário: fundo, meio e 2 em primeiro plano (z 1.2 a 2, |x| 1.3 a 2.2).
  placas: 1 ou 2 por cenário, texto curto (piada ou informação). No vídeo todo, 3 a 6 placas.
 OBJETOS: cada coisa importante citada na narração que não esteja na lista de peças (ideias abstratas viram objeto com rótulo).
  Monte com 3 a 14 formas {V.FORMAS}. tam=[largura,altura,profundidade] em metros; pos=[x,y,z] relativo à BASE do objeto (y=0 é o chão);
- rot=[graus x,y,z]. Objeto inteiro entre 0.15 e 1.5 m.
+ rot=[graus x,y,z]. Objeto inteiro entre 0.15 e 0.9 m (objetos grandes tapam o rosto dos personagens).
 
 Responda SOMENTE JSON:
 {{"elenco":[{{"id":"seu_ze","papel":"...","roupa":"apron","cor":"#aa3322","calca":"#334466","chapeu":"flatcap","cor_chapeu":"#6b5a48","cabelo":null,"cor_cabelo":null,"barba":null,"bigode":"#4a3222","oculos":null,"gravata":null,"crianca":false}}],
@@ -54,9 +39,27 @@ Responda SOMENTE JSON:
 "objetos":[{{"id":"saco_de_pao","partes":[{{"forma":"caixa","tam":[0.35,0.45,0.22],"pos":[0,0.22,0],"rot":[0,0,0],"cor":"#c99a5a","brilho":false}}]}}]}}"""
 
 
-def prompt_planos(biblia, palavras, ini, fim, anterior):
-    lista = " ".join(f"{i}:{palavras[i]['p']}" for i in range(ini, fim))
+def _lista_palavras(palavras, ini, fim, trechos):
+    marc_ini = {t["i0"]: t for t in trechos if t["tipo"] != "narracao"}
+    marc_fim = {t["i1"] for t in trechos if t["tipo"] != "narracao"}
+    out = []
+    for i in range(ini, fim):
+        if i in marc_ini: out.append(f"<<{marc_ini[i]['tipo'].upper()} de {marc_ini[i]['quem']}>>")
+        out.append(f"{i}:{palavras[i]['p']}")
+        if i in marc_fim: out.append("<<fim>>")
+    return " ".join(out)
+
+
+def prompt_planos(biblia, palavras, ini, fim, anterior, trechos=None, rotulos=True, ultimo=False):
+    trechos = trechos or []
     ids = {k: [x["id"] for x in biblia[k]] for k in ("elenco", "cenarios", "objetos")}
+    falas = [t for t in trechos if t["tipo"] != "narracao" and t["i0"] < fim and t["i1"] >= ini]
+    bloco_falas = ("\nFALAS neste trecho (só quem fala mexe a boca; isso é automático, NÃO existe campo 'falando'):\n" +
+                   "\n".join(f"  - palavras {t['i0']}-{t['i1']}: {t['tipo']} de {t['quem']}: \"{t['texto'][:70]}\"" for t in falas) +
+                   "\n  Durante cada fala o FALANTE aparece em cena e é o foco da câmera (close ou medio). Alguém reage em outro plano.\n") if falas else \
+        "\nNeste trecho só há narração: os personagens não falam, apenas atuam e reagem com expressões.\n"
+    rot = (f'\nrotulo (opcional, no máximo 1 a cada ~6 s, só para número, dia, regra, nível ou veredito): {{"texto":"80 KG","na_palavra":{ini},"estilo":"numero|regra|errado|certo"}}\n') if rotulos else ""
+    fim_regra = "\nESTE trecho termina o vídeo: o ÚLTIMO plano é 'aberto' ou 'conjunto' e mostra juntos todos os elementos do conflito final (quem senta no chão usa sentado:\"chao\").\n" if ultimo else ""
     return f"""Você é o animador/câmera. Divida o trecho em PLANOS curtos (3 a 7 palavras cada, nunca mais de 8).
 O que a palavra diz TEM que acontecer na tela naquela palavra. Cada substantivo e verbo importante precisa de imagem.
 
@@ -64,21 +67,23 @@ Elenco: {ids['elenco']}
 Cenários: {ids['cenarios']}
 Objetos: {ids['objetos']}
 Último plano anterior: {json.dumps(anterior, ensure_ascii=False) if anterior else 'nenhum (este é o gancho: o frame 0 já mostra a ação)'}
-PALAVRAS (índice:palavra): {lista}
-
-camera: {V.CAMERAS}  (alterne macro/aberto/close; nunca dois "medio" seguidos)
+PALAVRAS (índice:palavra): {_lista_palavras(palavras, ini, fim, trechos)}
+{bloco_falas}{fim_regra}
+camera: {V.CAMERAS}  (alterne macro/aberto/close; nunca dois "medio" seguidos; mude de ambiente a cada 2 ou 3 planos quando a história permitir)
 expr: {V.EXPR}
 braços esq/dir: {V.BRACOS}
 na_mao (opcional): {V.NA_MAO}
 anim de objeto: {V.ANIMS}
 efeitos: {V.EFEITOS}
+ATUAÇÃO: em plano close/medio dê 2 ou 3 "mudancas" de expressão (a cara muda a cada 0,3 a 0,8 s conforme o sentido). Piada ou virada => plano de reação de outro personagem.
+Objetos pequenos que o personagem usa vão em "segurado_por" ou na_mao; nunca ponha objeto na frente do rosto de alguém.
 Posições: atores com x entre -0.75 e 0.75 e z entre -1.2 e 0.5, separados por pelo menos 0.55. anda_para=[x,z] para caminhar;
-entra="esquerda"|"direita" para entrar andando. "mudancas" são ações no MEIO do plano, presas à palavra exata.
+entra="esquerda"|"direita" para entrar andando. "sentado": false | true (cadeira/sofá) | "chao". "mudancas" são ações no MEIO do plano, presas à palavra exata.{rot}
 Primeiro plano começa na palavra {ini}. Todo plano tem ao menos um ator ou um objeto em foco.
 
 Responda SOMENTE JSON:
 {{"planos":[{{"palavra":{ini},"cenario":"id","camera":"close","foco":"id de ator ou objeto",
-"atores":[{{"id":"..","x":-0.3,"z":0,"expr":"shock","esq":"up","dir":"point","na_mao":null,"anda_para":null,"entra":null,"sentado":false,"falando":false}}],
+"atores":[{{"id":"..","x":-0.3,"z":0,"expr":"shock","esq":"up","dir":"point","na_mao":null,"anda_para":null,"entra":null,"sentado":false}}],
 "objetos":[{{"id":"..","x":0.4,"y":0,"z":0.2,"escala":1,"anim":"cair","na_palavra":{ini},"para":null,"segurado_por":null}}],
 "efeitos":[{{"tipo":"exclamacao","na_palavra":{ini},"em":"id"}}],
 "mudancas":[{{"na_palavra":{ini + 2},"ator":"..","expr":"laugh","esq":"hip","dir":"up"}}]}}]}}"""
@@ -116,7 +121,7 @@ def _id(v):
     return re.sub(r"[^a-z0-9_]+", "_", str(v).lower()).strip("_")[:40]
 
 
-def validar_biblia(b):
+def validar_biblia(b, obrigatorios=None):
     if not b.get("elenco") or not b.get("cenarios"):
         raise ValueError("faltam 'elenco' ou 'cenarios'")
     elenco = []
@@ -127,6 +132,14 @@ def validar_biblia(b):
                        "cabelo": _um(e.get("cabelo"), V.CABELOS, None), "cor_cabelo": _cor(e.get("cor_cabelo"), "#3a2a22"),
                        "barba": _cor(e.get("barba"), None), "bigode": _cor(e.get("bigode"), None), "gravata": _cor(e.get("gravata"), None),
                        "oculos": _um(e.get("oculos"), V.OCULOS, None), "crianca": bool(e.get("crianca"))})
+    ja = {e["id"] for e in elenco}
+    for p in obrigatorios or []:                 # personagem do roteiro que o MyHub esqueceu: desenho padrão por gênero/idade
+        if p["id"] in ja: continue
+        mulher, velho = p["genero"] == "mulher", p["idade"] == "idoso"
+        elenco.append({"id": p["id"], "roupa": "dress" if mulher else "tee", "cor": "#8e44ad" if mulher else "#c45b48", "calca": "#3b3f52",
+                       "chapeu": None if mulher else ("flatcap" if velho else None), "cor_chapeu": "#6b5a48", "cabelo": "long" if mulher else None,
+                       "cor_cabelo": "#c9c9c9" if velho else "#3a2a22", "barba": None, "bigode": "#c9c9c9" if velho and not mulher else None,
+                       "gravata": None, "oculos": "round" if velho else None, "crianca": p["idade"] == "crianca"})
     cenarios = []
     for c in b["cenarios"][:8]:
         pecas = [{"peca": p["peca"], "x": _num(p.get("x"), -7, 7), "z": _num(p.get("z"), -12, 2.5), "escala": _num(p.get("escala"), .3, 2.5, 1),
@@ -137,7 +150,7 @@ def validar_biblia(b):
         cenarios.append({"id": _id(c["id"]), "tipo": _um(c.get("tipo"), ["interior", "exterior"], "exterior"), "ceu": _um(c.get("ceu"), V.CEUS, "dia"),
                          "cor_parede": _cor(c.get("cor_parede"), "#d7bfa2"), "cor_chao": _cor(c.get("cor_chao"), "#8a7a64"), "pecas": pecas,
                          "placas": [{"texto": str(p.get("texto", ""))[:36], "x": _num(p.get("x"), -3, 3), "y": _num(p.get("y"), 1, 3.8, 2.6),
-                                     "z": _num(p.get("z"), -4.8, -1, -3), "cor": _cor(p.get("cor"), "#b8282b")}
+                                     "z": _num(p.get("z"), -4.8, -2.6, -3), "cor": _cor(p.get("cor"), "#b8282b")}
                                     for p in c.get("placas", [])[:3] if p.get("texto")]})
     objetos = []
     for o in b.get("objetos", [])[:30]:
@@ -176,7 +189,7 @@ def validar_planos(r, biblia, ini, fim, lacunas):
             A.append({"id": i, "x": _num(a.get("x"), -1.1, 1.1), "z": _num(a.get("z"), -2, .8), "expr": _um(a.get("expr"), V.EXPR, "neutral"),
                       "esq": _um(a.get("esq"), V.BRACOS, "hang"), "dir": _um(a.get("dir"), V.BRACOS, "hang"), "na_mao": _um(a.get("na_mao"), V.NA_MAO, None),
                       "anda_para": [_num(alvo[0], -1.1, 1.1), _num(alvo[1], -2, .8)] if isinstance(alvo, list) and len(alvo) == 2 else None,
-                      "entra": _um(a.get("entra"), ["esquerda", "direita"], None), "sentado": bool(a.get("sentado")), "falando": bool(a.get("falando"))})
+                      "entra": _um(a.get("entra"), ["esquerda", "direita"], None), "sentado": ("chao" if a.get("sentado") == "chao" else bool(a.get("sentado")))})
         for o in p.get("objetos") or []:
             i = _id(o.get("id"))
             if i not in objs:
@@ -194,22 +207,45 @@ def validar_planos(r, biblia, ini, fim, lacunas):
             if _id(m.get("ator")) in atores:
                 M.append({"na_palavra": int(_num(m.get("na_palavra"), ini, fim - 1, w)), "ator": _id(m["ator"]),
                           "expr": _um(m.get("expr"), V.EXPR, None), "esq": _um(m.get("esq"), V.BRACOS, None), "dir": _um(m.get("dir"), V.BRACOS, None)})
+        rot = p.get("rotulo")
+        R = {"texto": str(rot.get("texto", ""))[:22], "na_palavra": int(_num(rot.get("na_palavra"), ini, fim - 1, w)),
+             "estilo": _um(rot.get("estilo"), ["numero", "regra", "errado", "certo"], "numero")} if isinstance(rot, dict) and rot.get("texto") else None
         if not A and not O:
             raise ValueError(f"plano na palavra {w} sem ator nem objeto")
         out.append({"palavra": w, "cenario": cen, "camera": _um(p.get("camera"), V.CAMERAS, "medio"), "foco": _id(p.get("foco")),
-                    "atores": A, "objetos": O, "efeitos": E, "mudancas": M})
+                    "atores": A, "objetos": O, "efeitos": E, "mudancas": M, "rotulo": R})
     out[0]["palavra"] = ini
     gaps = [b["palavra"] - a["palavra"] for a, b in zip(out, out[1:])] + [fim - out[-1]["palavra"]]
     if max(gaps) > 14:
-        raise ValueError(f"há plano com {max(gaps)} palavras; o máximo é 8 e todo o trecho {ini}-{fim - 1} deve ser coberto")
+        raise ValueError(f"há plano com {max(gaps)} palavras; use planos de 3 a 7 palavras (máximo 14) e cubra todo o trecho {ini}-{fim - 1}")
     return out
 
 
-def dirigir(llm, titulo, palavras, parse, log):
+def dirigir(llm, titulo, palavras, parse, log, parcial=None, personagens=None, trechos=None, rotulos=True):
+    """Salva o progresso em `parcial` a cada resposta do MyHub: se o MyHub cair (login expirado, timeout),
+    rodar de novo continua do último lote em vez de recomeçar."""
+    import json as _j
+    from pathlib import Path as _P
     texto = " ".join(p["p"] for p in palavras)
-    log("   diretor de arte: elenco, cenários e objetos desta história...")
-    biblia = _json(llm, prompt_biblia(titulo, texto), validar_biblia, parse, log, "elenco/cenários")
-    planos, lacunas, ini = [], [], 0
+    trechos = trechos or []
+    estado = None
+    if parcial and _P(parcial).is_file():
+        try:
+            estado = _j.loads(_P(parcial).read_text(encoding="utf-8"))
+            if estado.get("n_palavras") != len(palavras): estado = None
+        except (ValueError, OSError):
+            estado = None
+    def salva():
+        if parcial: _P(parcial).write_text(_j.dumps(estado, ensure_ascii=False), encoding="utf-8")
+    if estado:
+        log(f"   retomando a direção salva: {len(estado['planos'])} planos prontos, continua da palavra {estado['proximo']}.")
+    else:
+        log("   diretor de arte: elenco, cenários e objetos desta história...")
+        biblia = _json(llm, prompt_biblia(titulo, texto, personagens), lambda r: validar_biblia(r, personagens), parse, log, "elenco/cenários")
+        estado = {"n_palavras": len(palavras), "biblia": biblia, "planos": [], "lacunas": [], "proximo": 0}
+        salva()
+    biblia, planos, lacunas = estado["biblia"], estado["planos"], estado["lacunas"]
+    ini = estado["proximo"]
     while ini < len(palavras):
         fim = min(len(palavras), ini + 45)
         while fim < len(palavras) and fim - ini < 60 and not palavras[fim - 1]["p"].endswith((".", "!", "?")):
@@ -217,7 +253,8 @@ def dirigir(llm, titulo, palavras, parse, log):
         if len(palavras) - fim < 12:
             fim = len(palavras)
         log(f"   animador: planos das palavras {ini}-{fim - 1} de {len(palavras)}...")
-        planos += _json(llm, prompt_planos(biblia, palavras, ini, fim, planos[-1] if planos else None),
+        planos += _json(llm, prompt_planos(biblia, palavras, ini, fim, planos[-1] if planos else None, trechos, rotulos, ultimo=(fim >= len(palavras))),
                         lambda r: validar_planos(r, biblia, ini, fim, lacunas), parse, log, "planos")
-        ini = fim
+        ini = estado["proximo"] = fim
+        salva()
     return {"biblia": biblia, "planos": planos, "lacunas": lacunas}

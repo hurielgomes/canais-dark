@@ -43,8 +43,8 @@ function icone(g, k, x, y, s, fill, sw) {
 
 /* ---- calendario: N dias que vao sendo marcados (riscados, pintados ou com icone) ---- */
 FX.calendario = (g, p, t, c) => {
-  if (!vivo(p, t, 4)) return; const N = Math.max(1, Math.min(120, p.dias || 30)), cols = p.cols || (p.grande ? (N <= 31 ? 7 : 10) : (N <= 60 ? Math.ceil(N / 3) : N <= 100 ? 20 : 25)), rows = Math.ceil(N / cols), esc = p.grande ? 1.45 : 1;
-  const wC = (p.tam || 0.66) * c.U, cell = wC / (cols + 0.5), hC = rows * cell + cell * 2.1, q = pos(c, p, [0.5, 0.2]);
+  if (!vivo(p, t, 4)) return; const N = Math.max(1, Math.min(120, p.dias || 30)), cols = p.cols || (p.grande ? (N <= 31 ? 7 : 10) : (N <= 60 ? Math.ceil(N / 3) : N <= 100 ? 20 : 25)), rows = Math.ceil(N / cols), esc = p.grande ? 1.3 : 1;
+  const cell = Math.min((p.tam || 0.66) * c.U / (cols + 0.5), 0.12 * c.U), wC = cell * (cols + 0.5), hC = rows * cell + cell * 2.1, q = pos(c, p, [0.5, 0.2]);
   const gg = grupo(g, c, p, q.x, q.y, esc, t, 4); card(gg, wC, hC, '#fffdf5');
   el('rect', { x: -wC / 2, y: -hC / 2, width: wC, height: cell * 1.5, rx: cell * 0.3, fill: cor(p.cor_cabecalho, '#ff4d6d'), stroke: OUT, 'stroke-width': wC * 0.012 }, gg);
   const u = prog(p, t), ck = chave(p, t, p.de || 0), k = Math.floor((ck != null ? ck : lerp(p.de || 0, p.ate != null ? p.ate : N, u)) + 1e-6), modo = p.marcar || 'x';
@@ -61,8 +61,8 @@ FX.calendario = (g, p, t, c) => {
 };
 /* ---- grade: N icones que vao enchendo (pessoas, gotas, moedas, quadrados...) ---- */
 FX.grade = (g, p, t, c) => {
-  if (!vivo(p, t, 4)) return; const N = Math.max(1, Math.min(150, p.n || 24)), cols = p.cols || Math.ceil(Math.sqrt(N * (p.grande ? 1.4 : 3))), rows = Math.ceil(N / cols), esc = p.grande ? 1.45 : 1;
-  const wC = (p.tam || 0.7) * c.U, cell = wC / (cols + 0.4), hC = rows * cell + cell * (p.titulo ? 1.9 : 0.8), q = pos(c, p, [0.5, 0.21]);
+  if (!vivo(p, t, 4)) return; const N = Math.max(1, Math.min(150, p.n || 24)), cols = p.cols || Math.ceil(Math.sqrt(N * (p.grande ? 1.4 : 3))), rows = Math.ceil(N / cols), esc = p.grande ? 1.25 : 1;
+  const cell = Math.min((p.tam || 0.7) * c.U / (cols + 0.4), 0.17 * c.U), wC = cell * (cols + 0.4), hC = rows * cell + cell * (p.titulo ? 1.9 : 0.8), q = pos(c, p, [0.5, 0.21]);
   const gg = grupo(g, c, p, q.x, q.y, esc, t, 4); card(gg, wC, hC, 'rgba(20,16,46,0.88)', '#fff');
   const ck = chave(p, t, p.de || 0), k = Math.floor((ck != null ? ck : lerp(p.de || 0, p.ate != null ? p.ate : N, prog(p, t))) + 1e-6);
   if (p.titulo) T(gg, 0, -hC / 2 + cell * 1.15, cell * 0.7, '#fff', String(p.titulo).toUpperCase(), { 'stroke-width': cell * 0.12 });
@@ -109,7 +109,7 @@ FX.termometro = (g, p, t, c) => {
 };
 /* ---- placar ---- */
 FX.placar = (g, p, t, c) => {
-  if (!vivo(p, t, 4)) return; const q = pos(c, p, [0.5, 0.17], [0.5, 0.36]), w = (p.tam || 0.8) * c.U * (p.grande ? 1.25 : 1), h = w * 0.3, gg = grupo(g, c, p, q.x, q.y, 1, t, 4), u = prog(p, t);
+  if (!vivo(p, t, 4)) return; const q = pos(c, p, [0.5, 0.17], [0.5, 0.36]), w = (p.tam || 0.72) * c.U * (p.grande ? 1.1 : 1), h = w * 0.3, gg = grupo(g, c, p, q.x, q.y, 1, t, 4), u = prog(p, t);
   card(gg, w, h, '#14102e', '#fff'); const L = p.esq || {}, R = p.dir || {};
   const val = o => Math.round(lerp(o.de || 0, ap(o.ate, o.de || 0), u));
   T(gg, -w * 0.26, -h * 0.22, h * 0.2, '#ffe45c', String(L.nome || 'A').toUpperCase(), { 'stroke-width': h * 0.03 }); T(gg, w * 0.26, -h * 0.22, h * 0.2, '#ff8a8a', String(R.nome || 'B').toUpperCase(), { 'stroke-width': h * 0.03 });
@@ -152,7 +152,11 @@ FX.lista = (g, p, t, c) => {
 /* ---- balao de fala / pensamento / grito, colado em um personagem ou objeto ---- */
 FX.balao = (g, p, t, c) => {
   if (!vivo(p, t, 0.4)) return; const a = c.pos(p.alvo, p); if (!a) return; const lin = quebrar(String(p.texto || ''), 14), s = 0.058 * c.U * (p.grande ? 1.3 : 1), w = Math.max(...lin.map(l => l.length)) * s * 0.62 + s * 1.4, h = lin.length * s * 1.15 + s * 1.1;
-  const dir = p.lado === 'esq' ? -1 : 1, bx = Math.min(c.W - w / 2 - 0.03 * c.W, Math.max(w / 2 + 0.03 * c.W, a.x + dir * (a.w * 0.9 + w * 0.15))), by = (a.top != null ? a.top : a.y - a.h) - h * 0.55, gg = el('g', { transform: `translate(${bx} ${by}) scale(${ent(p, t)})`, opacity: saida(p, t, 0.4) }, g), tipo = p.tipo || 'fala';
+  const z = c.zoom || 1, sp = c.tela ? c.tela(a.x, a.top != null ? a.top : a.y - a.h) : { x: a.x, y: a.top != null ? a.top : a.y - a.h }, dir = p.lado ? (p.lado === 'esq' ? -1 : 1) : (sp.x < c.W / 2 ? 1 : -1);
+  let bx = sp.x + dir * w * 0.18, by = sp.y - h * 0.65; c.baloes = c.baloes || [];
+  c.baloes.forEach(q => { if (Math.abs(bx - q.x) < (w + q.w) / 2 && Math.abs(by - q.y) < (h + q.h) / 2) by = q.y - (h + q.h) / 2 - 0.01 * c.H; });
+  c.baloes.push({ x: bx, y: by, w, h });
+  const gg = el('g', { transform: `translate(${bx} ${by}) scale(${ent(p, t)})`, opacity: saida(p, t, 0.4) }, g), tipo = p.tipo || 'fala';
   if (tipo === 'pensamento') { el('circle', { cx: -dir * w * 0.18, cy: h * 0.75, r: s * 0.22, fill: '#fff', stroke: OUT, 'stroke-width': s * 0.1 }, gg); el('circle', { cx: -dir * w * 0.1, cy: h * 0.55, r: s * 0.34, fill: '#fff', stroke: OUT, 'stroke-width': s * 0.1 }, gg); }
   else el('path', { d: `M${-dir * w * 0.2} ${h * 0.4} L${-dir * w * 0.3} ${h * 0.85} L${dir * w * 0.02} ${h * 0.4} Z`, fill: '#fff', stroke: OUT, 'stroke-width': s * 0.1, 'stroke-linejoin': 'round' }, gg);
   el('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: tipo === 'pensamento' ? h * 0.5 : s * 0.5, fill: tipo === 'grito' ? '#fff2a8' : '#fff', stroke: OUT, 'stroke-width': s * 0.12 }, gg);

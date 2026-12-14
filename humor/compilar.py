@@ -182,7 +182,7 @@ def compilar_cena(cena, palavras, dur, W, H, props_svg, fonte_uri='', canal=None
         for g in gags:
             if g['tipo'] in V.ELEMENTOS and g['tipo'] not in ('titulo', 'balao', 'nivel') and not g.get('pos'):
                 g['grande'] = True
-                if plano['personagens']: g['pos'] = [0.6 if plano['personagens'][0]['slot'] == 'esq' else 0.4, 0.38]    # afasta o elemento do personagem
+                if plano['personagens']: g['pos'] = [0.6 if plano['personagens'][0]['slot'] == 'esq' else 0.4, 0.38]; g['pos_auto'] = True    # afasta o elemento do personagem
     # ---------------- alvos dos efeitos (nome aproximado -> objeto real) e explosao que destroi o objeto
     ids_prop = [p['id'] for p in plano['props']]; ids_char = [p['id'] for p in plano['personagens']]
     for g in gags:
@@ -211,9 +211,12 @@ def compilar_cena(cena, palavras, dur, W, H, props_svg, fonte_uri='', canal=None
             if pose and not any(abs(ev['t'] - a['t0']) < 0.2 and 'pose' in ev for ev in pe['eventos']): pe['eventos'].append({'t': a['t0'], 'pose': pose})
         pe['eventos'].sort(key=lambda e: e['t'])
     # faixa superior: um elemento por vez (o anterior termina um pouco antes do proximo comecar), para nada ficar por cima de nada
-    topo = sorted([g for g in gags if g['tipo'] in TOPO and not g.get('pos') and not g.get('grande')], key=lambda g: g['t0'])
+    topo = sorted([g for g in gags if (g['tipo'] in TOPO or g['tipo'] in V.ELEMENTOS_GRANDES) and (not g.get('pos') or g.get('pos_auto'))], key=lambda g: g['t0'])
     for a_, b_ in zip(topo, topo[1:]):
-        if a_['t1'] > b_['t0'] - 0.1: a_['t1'] = round(max(a_['t0'] + 0.8, b_['t0'] - 0.1), 3); a_['fica'] = 0.15
+        limite = b_['t0'] - 0.1
+        if a_['t1'] > limite: a_['t1'] = round(max(a_['t0'] + 0.8, limite), 3)
+        cauda = 4.0 if a_['tipo'] in ('calendario', 'grade', 'relogio', 'termometro', 'placar', 'linha_do_tempo', 'contador', 'medidor', 'barra', 'lista', 'enquete', 'tela_celular') else 0.6
+        if a_['t1'] + cauda > limite: a_['fica'] = round(max(0.0, limite - a_['t1']), 3)     # o anterior some antes de o proximo aparecer
     gags.sort(key=lambda g: g['t0']); plano['gags'] = gags
     plano['transicao'] = V.escolher(cena.get('transicao'), V.TRANSICOES, {'cortar': 'corte', 'zoom_in': 'zoom', 'clarao': 'flash'}, 'corte', onde + ' transicao', L)
     plano['legenda'] = montar_legenda(palavras, cena.get('destaques'), int(canal.get('humor_legenda_palavras', 3)), bool(canal.get('humor_legenda_maiusculas', False)), dur)

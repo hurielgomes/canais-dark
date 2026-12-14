@@ -4,7 +4,7 @@
 const NS = 'http://www.w3.org/2000/svg', OUT = '#2a1a3a';
 const { FX, E, clamp, lerp, rnd, el, cor, texto, FONT } = G.HUMOR_FX;
 let S = null;
-const FX_GRUPO = { aura: 'tras', raios: 'tras', texto: 'hud', selo: 'hud', contador: 'hud', medidor: 'hud', barra: 'hud', comentario: 'hud', seta: 'hud', calendario: 'hud', grade: 'hud', relogio: 'hud', termometro: 'hud', placar: 'hud', manchete: 'hud', tela_celular: 'hud', linha_do_tempo: 'hud', lista: 'hud', titulo: 'hud', cartao: 'hud', enquete: 'hud', nivel: 'fx', balao: 'fx' };
+const FX_GRUPO = { aura: 'tras', raios: 'tras', texto: 'hud', selo: 'hud', contador: 'hud', medidor: 'hud', barra: 'hud', comentario: 'hud', seta: 'hud', calendario: 'hud', grade: 'hud', relogio: 'hud', termometro: 'hud', placar: 'hud', manchete: 'hud', tela_celular: 'hud', linha_do_tempo: 'hud', lista: 'hud', titulo: 'hud', cartao: 'hud', enquete: 'hud', nivel: 'fx', balao: 'hud' };
 const CAUDA = { texto: 0.3, contador: 4, medidor: 4, barra: 4, comentario: 4, seta: 0.3, selo: 0.3, calendario: 4, grade: 4, relogio: 4, termometro: 4, placar: 4, manchete: 0.7, tela_celular: 3, linha_do_tempo: 4, lista: 4, titulo: 0.4, cartao: 0.5, enquete: 4, nivel: 4, balao: 0.5 };
 const SLOT_X = { ext_esq: 0.1, esq: 0.25, centro: 0.5, dir: 0.75, ext_dir: 0.9 };
 function bounce(x) { const n1 = 7.5625, d1 = 2.75; if (x < 1 / d1) return n1 * x * x; if (x < 2 / d1) return n1 * (x -= 1.5 / d1) * x + 0.75; if (x < 2.5 / d1) return n1 * (x -= 2.25 / d1) * x + 0.9375; return n1 * (x -= 2.625 / d1) * x + 0.984375; }
@@ -224,6 +224,34 @@ function camState(t, plano, posMap, W, H) {
   return st;
 }
 
+/* area segura: nada da camada fixa (elementos, textos, chip) sai da tela nem invade a faixa da legenda; se for maior, encolhe */
+const SEG = { lado: 0.03, topo: 0.025, base: 0.80 };
+function seguro(nd, W, H, chip) {
+  if (!nd.getBoundingClientRect) return; const r = nd.getBoundingClientRect(); if (!r.width || !r.height) return;
+  const ml = SEG.lado * W, top = SEG.topo * H, bot = chip ? 0.2 * H : SEG.base * H, sw = W - 2 * ml, sh = bot - top;
+  const s = Math.min(1, sw / (r.width + 4), sh / (r.height + 4)), w2 = (r.width + 4) * s, h2 = (r.height + 4) * s, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const nx = Math.min(W - ml - w2 / 2, Math.max(ml + w2 / 2, cx)), ny = Math.min(bot - h2 / 2, Math.max(top + h2 / 2, cy));
+  if (s === 1 && Math.abs(nx - cx) < 0.5 && Math.abs(ny - cy) < 0.5) return;
+  const wr = document.createElementNS(NS, 'g'); wr.setAttribute('transform', `translate(${nx} ${ny}) scale(${s}) translate(${-cx} ${-cy})`);
+  nd.parentNode.insertBefore(wr, nd); wr.appendChild(nd);
+}
+/* guarda de enquadramento: limita o zoom e move o foco para que personagens e objetos visiveis fiquem sempre inteiros na tela */
+function guarda(st, posMap, W, H) {
+  const rs = Object.values(posMap).filter(a => a.vis && !a.movel && a.x > -0.05 * W && a.x < 1.05 * W).map(a => { const f = a.tipo === 'char' ? 1.3 : 1.05; return { x0: a.x - a.w * f, x1: a.x + a.w * f, y0: a.y - a.h, y1: a.y }; });
+  if (!rs.length) return st;
+  const x0 = Math.min(...rs.map(r => r.x0)), x1 = Math.max(...rs.map(r => r.x1)), y0 = Math.min(...rs.map(r => r.y0)), y1 = Math.max(...rs.map(r => r.y1));
+  const z = Math.min(st.z, Math.max(1, Math.min(W / ((x1 - x0) * 1.08), H / ((y1 - y0) * 1.08)))), hw = W / (2 * z), hh = H / (2 * z);
+  let x = st.x, y = st.y; const lo = x1 - hw, hi = x0 + hw, loy = y1 - hh, hiy = y0 + hh;
+  if (lo <= hi) x = Math.min(hi, Math.max(lo, x)); if (loy <= hiy) y = Math.min(hiy, Math.max(loy, y));
+  return { z, x, y };
+}
+/* teste: devolve o que esta fora da tela agora (camada fixa) */
+function verificar() {
+  const out = [], W = S.W, H = S.H;
+  [S.gHud, S.gChip, S.gCap].forEach(gr => Array.from(gr.childNodes).forEach(nd => { if (!nd.getBoundingClientRect) return; const r = nd.getBoundingClientRect(); if (r.width && (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1)) out.push({ l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom) }); }));
+  return out;
+}
+
 function seek(t) {
   const { W, H, k, plano } = S;
   S.cen.atualizar(t);
@@ -247,7 +275,7 @@ function seek(t) {
       }
     }
     const larg = e.tipo === 'char' ? e.altura * 0.34 : e.r.w * 0.5;
-    { const hh = e.altura * st.sy, yb = e.ancora === 'centro' ? by + e.altura / 2 : by; e.cur = { x: bx, y: yb, h: hh, w: larg, cy: yb - hh / 2, top: yb - hh }; }
+    { const hh = e.altura * st.sy, yb = e.ancora === 'centro' ? by + e.altura / 2 : by; e.cur = { x: bx, y: yb, h: hh, w: larg, cy: yb - hh / 2, top: yb - hh, tipo: e.tipo, movel: !!e.movel, vis: st.vis && st.op > 0.2 }; }
     posMap[e.id] = e.cur;
     if (e.sombra) { const lift = clamp(-st.dy / (0.5 * H)); e.sombra.setAttribute('cx', bx); e.sombra.setAttribute('cy', S.chaoY + 6 * k); e.sombra.setAttribute('rx', larg * 0.8 * (1 - 0.55 * lift) * st.sx); e.sombra.setAttribute('ry', larg * 0.8 * 0.2 * (1 - 0.55 * lift)); e.sombra.setAttribute('opacity', st.vis ? 0.25 * (1 - lift) * st.op : 0); }
   });
@@ -258,24 +286,34 @@ function seek(t) {
     if (!q && p && p.x != null) q = { x: p.x * W, y: (p.y != null ? p.y : 0.5) * H, h: H * 0.3, w: W * 0.3, cy: (p.y != null ? p.y : 0.5) * H - H * 0.15, top: (p.y != null ? p.y : 0.5) * H - H * 0.3 };
     if (!q && !soAlvo) q = primeiro ? primeiro.cur : { x: W / 2, y: S.chaoY, h: H * 0.3, w: W * 0.3, cy: S.chaoY - H * 0.15, top: S.chaoY - H * 0.3 };
     return q; } };
-  // camera
+  // camera (passada 1: zoom/tremor/flash)
   let zm = 1, sx = 0, sy = 0, fl = 0, flCor = '#fff';
   const tr = plano.transicao;
   if (tr === 'zoom') zm *= 1 + 0.12 * (1 - E.out(clamp(t / 0.3))); if (tr === 'flash') fl = Math.max(fl, 0.9 * (1 - clamp(t / 0.25)));
   (plano.gags || []).forEach(g => {
-    const cauda = CAUDA[g.tipo] || 0.1;
     if (g.tipo === 'zoom_punch') { const u = (t - g.t0) / 0.38; if (u >= 0 && u <= 1) zm *= 1 + (g.amp || 0.1) * Math.sin(u * Math.PI); }
     else if (g.tipo === 'zoom_lento') { const u = clamp((t - g.t0) / Math.max(0.1, g.t1 - g.t0)); if (t >= g.t0) zm *= 1 + (g.amp || 0.12) * E.inout(u); }
     else if (g.tipo === 'shake') { if (t >= g.t0 && t <= g.t1) { const a = (g.amp || 14) * k * clamp(Math.min((t - g.t0) / 0.05, (g.t1 - t) / 0.2)); sx += Math.sin(t * 83) * a; sy += Math.cos(t * 97) * a; } }
     else if (g.tipo === 'flash') { const u = (t - g.t0) / (g.dur || 0.3); if (u >= 0 && u <= 1) { fl = Math.max(fl, (g.forca || 0.95) * (1 - u)); flCor = cor(g.cor, '#fff'); } }
-    else if (FX[g.tipo] && t >= g.t0 - 0.001 && t <= g.t1 + cauda) { const grp = FX_GRUPO[g.tipo] || 'fx'; const alvo = grp === 'tras' ? S.gTras : grp === 'hud' ? S.gHud : S.gFx; FX[g.tipo](alvo, g, t, ctx); }
   });
-  const cs = camState(t, plano, posMap, W, H), z = Math.min(1.6, cs.z * zm);
-  const cxp = Math.min(W - W / (2 * z), Math.max(W / (2 * z), cs.x)), cyp = Math.min(H - H / (2 * z), Math.max(H / (2 * z), cs.y));   // a camera nunca mostra fora do cenario
+  const cs0 = camState(t, plano, posMap, W, H), cs = guarda({ z: Math.min(1.6, cs0.z * zm), x: cs0.x, y: cs0.y }, posMap, W, H), z = cs.z;   // a camera nunca corta quem esta em cena
+  const cxp = Math.min(W - W / (2 * z), Math.max(W / (2 * z), cs.x)), cyp = Math.min(H - H / (2 * z), Math.max(H / (2 * z), cs.y));   // nem mostra fora do cenario
   S.cam.setAttribute('transform', `translate(${sx} ${sy}) translate(${W / 2} ${H / 2}) scale(${z.toFixed(4)}) translate(${-cxp.toFixed(1)} ${-cyp.toFixed(1)})`);
+  ctx.zoom = z; ctx.tela = (x, y) => ({ x: sx + W / 2 + z * (x - cxp), y: sy + H / 2 + z * (y - cyp) });   // mundo -> tela (para peças desenhadas na camada fixa)
+  // passada 2: efeitos, elementos e textos (os da camada fixa passam pela area segura)
+  (plano.gags || []).forEach(g => {
+    if (!FX[g.tipo] || g.tipo === 'zoom_punch' || g.tipo === 'zoom_lento' || g.tipo === 'shake' || g.tipo === 'flash') return;
+    const cauda = CAUDA[g.tipo] || 0.1;
+    if (t >= g.t0 - 0.001 && t <= g.t1 + cauda) {
+      const grp = FX_GRUPO[g.tipo] || 'fx', alvo = grp === 'tras' ? S.gTras : grp === 'hud' ? S.gHud : S.gFx, n0 = alvo.childNodes.length;
+      FX[g.tipo](alvo, g, t, ctx);
+      if (grp === 'hud') Array.from(alvo.childNodes).slice(n0).forEach(nd => seguro(nd, W, H));
+    }
+  });
   S.flash.setAttribute('opacity', fl.toFixed(3)); S.flash.setAttribute('fill', flCor);
   // chip
   if (S.chip) { const s = (S.horiz ? H : W) * 0.036, c = E.back(clamp((t - 0.2) / 0.35)); S.chip.setAttribute('transform', `translate(${W / 2} ${H * (S.horiz ? 0.08 : 0.072)}) scale(${Math.max(0.01, c)})`); if (S.chip._dot && plano.chip.pisca !== false) S.chip._dot.setAttribute('opacity', Math.sin(t * 6) > -0.3 ? 1 : 0.4); }
+  if (S.chip) seguro(S.chip, W, H, true);
   // legenda
   S.gCap.textContent = '';
   const ch = (plano.legenda || []).find(c => t >= c.t0 - 0.02 && t < c.t1);
@@ -287,5 +325,5 @@ function seek(t) {
     gg.setAttribute('transform', `translate(${W / 2} ${y}) scale(${(fit * pop).toFixed(3)})`);
   }
 }
-G.HUMOR_CENA = { carregar, seek, pronto: false };
+G.HUMOR_CENA = { carregar, seek, verificar, pronto: false };
 })(window);

@@ -708,5 +708,104 @@
   ],
   "alias": [],
   "m": 0.35
+ },
+ "copo_descartavel": {
+  "tags": [
+   "copo_descartavel",
+   "copo",
+   "descartavel",
+   "branco",
+   "leve"
+  ],
+  "alias": [],
+  "m": 0.12
+ },
+ "lancador_teia": {
+  "tags": [
+   "lancador_teia",
+   "pequeno",
+   "lancador",
+   "mecanico",
+   "pulso"
+  ],
+  "alias": [],
+  "m": 0.18
+ },
+ "bicicleta": {
+  "tags": [
+   "bicicleta",
+   "bicicleta",
+   "urbana",
+   "vermelha",
+   "duas"
+  ],
+  "alias": [],
+  "m": 1.8
+ },
+ "painel_senhas": {
+  "tags": [
+   "painel_senhas",
+   "painel",
+   "retangular",
+   "azul",
+   "escuro"
+  ],
+  "alias": [],
+  "m": 0.6
+ },
+ "guiche": {
+  "tags": [
+   "guiche",
+   "balcao",
+   "baixo",
+   "cinza",
+   "abertura"
+  ],
+  "alias": [],
+  "m": 2.0
+ },
+ "dispensador": {
+  "tags": [
+   "dispensador",
+   "caixa",
+   "estreita",
+   "cinza",
+   "parede"
+  ],
+  "alias": [],
+  "m": 0.25
+ },
+ "comprovante_antigo": {
+  "tags": [
+   "comprovante_antigo",
+   "papel",
+   "pequeno",
+   "amarelado",
+   "visto"
+  ],
+  "alias": [],
+  "m": 0.2
+ },
+ "cadeira_espera_1": {
+  "tags": [
+   "cadeira_espera_1",
+   "cadeira",
+   "simples",
+   "azul",
+   "sala"
+  ],
+  "alias": [],
+  "m": 0.9
+ },
+ "cadeira_espera_2": {
+  "tags": [
+   "cadeira_espera_2",
+   "cadeira",
+   "simples",
+   "azul",
+   "sala"
+  ],
+  "alias": [],
+  "m": 0.9
  }
 }

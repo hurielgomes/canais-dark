@@ -112,11 +112,27 @@ def folha(work, saida_previa, destino, log):
     rodar(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista, "-vf", f"scale=270:480,tile={col}x{lin}", "-frames:v", "1", "-q:v", "3", destino], work, log)
 
 
-def legendas(palavras, work, log):
+ROTULO = {"numero": "&H0000E5FF", "regra": "&H00FFE035", "errado": "&H00303BFF", "certo": "&H0058D034"}
+
+
+def _ts(t):
+    return f"{int(t // 3600)}:{int(t % 3600 // 60):02d}:{t % 60:05.2f}"
+
+
+def legendas(palavras, work, log, rotulos=()):
     (work / "words.json").write_text(json.dumps([{"w": p["p"], "s": p["t0"], "e": p["t1"]} for p in palavras], ensure_ascii=False), encoding="utf-8")
     # captions.py do kit lê o JSON com a codificação do sistema: força UTF-8 no Windows
     rodar([sys.executable, "-X", "utf8", KIT / "tools" / "captions.py", "words.json", "captions.ass"], work, log)
     shutil.copytree(KIT / "tools" / "fonts", work / "fonts", dirs_exist_ok=True)
+    if rotulos:                                           # números/regras/vereditos grandes no topo (opcional; fica fora do kit)
+        ass = (work / "captions.ass").read_text(encoding="utf-8")
+        estilos = "".join(f"Style: R_{k},Lilita One,150,{c},&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,2,0,1,11,4,8,40,40,330,1\n" for k, c in ROTULO.items())
+        ass = ass.replace("\n[Events]", "\n" + estilos + "\n[Events]", 1) if "\n\n[Events]" not in ass else ass.replace("\n\n[Events]", "\n" + estilos + "\n[Events]", 1)
+        for r in rotulos:
+            ass += (f"Dialogue: 5,{_ts(r['t0'])},{_ts(r['t1'])},R_{r['estilo']},,0,0,0,,"
+                    r"{\fad(60,180)\fscx55\fscy55\t(0,130,\fscx114\fscy114)\t(130,240,\fscx100\fscy100)}" + r["texto"].upper() + "\n")
+        (work / "captions.ass").write_text(ass, encoding="utf-8")
+        log(f"   {len(rotulos)} rótulos na tela")
 
 
 def _sfx(plano, pastas):

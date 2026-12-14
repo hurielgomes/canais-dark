@@ -63,3 +63,9 @@ Elementos disponiveis (todos opcionais; **nenhum e usado por habito**): `calenda
 - Elementos grandes (tela_celular, manchete, lista, enquete, cartao) viram `foco: "elemento"`: o personagem fica pequeno na lateral e o elemento ocupa a cena.
 - Na faixa superior so um elemento por vez (o anterior termina antes do proximo comecar). Elementos nao cabem fora da tela (o motor ajusta).
 - O conceito fica em `humor/direcao.json` (campo `conceito`) e o cenario base/cor dele mandam no estabilizador de cenario. Para regerar com o novo formato, apague `humor/direcao.json`.
+
+## Area segura de enquadramento (nada sai da tela)
+- **Camada fixa** (elementos, textos, chip, baloes): cada peca passa por uma area segura (3% nas laterais, 2,5% no topo e ate 80% da altura, acima da legenda). Se for maior, e reduzida; se estiver no canto, e deslocada. Valem rotacao e contorno. Os baloes de fala sao desenhados nessa camada, ancorados no personagem, e um nao cobre o outro.
+- **Camera:** guarda de enquadramento. O zoom e o foco sao limitados para que personagens e objetos visiveis fiquem sempre inteiros; o zoom do ritmo automatico ficou menor (empurrar 1,07; aproximar 1,22; abrir ate 1,0; panoramica 1,08).
+- **Tamanhos:** grade e calendario com poucos itens nao viram icones gigantes; placar e elementos "grandes" ficaram menores; elementos grandes na mesma cena aparecem um por vez.
+- **Teste:** `python -m unittest tests.test_humor_enquadramento -v` roda cenas de estresse no navegador e falha se qualquer peca sair da tela em qualquer instante (ignorado se o Playwright nao estiver instalado).

@@ -485,7 +485,12 @@
      "expr": "smirk",
      "dir": "hold"
     }
-   ]
+   ],
+   "rotulo": {
+    "texto": "3H DA MANHÃ",
+    "na_palavra": 16,
+    "estilo": "numero"
+   }
   },
   {
    "palavra": 21,

@@ -98,13 +98,13 @@ def camera_auto(plano, palavras, dur):
         t1 = t + L; modo = modos[k % len(modos)]
         alvo = _alvo_janela(plano, palavras, t, t1, k)
         if modo == 'closeup' and not alvo: modo = 'push'
-        if modo == 'push': seg = {'z0': 1.0, 'z1': 1.10, 'fx': 0.5, 'fy': 0.52}
+        if modo == 'push': seg = {'z0': 1.0, 'z1': 1.07, 'fx': 0.5, 'fy': 0.52}
         elif modo == 'closeup':
-            seg = {'z0': 1.10, 'z1': 1.34, 'alvo': alvo}
+            seg = {'z0': 1.06, 'z1': 1.22, 'alvo': alvo}
             chars = [p['id'] for p in plano['personagens']]
             if chars and alvo not in chars: seg['inclui'] = [chars[0]]      # aproxima do objeto sem perder o personagem de vista
-        elif modo == 'wide': seg = {'z0': 1.22, 'z1': 1.0, 'fx': 0.5, 'fy': 0.5}
-        else: seg = {'z0': 1.14, 'z1': 1.14, 'fx': 0.40, 'fy': 0.52, 'fx1': 0.60, 'fy1': 0.52}
+        elif modo == 'wide': seg = {'z0': 1.14, 'z1': 1.0, 'fx': 0.5, 'fy': 0.5}
+        else: seg = {'z0': 1.08, 'z1': 1.08, 'fx': 0.42, 'fy': 0.52, 'fx1': 0.58, 'fy1': 0.52}
         seg.update({'t0': round(t, 3), 't1': round(t1, 3), 'modo': modo}); cam.append(seg)
         t = t1; k += 1
     return cam

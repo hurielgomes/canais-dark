@@ -4,17 +4,87 @@
  "tags": [
   "humor"
  ],
+ "texto_miniatura": "Pão duro",
+ "tipo": "situacao",
+ "narrador": {
+  "pessoa": "terceira",
+  "heroi": "ze"
+ },
+ "personagens": [
+  {
+   "id": "ze",
+   "nome": "Seu Zé",
+   "genero": "homem",
+   "idade": "idoso"
+  },
+  {
+   "id": "vizinha",
+   "nome": "Vizinha",
+   "genero": "mulher",
+   "idade": "adulto"
+  },
+  {
+   "id": "vizinho",
+   "nome": "Vizinho",
+   "genero": "homem",
+   "idade": "adulto"
+  },
+  {
+   "id": "ladrao",
+   "nome": "Ladrão",
+   "genero": "homem",
+   "idade": "adulto"
+  }
+ ],
  "cenas": [
   {
+   "trechos": [
+    {
+     "t": "narracao",
+     "quem": null,
+     "texto": "Seu Zé vende um pão que ninguém consegue comer.",
+     "pausa": "nenhuma"
+    }
+   ],
    "narracao": "Seu Zé vende um pão que ninguém consegue comer."
   },
   {
-   "narracao": "Os vizinhos riem: \"Isso é um tijolo!\""
+   "trechos": [
+    {
+     "t": "narracao",
+     "quem": null,
+     "texto": "Os vizinhos riem:",
+     "pausa": "nenhuma"
+    },
+    {
+     "t": "fala",
+     "quem": "vizinho",
+     "texto": "Isso é um tijolo!",
+     "pausa": "comica"
+    }
+   ],
+   "narracao": "Os vizinhos riem: “Isso é um tijolo!”"
   },
   {
+   "trechos": [
+    {
+     "t": "narracao",
+     "quem": null,
+     "texto": "Até que um ladrão invade a padaria de madrugada.",
+     "pausa": "nenhuma"
+    }
+   ],
    "narracao": "Até que um ladrão invade a padaria de madrugada."
   },
   {
+   "trechos": [
+    {
+     "t": "narracao",
+     "quem": null,
+     "texto": "Seu Zé arremessa o pão e o ladrão cai duro no chão.",
+     "pausa": "nenhuma"
+    }
+   ],
    "narracao": "Seu Zé arremessa o pão e o ladrão cai duro no chão."
   }
  ]

@@ -35,3 +35,41 @@ python criar_stickman.py CANAL "tema" --rascunho   (render rápido, baixa resolu
 - A qualidade depende da direção do MyHub: o motor valida e descarta pedidos fora do catálogo (listados em `direcao.json`), mas peças e objetos são montados de formas simples. Use `--previa` e edite `direcao.json` se um plano ficar ruim.
 - O kit pede cenários muito detalhados; aqui a biblioteca tem 35 peças mais objetos sob medida e vida (nuvens, aves, jorros, ponteiros).
 - O gate `tools/study/qa_motion.py` do kit não está incluído nesta pasta. Os testes aqui passaram com ele.
+
+## Se o MyHub pedir login no meio do vídeo
+O Bridge mantém UM Chromium aberto com o perfil `profiles/myhub`. Se a sessão expirar, o `login.bat` não consegue
+alcançar esse navegador que já está aberto. Faça nesta ordem: `parar_bridge.bat` -> `login.bat` (entre e aperte ENTER) ->
+retome o projeto. O Bridge reinicia sozinho. A direção é salva em `direcao_parcial.json` a cada lote e continua de onde parou.
+
+## Tempos das palavras (Whisper) e o erro HTTP 429 do HuggingFace
+O motor carrega o Whisper uma única vez: primeiro do cache local (sem rede), depois tenta baixar uma vez. Se o HuggingFace
+limitar (429), o vídeo segue com tempos estimados pelo texto (a sincronia por palavra fica menos exata) e o motor avisa.
+Para resolver de vez: espere alguns minutos e rode uma vez `python -c "from faster_whisper import WhisperModel; WhisperModel('small')"`,
+ou defina a variável de ambiente `HF_TOKEN` (conta grátis). `"stickman_whisper": "off"` no config.json desliga o Whisper.
+
+## Intensidade da câmera
+`--camera suave` (padrão), `--camera calma` ou `--camera dinamica` (a câmera da v1). Também vale `"stickman_camera": "calma"` no
+canal.json ou config.json. Mudar a câmera refaz só o render: roteiro, voz e `direcao.json` são reaproveitados.
+Medido no plano compilado: suave tem cerca de metade do movimento da dinamica; calma, cerca de um quarto.
+Objetos grandes, claros e marcados como brilho (aquário, vitrine) viram vidro translúcido.
+
+## Roteiros e temas virais (novo)
+- Ideias: `python criar_stickman.py CANAL --temas 10 [--tipo e_se|situacao|explicativo|mito|lista|terror] [--duracao 600]` -> lista com nota e `projetos/CANAL/temas_stickman.json`.
+- Vídeo: `python criar_stickman.py CANAL "título escolhido" [--tipo e_se] [--duracao 60]`. Duração a partir de 150 s usa o modo longo (capítulos). O render de vídeo longo leva horas.
+- O roteiro sai em TRECHOS (narração, fala, pensamento) e passa por uma segunda chamada do MyHub (editor com checklist e 3 finais). `"stickman_refinar": false` desliga.
+- Pergunta final de comentário: `"stickman_pergunta_final": "sim" | "nao" | "auto"` (auto = só em e_se, situação e terror).
+- Análise das referências: `docs/ANALISE_VIRAL.md`.
+
+## Boca só em quem fala
+Só o personagem de uma `fala` ou `pensamento` mexe a boca, e a abertura segue o volume real da voz. Na narração, todos só fazem expressão.
+Durante a fala o falante entra em cena e a câmera vai nele.
+
+## Vozes por personagem
+Padrão: narrador = Randomizando, mulher = Nicoly, homem = Humor, homem 2 = Rafael, homem velho = Paulo (perfis do VoiceBox).
+Herói em 1ª ou 2ª pessoa usa a voz do narrador; várias mulheres repetem a Nicoly; os homens alternam Humor e Rafael; idoso = Paulo.
+Para trocar: `"stickman_vozes": {"mulher": "OutraVoz"}` no canal.json. O VoiceBox é o padrão deste motor; `"stickman_tts": "kokoro"` força o Kokoro
+(pf_dora, pm_alex, pm_santa). Se o VoiceBox cair, o motor usa o Kokoro e avisa. O arquivo `falas.json` do projeto mostra quem falou com qual voz.
+
+## Rótulos na tela
+Números, dias, regras e vereditos grandes no topo (como "80 KG", "REGRA 1"). `"stickman_rotulos": false` desliga.
+Sentar "no chão": o kit só desenha a pose sentada com as pernas penduradas, então o motor coloca um pufe baixo sob o personagem.

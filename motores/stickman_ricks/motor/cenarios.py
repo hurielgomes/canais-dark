@@ -184,7 +184,10 @@ SK_OBJDEF = {o['id']: o for o in SK['biblia']['objetos']}
 def build_object(parent, ident):
     g = grp('o_' + ident, parent=parent)
     for p in SK_OBJDEF[ident]['partes']:
-        w, h, d = p['tam']; m = mat_emit(p['cor'], 1.6) if p['brilho'] else T(p['cor'])
+        w, h, d = p['tam']; lum = (0.3 * int(p['cor'][1:3], 16) + 0.59 * int(p['cor'][3:5], 16) + 0.11 * int(p['cor'][5:7], 16)) / 255
+        if p['brilho'] and max(w, h, d) >= 0.3 and lum > 0.55:      # peça grande, clara e "brilhante" = vidro (aquário, vitrine): translúcida, senão vira bola branca
+            m = mat_fade(p['cor']); set_alpha(m, 0.3)
+        else: m = mat_emit(p['cor'], 1.6) if p['brilho'] else T(p['cor'])
         if p['forma'] == 'esfera':
             bm = g_sphere(0.5, 18, 12); bmesh.ops.scale(bm, vec=(w, h, d), verts=bm.verts)
         elif p['forma'] == 'cilindro': bm = g_cyl(w / 2, w / 2, h, 22)
