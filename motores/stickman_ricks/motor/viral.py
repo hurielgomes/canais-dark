@@ -41,18 +41,26 @@ def _perfil_canal(canal):
     return (f"CANAL: {canal.get('nome', '')}\nTOM: {canal.get('tom', '')}\nNICHO/PÚBLICO: {canal.get('nicho', canal.get('descricao', ''))}\nIDIOMA: {canal.get('idioma', 'português do Brasil')}")
 
 
-def prompt_temas(canal, n, tipo, longo, anteriores):
-    t = TIPOS.get(tipo) if tipo in TIPOS else "MISTURE os tipos abaixo (no máximo 2 do mesmo tipo):\n" + "\n".join(f"  - {k}: {v}" for k, v in TIPOS.items())
+def prompt_temas(canal, n, tipo, longo, anteriores, foco=""):
+    mix = tipo in TIPOS
+    t = TIPOS[tipo] if mix else "MISTURE os tipos abaixo:\n" + "\n".join(f"  - {k}: {v}" for k, v in TIPOS.items())
+    div = ("DIVERSIDADE (será conferida por código; lista homogênea é rejeitada):\n"
+           f"- use pelo menos {min(4, max(2, n // 3))} tipos diferentes e no máximo 2 temas do mesmo tipo;\n"
+           "- no máximo 2 títulos começando pela mesma palavra e no máximo 2 sobre situações domésticas (casa, vizinho, família, mercado);\n"
+           "- misture ambientes: rua, trabalho, espaço, corpo humano, história, natureza, internet, esporte, ciência, trânsito.\n") if not mix else \
+          "- no máximo 2 títulos começando pela mesma palavra; varie o ambiente e o motor de ritmo.\n"
     return f"""Você é o roteirista-chefe de um canal de animação stickman que vive de Shorts e vídeos virais.
 {_perfil_canal(canal)}
+{('FOCO EDITORIAL: ' + foco) if foco else ''}
 FORMATO: {'vídeo longo de 8 a 15 minutos' if longo else 'Short de 50 a 85 segundos'}.
 TIPO: {t}
 
 {DNA}
 
 Crie {n} TEMAS. Cada tema precisa ter, já pronto, o gancho (1ª frase falada) e a virada. Um tema fraco é o que só dá para explicar ("a história de X"). Um tema forte dá para FILMAR no primeiro segundo.
-O título é uma promessa específica em até 65 caracteres, com número, personagem ou paradoxo ("Um assassino está batendo de porta em porta", "E se sua recuperação fosse 100x mais rápida?").
-Não repita nem pareça com: {', '.join(anteriores[-25:]) or 'nenhum'}.
+O título é uma promessa específica em até 65 caracteres. Modelos de título (varie, não copie): "E se sua recuperação fosse 100x mais rápida?", "Um assassino está batendo de porta em porta",
+"Picada de cobra: NÃO faça isso!", "Imagina se alguém partir pra cima de você", "Quanto tempo leva para chegar à Lua?", "O efeito do espeto".
+{div}Não repita nem pareça com: {', '.join(anteriores[-25:]) or 'nenhum'}.
 Dê nota de 1 a 10 para o potencial de reter (seja crítico: só 2 ou 3 temas acima de 8). Ordene da maior para a menor nota.
 
 Responda SOMENTE JSON:

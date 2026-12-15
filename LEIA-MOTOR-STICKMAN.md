@@ -73,3 +73,10 @@ Para trocar: `"stickman_vozes": {"mulher": "OutraVoz"}` no canal.json. O VoiceBo
 ## Rótulos na tela
 Números, dias, regras e vereditos grandes no topo (como "80 KG", "REGRA 1"). `"stickman_rotulos": false` desliga.
 Sentar "no chão": o kit só desenha a pose sentada com as pernas penduradas, então o motor coloca um pufe baixo sob o personagem.
+
+## Botão "Buscar ideias" da interface
+O botão usa `criar_video.sugerir_ideias`, que é o gerador padrão da Fábrica. Para o motor Stickman usar o gerador de temas virais:
+`python ligar_ideias_stickman.py` (uma vez, na raiz). Ele altera só essa função, com backup (`criar_video.py.bak_stickman_ideias`); desfazer com `--desfazer`.
+Depois reinicie a interface. Com o motor Stickman selecionado, a lista vem com tipos variados (e_se, situacao, explicativo, mito, lista, terror). O código recusa
+listas homogêneas (por exemplo, vários títulos começando com "Fui..."). Gancho e virada de cada ideia ficam em `projetos/<canal>/temas_stickman.json` e entram
+no roteiro quando você escolhe a ideia. Os outros motores não mudam.

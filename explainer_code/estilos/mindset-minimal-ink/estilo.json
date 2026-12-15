@@ -1,0 +1,10 @@
+{
+  "slug": "mindset-minimal-ink",
+  "kb": 28.8,
+  "three": true,
+  "glifos_fixos": false,
+  "skill_gerada": false,
+  "validado": false,
+  "demo_curado": true,
+  "notas": "demo adaptado: marker() aceita qualquer caractere; textos em pt-BR"
+}

@@ -1,0 +1,69 @@
+{
+  "meta": {
+    "id": "exemplo_corkboard",
+    "title": "O Dossiê da Caixa Postal 409",
+    "brand": "Arquivo Secreto",
+    "lang": "pt-BR",
+    "bgm": "docu_drone"
+  },
+  "acts": [
+    {
+      "end": 5.5,
+      "title": "A caixa postal",
+      "text": "Três empresas de fachada dividiam o mesmo endereço.",
+      "caption": "Três empresas de fachada. Um único endereço.",
+      "exhibit": { "kind": "photo", "caption": "Sede da Atlas" },
+      "metric": { "label": "Caixa postal", "prefix": "Nº ", "from": 0, "to": 409 }
+    },
+    {
+      "end": 11.5,
+      "title": "O registro",
+      "text": "O registro de acionistas leva sempre à mesma caixa postal.",
+      "caption": "O registro de acionistas leva sempre ao mesmo lugar.",
+      "exhibit": {
+        "kind": "document",
+        "heading": "Registro de acionistas",
+        "subtitle": "Junta comercial — cópia 2",
+        "rows": [["ATLAS HOLDINGS", "CX. POSTAL 409"], ["ORIN LTDA", "CX. POSTAL 409"], ["LARCH S.A.", "CX. POSTAL 409"], ["QUAY INC", "CX. POSTAL 409"], ["SÓCIO OCULTO", "—"]],
+        "redact": [4],
+        "circle": { "row": 1, "at": 2.4 },
+        "seal": "A"
+      }
+    },
+    {
+      "end": 17.5,
+      "title": "O dinheiro some",
+      "text": "Em uma única noite, o caixa foi esvaziado.",
+      "caption": "Em uma única noite, o caixa foi esvaziado.",
+      "exhibit": {
+        "kind": "ledger",
+        "heading": "Livro-caixa",
+        "rows": [["DEP. 03/11", "1.200.000"], ["DEP. 04/11", "860.000"], ["TRANSF. 05/11", "-2.060.000"], ["SALDO", "0"]],
+        "highlight": { "row": 2, "at": 2.3 },
+        "total": ["SALDO FINAL", "R$ 0"]
+      },
+      "metric": { "label": "Valor transferido", "prefix": "R$ ", "from": 0, "to": 3420000000 }
+    },
+    {
+      "end": 22.5,
+      "title": "O recado",
+      "text": "Ninguém assinou a auditoria.",
+      "caption": "Ninguém assinou a auditoria.",
+      "exhibit": { "kind": "note", "text": "Auditoria sem assinatura. Não arquivar. Conferir a caixa 409." }
+    },
+    {
+      "end": 29,
+      "title": "A manchete",
+      "text": "Na manhã seguinte, a empresa pediu falência.",
+      "caption": "Na manhã seguinte, a empresa pediu falência.",
+      "exhibit": {
+        "kind": "newspaper",
+        "masthead": "O Jornal da Manhã",
+        "headline": "Atlas pede falência",
+        "caption": "Sede da empresa antes do pedido de falência.",
+        "photo": {}
+      },
+      "metric": { "label": "Caixa restante", "prefix": "R$ ", "from": 3420000000, "to": 0, "alert": true }
+    }
+  ]
+}

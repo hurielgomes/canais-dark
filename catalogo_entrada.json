@@ -1,0 +1,18 @@
+{
+  "id": "explainer_code",
+  "name": "Explainer em codigo (mural de investigacao)",
+  "status": "active",
+  "entrypoint": "criar_explainer.py",
+  "description": "Video renderizado a partir de codigo (Three.js + Chromium + FFmpeg): mural de cortica com provas, fios e luz cinematografica. Estilo base: magnates-corkboard (explainer-video, MIT). Sem chamadas de imagem/video por IA.",
+  "recommended_categories": ["misterio", "investigacao", "true_crime", "negocios", "curiosidades"],
+  "formats": ["16x9", "9x16"],
+  "features": ["code_rendered_3d", "json_scene_composition", "kokoro_tts", "procedural_foley", "readcheck_qa"],
+  "limitations": [
+    "Exige Node.js 18+ e Chrome/Edge instalados.",
+    "Render 3D pesado: o tempo por quadro depende da GPU.",
+    "Hoje existe apenas o estilo corkboard."
+  ],
+  "adapter": "motores.adapters.explainer_code:ExplainerCodeEngine",
+  "supports_independent_deliverables": true,
+  "icon": "📌"
+}

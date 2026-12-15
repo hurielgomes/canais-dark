@@ -1690,6 +1690,16 @@ def _parse_ideias(texto):
 
 def sugerir_ideias(canal, nome_canal, n, cfg, categoria=None, motor="classico"):
     """Pede ao Gemini temas respeitando a categoria editorial e o motor visual."""
+    # >>> stickman_ideias
+    if motor == "stickman":
+        try:
+            from motores.stickman_ricks.motor import temas as _tm_stickman
+            _r = _tm_stickman.sugerir(canal, nome_canal, n, cfg, categoria, titulos_anteriores(nome_canal, RAIZ), RAIZ, info, erro)
+            if _r: return _r
+        except SystemExit: raise
+        except Exception as _e:  # noqa
+            info(f"   temas do Stickman indisponíveis ({str(_e)[:160]}); usando o gerador padrão.")
+    # <<< stickman_ideias
     ant = "\n".join(f"- {t}" for t in titulos_anteriores(nome_canal, RAIZ)) or "(nenhum ainda)"
     categoria_nome = (categoria or {}).get("name", "Curiosidades")
     categoria_id = (categoria or {}).get("id", "curiosidades")

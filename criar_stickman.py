@@ -12,7 +12,7 @@ from pathlib import Path
 
 import criar_video as cv
 from humor import tempos
-from motores.stickman_ricks.motor import direcao as D, montar as M, plano as P, viral as VI, voz as VZ, whisper_unico as W
+from motores.stickman_ricks.motor import direcao as D, montar as M, plano as P, temas as TM, viral as VI, voz as VZ, whisper_unico as W
 
 
 def main():
@@ -46,15 +46,9 @@ def main():
 
     if a.temas:                                           # ---- só ideias
         anteriores = cv.titulos_anteriores(a.canal, cv.RAIZ / "projetos" / a.canal / "_")
-        def valida_t(r):
-            ts = [t for t in (r.get("temas") or []) if str(t.get("titulo", "")).strip() and str(t.get("gancho", "")).strip()]
-            if len(ts) < max(3, a.temas // 2): raise ValueError("poucos temas válidos (cada um precisa de titulo e gancho)")
-            for t in ts: t["nota"] = max(1, min(10, int(t.get("nota", 5))))
-            return sorted(ts, key=lambda t: -t["nota"])
-        ts = D._json(llm_para(f"stickman_temas_{a.canal}_{date.today().isoformat()}", "temas"), VI.prompt_temas(canal, a.temas, a.tipo, longo, anteriores),
-                     valida_t, cv._parse_json, cv.info, "temas")
+        ts = TM.gerar(llm_para(f"stickman_temas_{a.canal}_{date.today().isoformat()}", "temas"), canal, a.temas, a.tipo, longo, anteriores, cv._parse_json, cv.info)
+        TM.salvar(cv.RAIZ, a.canal, ts)
         destino = cv.RAIZ / "projetos" / a.canal; destino.mkdir(parents=True, exist_ok=True)
-        cv.salvar_json(destino / "temas_stickman.json", ts)
         for i, t in enumerate(ts, 1):
             cv.info(f"\n{i:2d}. [{t['nota']}/10] {t['titulo']}  ({t.get('tipo', '')})\n    gancho: {t['gancho']}\n    virada: {t.get('virada', '')}")
         cv.info(f"\nSalvo em {destino / 'temas_stickman.json'}. Use: python criar_stickman.py {a.canal} \"titulo escolhido\"")
@@ -82,8 +76,10 @@ def main():
     if a.roteiro and not arq.exists(): shutil.copy(a.roteiro, arq)
     if not arq.exists():
         modo = str(opt("stickman_pergunta_final", "auto")).lower()
-        pergunta = modo == "sim" or (modo == "auto" and (a.tipo in (None, "e_se", "situacao", "terror")))
-        prompt = VI.prompt_roteiro(canal, a.tema, duracao, longo, a.tipo, cv.titulos_anteriores(a.canal, pasta), pergunta)
+        pergunta = modo == "sim" or (modo == "auto" and ((a.tipo or (TM.achar(cv.RAIZ, a.canal, a.tema) or {}).get("tipo")) in (None, "e_se", "situacao", "terror")))
+        meta = TM.achar(cv.RAIZ, a.canal, a.tema)             # tema vindo de "Buscar ideias": reaproveita tipo, gancho e virada
+        tipo = a.tipo or (meta or {}).get("tipo")
+        prompt = VI.prompt_roteiro(canal, a.tema, duracao, longo, tipo, cv.titulos_anteriores(a.canal, pasta), pergunta, TM.notas_do_tema(meta))
         r = D._json(llm("roteiro"), prompt, lambda x: VI.normalizar(x, longo), cv._parse_json, cv.info, "roteiro")
         if opt("stickman_refinar", True):
             cv.info("   editor-chefe: checklist viral e reescrita do que for fraco...")

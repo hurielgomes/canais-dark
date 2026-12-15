@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from motores.adapters.stickman_ricks import StickmanRicksEngine
-from motores.stickman_ricks.motor import direcao as D, plano as P, viral as VI, voz as VZ
+from motores.stickman_ricks.motor import direcao as D, plano as P, temas as TM, viral as VI, voz as VZ
 
 EX = ROOT / "motores" / "stickman_ricks" / "exemplo"
 T = lambda t, x, q=None, p="nenhuma": {"t": t, "quem": q, "texto": x, "pausa": p}
@@ -85,6 +85,18 @@ class StickmanV2(unittest.TestCase):
         self.assertIn("narracao", p); self.assertIn("pensamento", p); self.assertIn("DNA", p)
         self.assertIn("UMA pergunta curta", p); self.assertNotIn("UMA pergunta curta", VI.prompt_roteiro({"nome": "X"}, "t", 60, False, None, [], False))
         self.assertIn("CAPÍTULOS", VI.prompt_roteiro({"nome": "X"}, "t", 600, True, None, [], True))
+
+    def test_temas_variados(self):
+        mk = lambda ts: {"temas": [{"titulo": t, "tipo": k, "gancho": "g", "nota": 7} for t, k in ts]}
+        casa = mk([(f"Fui fazer algo {i} e deu errado", "situacao") for i in range(8)])
+        with self.assertRaises(ValueError): TM.validar(casa, 8, None)                       # "Fui..." x8 e um só tipo
+        so_tipo = mk([(f"Titulo {c}", "situacao") for c in "abcdefgh"])
+        with self.assertRaises(ValueError): TM.validar(so_tipo, 8, None)                    # um tipo só
+        bom = mk([("E se você não dormisse?", "e_se"), ("Um assassino bate de porta em porta", "terror"), ("Picada de cobra: NÃO faça isso", "mito"),
+                  ("Quanto tempo leva até o Sol?", "lista"), ("O efeito do espeto", "explicativo"), ("Faltam 5 minutos", "situacao"), ("Imagina se a internet caísse", "e_se"), ("Por que o cinto engana", "explicativo")])
+        self.assertEqual(len(TM.validar(bom, 8, None)), 8)
+        varios = mk([(t, "situacao") for t in ("Faltam 5 minutos", "Imagina esperar 9 horas", "Quando o chefe liga às 3h", "Dois cafés e uma briga", "O elevador parou", "Sete dias sem celular", "Meu vizinho é um robô", "A fila que não anda")])
+        self.assertEqual(len(TM.validar(varios, 8, "situacao")), 8)                          # tipo escolhido: não exige mistura de tipos
 
 
 if __name__ == "__main__":

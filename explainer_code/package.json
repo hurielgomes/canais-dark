@@ -1,0 +1,8 @@
+{
+  "name": "explainer-code",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Motor explainer_code da Fabrica de Videos (base: explainer-video, MIT)",
+  "dependencies": { "playwright-core": "^1.50.0", "three": "^0.170.0" }
+}
