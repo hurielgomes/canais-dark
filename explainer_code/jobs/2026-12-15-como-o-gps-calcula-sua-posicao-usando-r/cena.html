@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Como o GPS calcula sua posição?</title>
+  <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import { Euler, Vector3 } from "three";
+import { TAU, clamp, lerp, smoothstep, spring, createRng, noise2D } from "/core/runtime/motion.js";
+import { ExplainerStage } from "/core/runtime/stage.js";
+import { resolveScene } from "/core/runtime/cinema.js";
+
+const slate = "#30302F";
+const white = "#FAF7EF";
+const red = "#FF6461";
+const grey = "#B6B5AD";
+const shade = "#454542";
+const duration = 66.73;
+
+const shots = [
+  { start: 0.00, draw: drawError, lines: ["UM ERRO", "muda o lugar?"] },
+  { start: 4.51, draw: drawSignals, lines: ["SINAIS NO CÉU", "hora e órbita"] },
+  { start: 9.77, draw: drawTravelTime, lines: ["TEMPO DE VOO", "quando chega?"] },
+  { start: 14.71, draw: drawDistance, lines: ["TEMPO VIRA", "distância percorrida"] },
+  { start: 19.60, draw: drawMicrosecond, lines: ["1 MICROSSEGUNDO", "cerca de 300 metros"] },
+  { start: 24.28, draw: drawSphere, lines: ["UMA ESFERA", "distância ao satélite"] },
+  { start: 28.83, draw: drawCrossing, lines: ["CRUZAR ESFERAS", "restringe os pontos"] },
+  { start: 33.71, draw: drawFourSignals, lines: ["QUATRO SINAIS", "posição e desvio"] },
+  { start: 39.84, draw: drawReceiverClock, lines: ["RELÓGIO PRÓPRIO", "o receptor estima o erro"] },
+  { start: 46.31, draw: drawRelativity, lines: ["CORREÇÃO", "a relatividade importa"] },
+  { start: 52.40, draw: drawPosition, lines: ["SINAIS + ÓRBITAS", "o receptor calcula"] },
+  { start: 57.25, draw: drawFinalMap, lines: ["MAPA CALCULADO", "Siga o Minuto Ciência"] }
+];
+
+const scenes = shots.map((shot, i) => ({
+  ...shot,
+  end: shots[i + 1]?.start ?? duration
+}));
+const captions = scenes.map(({ start, end, lines }) => ({
+  start, end, text: lines.join(" ")
+}));
+
+const stage = new ExplainerStage({
+  id: "minuto-ciencia-gps-relogios-espaco",
+  title: "Como o GPS calcula sua posição usando relógios no espaço?",
+  fps: 30,
+  duration,
+  bg: slate,
+  captions,
+  chapters: scenes.map(({ start, end, lines }) => ({
+    start, end, title: lines.join(" ")
+  })),
+  events: [
+    { t: 0.42, sfx: "data_tick", gain: 0.34 },
+    { t: 4.88, sfx: "whoosh", gain: 0.30 },
+    { t: 10.03, sfx: "click", gain: 0.36 },
+    { t: 15.08, sfx: "marker", gain: 0.34 },
+    { t: 20.12, sfx: "impact", gain: 0.42 },
+    { t: 24.71, sfx: "pop", gain: 0.35 },
+    { t: 29.19, sfx: "whoosh", gain: 0.30 },
+    { t: 34.05, sfx: "chime", gain: 0.36 },
+    { t: 40.17, sfx: "data_tick", gain: 0.30 },
+    { t: 46.79, sfx: "riser", gain: 0.31 },
+    { t: 53.02, sfx: "marker", gain: 0.33 },
+    { t: 58.04, sfx: "paper_flip", gain: 0.38 }
+  ]
+});
+stage.meta.bgm = "minimal_pad";
+stage.meta.lang = "pt";
+
+const c = stage.ctx;
+const { sin, cos, PI } = Math;
+const ease = (t, a, b) => smoothstep(a, b, t);
+const pulse = (t, start, length) => sin(PI * clamp((t - start) / length));
+
+function makeGrain() {
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 192;
+  const g = tile.getContext("2d");
+  const image = g.createImageData(tile.width, tile.height);
+  const rng = createRng(2801);
+  for (let i = 0; i < image.data.length; i += 4) {
+    const v = rng() > 0.5 ? 255 : 0;
+    image.data[i] = image.data[i + 1] = image.data[i + 2] = v;
+    image.data[i + 3] = rng() * (v ? 2 : 5);
+  }
+  g.putImageData(image, 0, 0);
+  return c.createPattern(tile, "repeat");
+}
+const grain = makeGrain();
+
+function stroke(path, color = white, width = 7) {
+  c.beginPath();
+  path(c);
+  c.strokeStyle = color;
+  c.lineWidth = width;
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  c.stroke();
+}
+function line(x1, y1, x2, y2, color = white, width = 7) {
+  stroke(p => {
+    p.moveTo(x1, y1);
+    p.lineTo(x2, y2);
+  }, color, width);
+}
+function circle(x, y, r, color = white, fill = null, width = 6) {
+  c.beginPath();
+  c.arc(x, y, Math.max(0.1, r), 0, TAU);
+  if (fill) {
+    c.fillStyle = fill;
+    c.fill();
+  }
+  if (width > 0) {
+    c.strokeStyle = color;
+    c.lineWidth = width;
+    c.stroke();
+  }
+}
+function oval(x, y, rx, ry, color = white, width = 6, fill = null) {
+  c.beginPath();
+  c.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, TAU);
+  if (fill) {
+    c.fillStyle = fill;
+    c.fill();
+  }
+  if (width > 0) {
+    c.strokeStyle = color;
+    c.lineWidth = width;
+    c.stroke();
+  }
+}
+function dot(x, y, r, color = red) {
+  circle(x, y, r, color, color, 0);
+}
+function arc(x, y, r, a1, a2, color = white, width = 5) {
+  stroke(p => p.arc(x, y, r, a1, a2), color, width);
+}
+function signal(x1, y1, x2, y2, progress, color = red, width = 5) {
+  const p = clamp(progress);
+  const x = lerp(x1, x2, p);
+  const y = lerp(y1, y2, p);
+  line(x1, y1, x, y, color, width);
+  dot(x, y, 7, color);
+}
+function clock(x, y, r, phase, color = white) {
+  circle(x, y, r, color, slate, 6);
+  line(x, y, x + r * 0.42 * cos(phase), y + r * 0.42 * sin(phase), color, 5);
+  line(x, y, x - r * 0.23 * sin(phase), y - r * 0.23 * cos(phase), color, 4);
+  dot(x, y, 5, red);
+}
+function satellite(x, y, s = 1, angle = 0, twinkle = 0) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.scale(s, s);
+  line(-25, 0, 25, 0, white, 6);
+  line(0, -25, 0, 25, white, 6);
+  c.beginPath();
+  c.roundRect(-22, -17, 44, 34, 6);
+  c.fillStyle = shade;
+  c.fill();
+  c.strokeStyle = white;
+  c.lineWidth = 5;
+  c.stroke();
+  line(-20, 0, -48, -24, grey, 4);
+  line(-48, -24, -76, -24, white, 4);
+  line(-48, -24, -48, -50, white, 4);
+  line(20, 0, 48, -24, grey, 4);
+  line(48, -24, 76, -24, white, 4);
+  line(48, -24, 48, -50, white, 4);
+  dot(0, 0, 5, red);
+  if (twinkle > 0) {
+    line(-4, -36, 4, -36, red, 3 + 3 * twinkle);
+    line(0, -40, 0, -32, red, 3 + 3 * twinkle);
+  }
+  c.restore();
+}
+function receiver(x, y, s = 1, tilt = 0) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(tilt);
+  c.scale(s, s);
+  c.beginPath();
+  c.roundRect(-42, -70, 84, 140, 14);
+  c.fillStyle = shade;
+  c.fill();
+  c.strokeStyle = white;
+  c.lineWidth = 7;
+  c.stroke();
+  line(-17, -50, 17, -50, grey, 4);
+  circle(0, 5, 22, white, slate, 5);
+  dot(0, 5, 7, red);
+  line(-15, 51, 15, 51, grey, 4);
+  c.restore();
+}
+function earth(x, y, r, t) {
+  circle(x, y, r, white, shade, 6);
+  stroke(p => {
+    p.ellipse(x, y, r * 0.45, r, 0, 0, TAU);
+    p.ellipse(x, y, r * 0.72, r, 0, 0, TAU);
+    p.ellipse(x, y, r, r * 0.38 + 3 * sin(t * 2), 0, 0, TAU);
+  }, grey, 4);
+  dot(x + r * 0.23, y - r * 0.05, 6);
+}
+function person(x, y, t) {
+  const bob = 3 * sin(t * 3);
+  circle(x, y - 92 + bob, 31, white, slate, 6);
+  line(x, y - 61 + bob, x, y + 46, white, 6);
+  line(x, y - 24 + bob, x - 42, y + 11, white, 6);
+  line(x, y - 24 + bob, x + 43, y + 9, white, 6);
+  line(x, y + 46, x - 29, y + 98, white, 6);
+  line(x, y + 46, x + 31, y + 98, white, 6);
+  dot(x + 9, y - 99 + bob, 3);
+}
+
+function drawError(t) {
+  line(132, 610, 868, 610, grey, 4);
+  line(175, 215, 175, 675, grey, 4);
+  for (let i = 0; i < 6; i++) line(163, 265 + i * 69, 188, 265 + i * 69, grey, 3);
+  clock(325, 326 + 4 * sin(t * 2), 76, t * 0.8, white);
+  line(325, 405, 325, 500, white, 5);
+  circle(325, 523, 17, white, red, 4);
+  const dx = 90 + 25 * sin(t * 1.8);
+  line(325, 523, 325 + dx, 523, red, 6);
+  circle(325 + dx, 523, 18, red, slate, 5);
+  line(325 + dx, 493, 325 + dx, 553, red, 5);
+  line(325 + dx - 18, 523, 325 + dx + 18, 523, red, 5);
+  arc(325, 326, 112, -0.8, 0.75, red, 4);
+  arc(325, 326, 143, -0.8, 0.75, grey, 3);
+}
+function drawSignals(t) {
+  earth(500, 640, 94, t);
+  oval(500, 370, 280, 102, grey, 4);
+  const a = t * 0.7;
+  const sx = 500 + 280 * cos(a);
+  const sy = 370 + 102 * sin(a);
+  satellite(sx, sy, 0.8, -a * 0.22, 0.5 + 0.5 * sin(t * 3));
+  clock(278, 298 + 4 * sin(t * 2), 41, a, red);
+  line(320, 298, 370, 298, red, 4);
+  signal(sx, sy + 24, 500, 540, (t * 0.8) % 1, red, 5);
+  circle(742, 325, 38, white, shade, 5);
+  line(719, 325, 765, 325, white, 4);
+  line(742, 302, 742, 348, white, 4);
+}
+function drawTravelTime(t) {
+  clock(190, 365, 64, t, white);
+  receiver(810, 410 + 3 * sin(t * 2.1), 0.82, -0.05);
+  line(260, 365, 722, 365, grey, 4);
+  const x = 275 + (t * 170) % 435;
+  for (let i = 0; i < 5; i++) circle(310 + i * 94, 365, 6, grey, grey, 1);
+  circle(x, 365, 11, red, red, 1);
+  line(185, 467, 185, 535, red, 5);
+  line(185, 535, 280, 535, red, 5);
+  line(730, 481, 730, 548, white, 5);
+  line(730, 548, 824, 548, white, 5);
+  line(185, 574, 730, 574, grey, 4);
+  line(185, 559, 185, 588, grey, 4);
+  line(730, 559, 730, 588, grey, 4);
+  dot(185 + 545 * ((t * 0.35) % 1), 574, 6);
+}
+function drawDistance(t) {
+  satellite(195, 315 + 3 * sin(t * 1.8), 0.78, 0.1 * sin(t));
+  receiver(805, 506, 0.82, 0.06 * sin(t * 1.4));
+  const p = 0.5 + 0.43 * sin(t * 1.35);
+  signal(257, 344, 735, 480, p, red, 6);
+  line(230, 624, 770, 624, grey, 4);
+  line(230, 606, 230, 642, grey, 4);
+  line(770, 606, 770, 642, grey, 4);
+  for (let i = 0; i < 4; i++) line(340 + i * 115, 615, 340 + i * 115, 633, white, 3);
+  circle(500, 624, 13 + 3 * sin(t * 3), red, slate, 4);
+}
+function drawMicrosecond(t) {
+  clock(285, 327, 78, t * 0.5, white);
+  line(285, 412, 285, 485, red, 5);
+  line(285, 485, 365, 485, red, 5);
+  oval(636, 492, 235, 88, grey, 4);
+  line(390, 492, 848, 492, red, 6);
+  for (let i = 0; i < 5; i++) line(420 + i * 100, 478, 420 + i * 100, 505, white, 3);
+  const d = 0.5 + 0.43 * sin(t * 1.8);
+  dot(390 + 458 * d, 492, 9);
+  line(425, 265, 840, 265, grey, 4);
+  line(425, 250, 425, 280, grey, 3);
+  line(840, 250, 840, 280, grey, 3);
+  circle(632, 265, 9 + 3 * sin(t * 3), red, red, 1);
+}
+function drawSphere(t) {
+  const r = 246;
+  circle(500, 420, r, grey, null, 4);
+  oval(500, 420, r, 88, white, 4);
+  oval(500, 420, 110, r, grey, 4);
+  satellite(500, 420, 0.7, 0.08 * sin(t), 0.6);
+  const a = t * 0.75;
+  const px = 500 + r * cos(a);
+  const py = 420 + r * sin(a) * 0.65;
+  receiver(px, py, 0.58, a * 0.12);
+  line(500, 420, px, py, red, 5);
+  dot(500 + (px - 500) * 0.52, 420 + (py - 420) * 0.52, 7);
+  arc(500, 420, 270, a - 0.32, a + 0.32, red, 4);
+}
+function drawCrossing(t) {
+  const p = t * 0.55;
+  const centers = [
+    [360 + 10 * sin(p), 335],
+    [642, 354 + 9 * sin(p + 1)],
+    [500 + 8 * sin(p + 2), 555]
+  ];
+  const radii = [218, 203, 226];
+  centers.forEach(([x, y], i) => {
+    circle(x, y, radii[i], i === 0 ? red : white, null, 4);
+    satellite(x, y, 0.37, 0.12 * sin(t + i), 0.4 + 0.4 * sin(t * 2 + i));
+  });
+  const x = 506 + 8 * sin(p * 1.4);
+  const y = 432 + 7 * cos(p);
+  circle(x, y, 18, red, slate, 5);
+  dot(x, y, 6);
+  line(x - 28, y, x + 28, y, red, 3);
+  line(x, y - 28, x, y + 28, red, 3);
+}
+function drawFourSignals(t) {
+  const sats = [[238, 250], [760, 260], [285, 630], [730, 620]];
+  sats.forEach(([x, y], i) => {
+    satellite(x, y + 3 * sin(t * 2 + i), 0.47, 0.08 * sin(t + i), 0.5);
+    line(x, y, 500, 435, i === 0 ? red : grey, 4);
+    dot(x + (500 - x) * 0.5, y + (435 - y) * 0.5, 5, i === 0 ? red : white);
+  });
+  const y = 435 + 3 * sin(t * 2);
+  circle(500, y, 40, red, slate, 6);
+  dot(500, y, 8);
+  clock(500, y, 80, t * 0.7, grey);
+  line(430, 742, 570, 742, white, 4);
+  line(430, 728, 430, 756, white, 4);
+  line(570, 728, 570, 756, white, 4);
+}
+function drawReceiverClock(t) {
+  receiver(500, 455 + 3 * sin(t * 2), 1.08, 0.035 * sin(t));
+  clock(500, 455 + 3 * sin(t * 2), 58, t * 1.1 + 0.8, red);
+  clock(210, 280, 45, t, white);
+  clock(790, 280, 45, t + 0.8, grey);
+  line(258, 315, 420, 390, grey, 4);
+  line(742, 315, 580, 390, grey, 4);
+  arc(500, 455, 145, -2.55, -0.65, red, 4);
+  arc(500, 455, 177, 0.65, 2.48, grey, 4);
+  line(410, 630, 590, 630, red, 4);
+  line(410, 615, 410, 645, red, 4);
+  line(590, 615, 590, 645, red, 4);
+  dot(500 + 62 * sin(t * 1.4), 630, 8);
+}
+function drawRelativity(t) {
+  earth(500, 494, 150, t);
+  oval(500, 382, 315, 124, grey, 4);
+  const a = t * 0.65;
+  const sx = 500 + 315 * cos(a);
+  const sy = 382 + 124 * sin(a);
+  satellite(sx, sy, 0.64, -a * 0.22, 0.7);
+  for (let i = 0; i < 4; i++) {
+    circle(330 + i * 112, 273 + 4 * sin(t * 2 + i), 7, i === 2 ? red : white, i === 2 ? red : white, 1);
+  }
+  line(316, 273, 682, 273, grey, 3);
+  line(500, 273, 500, 220, red, 5);
+  line(482, 237, 500, 219, red, 5);
+  line(518, 237, 500, 219, red, 5);
+  arc(500, 382, 355, a - 0.35, a + 0.35, red, 5);
+}
+function drawPosition(t) {
+  const sats = [[258, 270], [742, 295], [308, 610]];
+  sats.forEach(([x, y], i) => {
+    satellite(x, y + 4 * sin(t * 2 + i), 0.52, 0.08 * sin(t + i), 0.45);
+    oval(x, y, 235 - i * 12, 144 + i * 8, i === 0 ? red : grey, 4);
+    line(x, y, 500, 447, grey, 3);
+  });
+  const x = 500 + 9 * sin(t * 0.55);
+  const y = 447 + 7 * cos(t * 0.55);
+  circle(x, y, 34, red, slate, 6);
+  dot(x, y, 8);
+  line(x - 46, y, x + 46, y, red, 3);
+  line(x, y - 46, x, y + 46, red, 3);
+  person(500, 705, t);
+}
+function drawFinalMap(t) {
+  oval(500, 420, 285, 210, grey, 4);
+  line(500, 222, 500, 625, grey, 3);
+  line(230, 420, 770, 420, grey, 3);
+  const pts = [[310, 325], [680, 300], [330, 545], [680, 565]];
+  pts.forEach(([x, y], i) => {
+    satellite(x, y, 0.42, 0.06 * sin(t + i), 0.4);
+    signal(x, y, 500, 420, (t * 0.6 + i * 0.19) % 1, i === 0 ? red : white, 4);
+  });
+  circle(500, 420, 39, red, slate, 6);
+  dot(500, 420, 8);
+  line(448, 420, 552, 420, red, 3);
+  line(500, 368, 500, 472, red, 3);
+  const ox = 500 + 122 * cos(t * 0.65);
+  const oy = 420 + 76 * sin(t * 0.65);
+  circle(ox, oy, 9, red, red, 1);
+}
+
+function drawFrame(t, st) {
+  const { scene, localT, progress } = resolveScene(t, scenes);
+  c.save();
+  c.lineJoin = c.lineCap = "round";
+  c.fillStyle = slate;
+  c.fillRect(0, 0, st.W, st.H);
+
+  const s = st.safe;
+  const portrait = st.isPortrait;
+  const boxW = portrait ? s.w * 0.94 : s.w * 0.60;
+  const boxH = portrait ? s.h * 0.57 : s.h * 0.88;
+  const scale = Math.min(boxW / 1000, boxH / 840) *
+    (0.988 + 0.014 * sin(localT * 0.7));
+  const drawW = 1000 * scale;
+  const drawH = 840 * scale;
+  const bx = portrait
+    ? s.left + (s.w - drawW) / 2
+    : s.left + s.w * 0.015 + (boxW - drawW) / 2;
+  const by = portrait
+    ? s.top + s.h * 0.025 + (boxH - drawH) / 2
+    : s.top + (s.h - drawH) / 2;
+
+  c.save();
+  c.translate(bx, by);
+  c.scale(scale, scale);
+  c.translate(-500, -420);
+  scene.draw(localT);
+  c.restore();
+
+  const cx = portrait
+    ? s.left + s.w * 0.5
+    : s.left + s.w * 0.795;
+  const maxWidth = portrait ? s.w * 0.90 : s.w * 0.37;
+  const cy = portrait
+    ? s.top + s.h * 0.775
+    : s.top + s.h * 0.475;
+  const size = portrait
+    ? clamp(s.w * 0.072, 42, 82)
+    : clamp(s.h * 0.085, 48, 90);
+  const firstAlpha = ease(localT, 0.08, 0.38);
+  const secondAlpha = ease(localT, 0.22, 0.58);
+
+  if (scene.lines[0]) {
+    st.drawText(scene.lines[0], cx, cy - size * 0.58, {
+      size,
+      weight: 700,
+      family: '"Comic Sans MS", "Segoe Print", cursive',
+      color: white,
+      align: "center",
+      baseline: "middle",
+      maxWidth,
+      alpha: firstAlpha,
+      role: "caption"
+    });
+  }
+  if (scene.lines[1]) {
+    st.drawText(scene.lines[1], cx, cy + size * 0.72, {
+      size: size * 0.74,
+      weight: 400,
+      family: "Georgia, 'Times New Roman', serif",
+      style: "italic",
+      color: white,
+      align: "center",
+      baseline: "middle",
+      maxWidth,
+      alpha: secondAlpha,
+      role: "caption"
+    });
+  }
+
+  c.globalAlpha = 0.09;
+  c.fillStyle = grain;
+  c.fillRect(0, 0, st.W, st.H);
+  c.restore();
+}
+stage.start(drawFrame);
+</script>
+</body>
+</html>

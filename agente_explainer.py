@@ -56,9 +56,19 @@ def carregar_estilo(slug: str) -> dict[str, Any]:
         raise ValueError(f"Estilo '{slug}' nao tem pasta em explainer_code/estilos/. Disponiveis: {', '.join(sorted(estilos)) or 'nenhum'}")
     pasta = estilos[slug]["pasta"]
     ler = lambda n: (pasta / n).read_text(encoding="utf-8") if (pasta / n).is_file() else ""  # noqa: E731
+    referencias = [
+        pasta / "skill.md",
+        pasta / "STYLE.md",
+        pasta / "demo.html",
+        pasta / "style.json",
+        AGENTE_DIR / "contrato.md",
+        AGENTE_DIR / "api_cheatsheet.md",
+    ]
+    referencias = [x.resolve() for x in referencias if x.is_file()]
     return {**estilos[slug], "skill": ler("skill.md"), "style_md": ler("STYLE.md"), "demo": ler("demo.html"),
             "contrato": (AGENTE_DIR / "contrato.md").read_text(encoding="utf-8"),
-            "api": (AGENTE_DIR / "api_cheatsheet.md").read_text(encoding="utf-8")}
+            "api": (AGENTE_DIR / "api_cheatsheet.md").read_text(encoding="utf-8"),
+            "reference_files": referencias}
 
 
 # ───────────────────────── pedido ─────────────────────────
@@ -73,41 +83,52 @@ def _fmt_cenas(roteiro: dict[str, Any], duracoes: list[float]) -> str:
 def montar_pedido(estilo: dict[str, Any], roteiro: dict[str, Any], duracoes: list[float],
                   canal: dict[str, Any], tema: str, idioma: str = "pt-BR") -> str:
     total = sum(duracoes)
-    return f"""Voce vai atuar como um AGENTE DE CODIGO. Tarefa: escrever o arquivo HTML de um video animado no estilo "{estilo['titulo']}".
-O HTML sera renderizado quadro a quadro por um motor proprio; por isso o contrato abaixo e rigido. Leia tudo antes de escrever.
+    arquivos = "\n".join(f"- {Path(x).name}" for x in estilo.get("reference_files", []))
+    return f"""Voce e um AGENTE DE CODIGO especializado em motion design programatico.
 
-======== 1. SKILL DO ESTILO (como adaptar este demo para qualquer tema) ========
-{estilo['skill'].strip()}
+TAREFA
+Crie um arquivo HTML COMPLETO para um novo video no estilo visual **{estilo['titulo']}**.
+O HTML sera renderizado localmente, quadro a quadro, pelo runtime Explainer Code da Fabrica de Videos.
 
-======== 2. CONTRATO DO HTML ========
-{estilo['contrato'].strip()}
+ARQUIVOS DE REFERENCIA ANEXADOS (leia todos antes de programar)
+{arquivos}
 
-======== 3. API DO RUNTIME ========
-{estilo['api'].strip()}
+Como usar as referencias:
+- `skill.md`: instrucoes praticas de adaptacao do estilo.
+- `STYLE.md`: direcao de arte, composicao, camera, ritmo e linguagem visual.
+- `demo.html`: exemplo funcional e padrao de qualidade; reutilize o kit de desenho e animacao.
+- `style.json`: metadados, paleta, duracao e caracteristicas do estilo.
+- `contrato.md`: contrato tecnico obrigatorio do HTML.
+- `api_cheatsheet.md`: API do runtime disponivel.
 
-======== 4. BRIEFING ORIGINAL DO ESTILO (referencia de linguagem visual) ========
-{estilo['style_md'].strip()}
+REGRAS DE PRODUCAO
+1. Use o demo anexado como base tecnica e visual. Preserve seus imports e a integracao com o runtime.
+2. Nao crie um template generico: adapte cada cena ao conteudo especifico da narracao.
+3. A animacao deve ser deterministica em funcao do tempo `t`; nao use relogio, timers, rede ou aleatoriedade nao semeada.
+4. Respeite os tempos exatos das cenas abaixo, pois correspondem a narracao ja gravada.
+5. Componha nativamente para 16:9 e 9:16 usando os recursos do runtime e a area segura.
+6. Mantenha movimento visual perceptivel ao longo das cenas e textos curtos, legiveis e em {idioma}.
+7. Reutilize as funcoes do demo sempre que possivel; altere a historia, nao descaracterize o estilo.
+8. Nao use imagens externas, CDN, fetch, fontes web, scripts remotos ou dependencias que nao estejam no runtime. Nao inclua Tailwind, scripts do Canvas/MyHub ou qualquer URL http(s).
+9. Entregue um unico arquivo HTML completo chamado `cena.html`, sem trechos omitidos, terminando corretamente em `</html>`.
+10. A entrega pode ser um bloco ```html completo OU um artefato HTML nativo do MyHub/Canvas com o nome `cena.html`. Se criar o cartão/artefato, o conteúdo dele deve ser o HTML final real, não uma página que apenas descreve ou incorpora a interface do Canvas.
+11. Se precisar simplificar para caber na resposta, simplifique os desenhos, nunca corte o arquivo.
 
-======== 5. DEMO DE REFERENCIA (padrao de qualidade; reaproveite as funcoes de desenho) ========
-```html
-{estilo['demo'].strip()}
-```
+BRIEF DO VIDEO
+Canal: {canal.get('nome') or canal.get('id') or ''}
+Tema: {tema}
+Idioma dos textos na tela: {idioma}
+Duracao total: {total:.2f} segundos
+BGM sugerida: {estilo['bgm']}
 
-======== 6. O VIDEO A PRODUZIR ========
-CANAL: {canal.get('nome') or canal.get('id') or ''}
-TEMA: {tema}
-IDIOMA DOS TEXTOS NA TELA: {idioma}
-DURACAO TOTAL: {total:.2f} s   (use `duration = {total:.2f}`)
-BGM sugerido: {estilo['bgm']}
-
-CENAS (os tempos seguem a narracao ja gravada; use EXATAMENTE estes intervalos):
+ROTEIRO E TIMING (nao altere os intervalos)
 {_fmt_cenas(roteiro, duracoes)}
 
-Para cada cena, crie um desenho/conceito visual que ilustre a narracao e uma ou duas linhas curtas de texto de tela
-(nao copie a narracao inteira). Siga a identidade visual do demo (paleta, tipografia, tracos, movimento de camera).
+DIRECAO CRIATIVA
+Para cada trecho, crie um conceito visual especifico que traduza a narracao em imagem. Priorize uma acao visual clara, uma revelacao progressiva e movimento de camera/elementos coerente com o estilo. Use poucas palavras na tela; nao transcreva a narracao inteira.
 
-======== ENTREGA ========
-Devolva o HTML COMPLETO em um unico bloco ```html. Nada de "..." nem trechos omitidos. Se faltar espaco, simplifique os desenhos.
+ENTREGA OBRIGATORIA
+Entregue o arquivo `cena.html` COMPLETO: preferencialmente em um único bloco ```html; se o MyHub criar um cartão/artefato HTML nativo, esse artefato também é uma entrega válida. Não entregue apenas explicações, pseudocódigo ou partes isoladas. Não injete scripts do Canvas, Tailwind remoto ou URLs externas. Antes de finalizar, confira os requisitos do contrato e a integridade do HTML.
 """
 
 
@@ -214,7 +235,12 @@ def gerar_cena_agente(llm: Callable[..., str], estilo: dict[str, Any], roteiro: 
     prompt = pedido
     for rodada in range(1, max_rodadas + 1):
         log(f"   rodada {rodada}/{max_rodadas}: pedindo ao MyHub...")
-        resposta = llm(prompt, json_mode=False)
+        anexos = estilo.get("reference_files", []) if rodada == 1 else []
+        try:
+            resposta = llm(prompt, json_mode=False, attachments=anexos)
+        except TypeError:
+            # Compatibilidade com LLMs simulados/legados sem suporte a anexos.
+            resposta = llm(prompt, json_mode=False)
         (pasta_log / f"resposta_{rodada}.txt").write_text(resposta or "", encoding="utf-8")
         novo = extrair_html(resposta)
         if novo is None and rodada > 1 and not reenviar_codigo and html:

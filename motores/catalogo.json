@@ -285,10 +285,10 @@
     },
     {
       "id": "explainer_code",
-      "name": "Explainer em codigo (mural de investigacao)",
+      "name": "Explainer Code (HTML + Three.js)",
       "status": "active",
       "entrypoint": "criar_explainer.py",
-      "description": "Video renderizado a partir de codigo (Three.js + Chromium + FFmpeg): mural de cortica com provas, fios e luz cinematografica. Estilo base: magnates-corkboard (explainer-video, MIT). Sem chamadas de imagem/video por IA.",
+      "description": "Vídeos programados pelo MyHub com HTML personalizado por tema, usando o runtime local Explainer Video, Three.js, Canvas, SVG, Chromium e FFmpeg. Biblioteca com 132 estilos visuais importados.",
       "recommended_categories": [
         "misterio",
         "investigacao",
@@ -302,15 +302,18 @@
       ],
       "features": [
         "code_rendered_3d",
-        "json_scene_composition",
-        "kokoro_tts",
-        "procedural_foley",
-        "readcheck_qa"
+        "html_generated_per_video",
+        "132_style_library",
+        "myhub_code_agent",
+        "chromium_qa",
+        "ffmpeg_render",
+        "dual_aspect"
       ],
       "limitations": [
-        "Exige Node.js 18+ e Chrome/Edge instalados.",
-        "Render 3D pesado: o tempo por quadro depende da GPU.",
-        "Hoje existe apenas o estilo corkboard."
+        "Exige Node.js 18+, FFmpeg e Chrome/Edge instalados.",
+        "O MyHub precisa aceitar anexos pelo navegador; o Bridge envia SKILL, STYLE, demo e referências técnicas.",
+        "Renderizações 3D complexas podem exigir mais tempo e recursos de GPU.",
+        "Os estilos importados precisam passar por validação visual antes de uso recorrente."
       ],
       "adapter": "motores.adapters.explainer_code:ExplainerCodeEngine",
       "supports_independent_deliverables": true,

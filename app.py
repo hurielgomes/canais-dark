@@ -73,6 +73,8 @@ def novo_job(canal, tema, opc):
         job = {
             "canal": canal, "tema": tema,
             "motor": motor, "categoria": categoria,
+            "estilo": str(opc.get("estilo") or "magnates-corkboard") if motor == "explainer_code" else str(opc.get("estilo") or ""),
+            "diretor": str(opc.get("diretor") or "agente") if motor == "explainer_code" else str(opc.get("diretor") or ""),
             "formatos": opc.get("formatos") or "16x9,9x16",
             "duracao": int(opc.get("duracao") or 0),
             "entrega_format": str(opc.get("entrega_format") or (str(opc.get("formatos") or "").split(",")[0] if opc.get("formatos") else "")),
@@ -524,7 +526,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 with LOCK:
                     fila = [dict(j, log=j.get("log", [])[-40:]) for j in FILA]
-                return self._json(200, {"versao": "1.4.0-seis-melhorias", "canais": lista_canais(),
+                return self._json(200, {"versao": "1.4.1-explainer-code", "canais": lista_canais(),
                                         "chaves": estado_chaves(), "fila": fila,
                                         "motores": engines_health()})
             except BaseException as e:  # noqa  (pega tambem o sys.exit do erro())
@@ -533,13 +535,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(500, {"erro": f"{type(e).__name__}: {e}"})
         if url.path == "/api/motores":
             return self._json(200, {"motores": list_engines()})
+        if url.path == "/api/explainer/estilos":
+            try:
+                import agente_explainer
+                estilos = [{"id": k, "name": v.get("titulo", k), "bgm": v.get("bgm", "minimal_pad")}
+                           for k, v in agente_explainer.listar_estilos().items()]
+                return self._json(200, {"estilos": estilos, "total": len(estilos)})
+            except Exception as exc:
+                return self._json(500, {"erro": f"falha ao carregar estilos: {exc}"})
         if url.path == "/api/categorias":
             return self._json(200, {"categorias": list_categories()})
         if url.path == "/api/thumbnails":
             return self._json(200, {"templates": list_thumbnail_templates()})
         if url.path == "/api/saude":
             cfg = cv.carregar_config()
-            return self._json(200, {"ok": True, "versao": "1.4.0-seis-melhorias", "python": sys.version.split()[0],
+            return self._json(200, {"ok": True, "versao": "1.4.1-explainer-code", "python": sys.version.split()[0],
                                     "database": str(STORE.db_path), "database_exists": STORE.db_path.exists(),
                                     "ffmpeg": shutil.which("ffmpeg"), "ffprobe": shutil.which("ffprobe"),
                                     "engines": engines_health(), "jobs": len(FILA),

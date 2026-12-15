@@ -58,9 +58,11 @@ class Pedido(unittest.TestCase):
     def test_pedido_tem_tudo(self):
         est = ag.carregar_estilo("mindset-minimal-ink")
         p = ag.montar_pedido(est, ROT, DUR, CANAL, "Foco", "pt-BR")
-        for trecho in ("SKILL DO ESTILO", "CONTRATO DO HTML", "API DO RUNTIME", "DEMO DE REFERENCIA",
-                       "CENA 2  [4.00s -> 9.00s]", "DURACAO TOTAL: 12.00 s", "Segunda ideia."):
+        for trecho in ("ARQUIVOS DE REFERENCIA ANEXADOS", "skill.md", "STYLE.md", "demo.html",
+                       "contrato.md", "api_cheatsheet.md", "CENA 2  [4.00s -> 9.00s]",
+                       "Duracao total: 12.00 segundos", "Segunda ideia."):
             self.assertIn(trecho, p)
+        self.assertEqual(len(est["reference_files"]), 6)
 
 
 class Laco(unittest.TestCase):

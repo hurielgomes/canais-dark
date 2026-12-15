@@ -5,8 +5,15 @@ from typing import Any
 
 from engine_interface import VisualEngine
 
-ESTILOS_VALIDOS = {"corkboard"}
-DIRETORES_VALIDOS = {"auto", "local", "myhub"}
+def estilos_validos() -> set[str]:
+    try:
+        import agente_explainer
+        return set(agente_explainer.listar_estilos()) | {"corkboard"}
+    except Exception:
+        return {"corkboard"}
+
+
+DIRETORES_VALIDOS = {"auto", "local", "myhub", "agente"}
 
 
 class ExplainerCodeEngine(VisualEngine):
@@ -22,10 +29,11 @@ class ExplainerCodeEngine(VisualEngine):
             raise ValueError("Canal e tema sao obrigatorios.")
         if not formatos or any(x not in ("16x9", "9x16") for x in formatos):
             raise ValueError("O motor explainer_code aceita apenas os formatos 16x9 e 9x16.")
-        estilo = str(job.get("estilo") or "corkboard")
-        if estilo not in ESTILOS_VALIDOS:
-            raise ValueError(f"Estilo explainer_code invalido: {estilo}. Opcoes: {', '.join(sorted(ESTILOS_VALIDOS))}.")
-        if str(job.get("diretor") or "auto") not in DIRETORES_VALIDOS:
+        estilo = str(job.get("estilo") or "magnates-corkboard")
+        validos = estilos_validos()
+        if estilo not in validos:
+            raise ValueError(f"Estilo explainer_code invalido: {estilo}. Opcoes: {', '.join(sorted(validos))}.")
+        if str(job.get("diretor") or "agente") not in DIRETORES_VALIDOS:
             raise ValueError(f"Diretor invalido. Opcoes: {', '.join(sorted(DIRETORES_VALIDOS))}.")
 
     def build_command(self, job: dict[str, Any], root: Path, python_executable: str) -> list[str]:
@@ -33,8 +41,8 @@ class ExplainerCodeEngine(VisualEngine):
         command = [python_executable, "-u", str(root / "criar_explainer.py"),
                    job["canal"], job["tema"], "--formatos", job["formatos"],
                    "--categoria", str(job.get("categoria") or "curiosidades"),
-                   "--estilo", str(job.get("estilo") or "corkboard"),
-                   "--diretor", str(job.get("diretor") or "auto")]
+                   "--estilo", str(job.get("estilo") or "magnates-corkboard"),
+                   "--diretor", str(job.get("diretor") or "agente")]
         if int(job.get("duracao") or 0):
             command += [str(x) for x in ("--duracao", int(job["duracao"]))]
         if job.get("entrega_format"):

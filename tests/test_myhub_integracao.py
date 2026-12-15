@@ -118,6 +118,17 @@ class AdaptadorTests(_Base):
         self.assertEqual(FakeBridge.jobs[1]["purpose"], "recursos_svg")
         self.assertIn("canal_projeto", FakeBridge.jobs[0]["chat_key"])
 
+    def test_html_agent_forwards_reference_attachments(self):
+        ref = Path(self.tmp) / "STYLE.md"
+        ref.write_text("style reference", encoding="utf-8")
+        FakeBridge.respostas = [lambda j: ("```html\n<html><body>ok</body></html>\n```", [])]
+        llm = myhub_llm.criar_llm_myhub(self.cfg, ROOT, self.log.append,
+                                       purpose="direcao_explainer", expected_outputs=["html"],
+                                       chat_scope="canal_projeto")
+        llm("Crie o HTML", json_mode=False, attachments=[ref])
+        self.assertEqual(FakeBridge.jobs[0]["attachments"], [str(ref.resolve())])
+        self.assertEqual(FakeBridge.jobs[0]["expected_outputs"], ["html"])
+
 
 class DiretorMyHubTests(_Base):
     def direcao(self, n=1, objetos=("tanque_a", "mapa_b")):

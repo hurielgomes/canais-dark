@@ -1,0 +1,10 @@
+ATUALIZAÇÃO DA FÁBRICA — EXPLAINER CODE / HTML DO MYHUB
+
+Arquivos atualizados:
+- myhub_llm.py: lê artefatos .html validados do resultado do Bridge e, quando a etapa pede expected_outputs=["html"], devolve o HTML do artefato no lugar do resumo da mensagem.
+- agente_explainer.py: permite entrega por bloco ```html ou por cartão/artefato HTML nativo; reforça a proibição de scripts remotos, Tailwind externo e código auxiliar do Canvas.
+
+O fluxo permanece híbrido:
+MyHub gera a cena; Bridge captura o arquivo; Fábrica valida o HTML e executa o QA local do Explainer Code. O HTML gerado continua sendo tratado como dado até ser carregado pelo runtime de renderização local.
+
+Instale sobre a pasta existente da Fábrica, preservando configurações, banco, projetos, jobs, estilos e perfis.

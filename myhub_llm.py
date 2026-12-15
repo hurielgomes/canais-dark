@@ -92,6 +92,9 @@ def _artifact_contents(result_dir: Path, metadata: dict) -> list[dict]:
                 value = json.loads(content)
                 if not isinstance(value, (dict, list)):
                     continue
+            elif suffix in {".html", ".htm"}:
+                if not re.search(r"<!doctype\s+html|<html\b", content, re.I) or not re.search(r"</html>\s*$", content, re.I):
+                    continue
             out.append({
                 "filename": item.get("filename") or path.name,
                 "extension": suffix,
@@ -320,6 +323,18 @@ def bridge_disponivel(
         return False
 
 
+def _prefer_html_artifact(response: str, artifacts: list[dict], outputs: Iterable[str], log: Callable[[str], None]) -> str:
+    """Usa o arquivo HTML real do cartão/preview quando a mensagem só traz um resumo."""
+    expects_html = any(str(item).lower().lstrip(".") in {"html", "htm", "text/html"} for item in outputs)
+    if not expects_html:
+        return response
+    item = next((a for a in artifacts if a.get("extension") in {".html", ".htm"} and a.get("valid", True)), None)
+    if item and str(item.get("content", "")).strip():
+        log("   MyHub Bridge: HTML completo recuperado do artefato do Canvas.")
+        return str(item["content"]).strip()
+    return response
+
+
 def _prefer_json_artifact(response: str, artifacts: list[dict], json_mode: bool, outputs: Iterable[str], log: Callable[[str], None]) -> str:
     """Quando o MyHub abre JSON no code pane lateral, usa o artefato validado.
 
@@ -375,7 +390,7 @@ def criar_llm_myhub(
         scope = re.sub(r"[^a-z0-9_.-]+", "_", normalized).strip("_.-")[:36]
 
     def submit(prompt: str, *, stage: str, chat: str, outputs: list[str], model: str,
-               capture_all_downloads: bool = False) -> tuple[Path, dict]:
+               capture_all_downloads: bool = False, attachments: Iterable[str | Path] | None = None) -> tuple[Path, dict]:
         if not isinstance(prompt, str) or not prompt.strip():
             raise ValueError("A Fábrica tentou enviar um prompt vazio ao MyHub.")
         job_id = f"fabrica_{stage}_{os.getpid()}_{time.time_ns() % 10**12:012d}"
@@ -388,6 +403,7 @@ def criar_llm_myhub(
             "conversation_mode": conversation_mode,
             "prompt": prompt,
             "expected_outputs": outputs,
+            "attachments": [str(Path(x).expanduser().resolve()) for x in (attachments or [])],
             "metadata": {
                 "caller": "Fábrica de Vídeos",
                 "pipeline_stage": purpose or stage,
@@ -457,7 +473,7 @@ def criar_llm_myhub(
                 archive_refused_dirs(keep_last=True)
         return last
 
-    def llm(prompt: str, json_mode: bool = True) -> str:
+    def llm(prompt: str, json_mode: bool = True, attachments: Iterable[str | Path] | None = None) -> str:
         if purpose:
             stage = PURPOSES.get(purpose, purpose)
             chat = chat_key or f"fabrica__{stage}" + (f"__{scope}" if scope else "")
@@ -482,10 +498,12 @@ def criar_llm_myhub(
                     "e uma tentativa em uma conversa nova. O recurso deve seguir o fallback procedural."
                 )
         else:
-            result_dir, meta = submit(prompt, stage=stage, chat=chat, outputs=outputs, model=model)
+            result_dir, meta = submit(prompt, stage=stage, chat=chat, outputs=outputs, model=model, attachments=attachments)
             response = (result_dir / "response.txt").read_text(encoding="utf-8-sig").strip()
             artifacts = _artifact_contents(result_dir, meta)
 
+        # Prioriza o arquivo real do Canvas quando a mensagem textual é só um resumo.
+        response = _prefer_html_artifact(response, artifacts, outputs, log)
         # Em respostas estruturadas, prioriza o JSON real capturado no code pane.
         response = _prefer_json_artifact(response, artifacts, json_mode, outputs, log)
 

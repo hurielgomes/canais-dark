@@ -107,6 +107,7 @@ label.campo+input,label.campo+textarea{width:100%}
 .secao-config h3{font-size:16px;margin-bottom:3px}
 .secao-config .submini{color:var(--suave);font-size:12.5px;margin:0 0 12px}
 .config-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+#explainer-style-wrap[hidden]{display:none}
 .config-grid label{display:grid;gap:5px;font-size:13px;font-weight:650}
 .config-grid select{width:100%;min-width:0}
 .motor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -200,6 +201,9 @@ label.campo+input,label.campo+textarea{width:100%}
         <summary><span id="motor-picker-icon">🎬</span><span>Motor visual: <b id="motor-picker-name">Clássico</b></span><span class="motor-picker-hint">Alterar</span></summary>
         <div id="motores-grid" class="motor-grid"><div class="vazio">Carregando cat&aacute;logo de motores...</div></div>
       </details>
+      <div class="config-grid" id="explainer-style-wrap" hidden>
+        <label>Estilo visual Explainer Code<select id="explainer-style" aria-label="Estilo visual Explainer Code"><option value="magnates-corkboard">Magnates Corkboard</option></select></label>
+      </div>
       <div id="motor-alerta" class="motor-alerta">Carregando disponibilidade dos motores...</div>
       <div class="draft-actions"><button class="btn" id="btn-rascunho" type="button" hidden>Salvar tema como projeto do motor</button></div>
       <div class="thumb-template" id="thumb-template-ui"><span><b>Thumbnail:</b> carregando padr&atilde;o...</span><span class="pill-status planned">Renderizador pendente</span></div>
@@ -320,7 +324,7 @@ $('#ideias').addEventListener('click',e=>{if(e.target.dataset.x!==undefined){ide
 function opcoes(){
   const f=[];if($('#f169').checked)f.push('16x9');if($('#f916').checked)f.push('9x16');
   const longa=Math.round(Number($('#duracao-16x9').value||7)*60),curta=Math.round(Number($('#duracao-9x16').value||1.5)*60);
-  return{canal,motor:motorSelecionado,categoria:categoriaSelecionada,formatos:f.join(',')||'16x9',duracao_longa:longa,duracao_curta:curta,revisar:$('#revisar').checked,simular:$('#simular').checked};
+  return{canal,motor:motorSelecionado,categoria:categoriaSelecionada,estilo:motorSelecionado==='explainer_code'?($('#explainer-style')?.value||'magnates-corkboard'):undefined,diretor:motorSelecionado==='explainer_code'?'agente':undefined,formatos:f.join(',')||'16x9',duracao_longa:longa,duracao_curta:curta,revisar:$('#revisar').checked,simular:$('#simular').checked};
 }
 const ICONES_MOTOR={classico:'🎞️',broadcast_news:'📰',broadcast_motion:'📊',isometric:'🏙️',blueprint:'📐',stickman:'🧍',character_2_5d:'🎭'};
 function motorAtual(){return motores.find(x=>x.id===motorSelecionado)||motores.find(x=>x.id==='classico')||null}
@@ -338,6 +342,7 @@ function renderMotores(){
   }).join('');
   grid.querySelectorAll('[data-motor]').forEach(b=>b.addEventListener('click',()=>selecionarMotor(b.dataset.motor)));
   const atual=motorAtual(), disponivel=atual&&atual.status==='active';
+  const styleWrap=$('#explainer-style-wrap');if(styleWrap)styleWrap.hidden=atual?.id!=='explainer_code';
   $('#motor-picker-icon').textContent=ICONES_MOTOR[atual?.id]||'🎬';
   $('#motor-picker-name').textContent=atual?.name||'Clássico';
   const alerta=$('#motor-alerta');
@@ -357,8 +362,8 @@ function renderCategorias(){const sel=$('#categoria');if(!sel)return;sel.innerHT
 function renderCategoriaDescricao(){const c=categorias.find(x=>x.id===categoriaSelecionada);const el=$('#categoria-descricao');if(!el)return;const p=c?.editorial_profile||{};const lista=a=>Array.isArray(a)?a.map(x=>`<li>${esc(x)}</li>`).join(''):'';el.innerHTML=c?`<b>${esc(c.name)}</b> — ${esc(c.description||'')}<details style="margin-top:7px"><summary>Ver diretrizes editoriais desta categoria</summary><div style="padding:8px 2px"><p><b>Objetivo:</b> ${esc(p.objective||'')}</p><p><b>Tom:</b> ${esc(p.tone||'')}</p><p><b>Estrutura sugerida:</b></p><ol>${lista(p.structure)}</ol><p><b>Política factual:</b> ${esc(p.fact_policy||'')}</p><p><b>Evitar:</b> ${esc(p.avoid||'')}</p><p><b>Direção visual:</b> ${esc(p.visual_guidance||'')}</p><p><b>Pergunta final:</b> ${esc(p.closing_question||'')}</p></div></details>`:'Selecione uma categoria.';}
 function renderThumbnailInfo(){const el=$('#thumb-template-ui');if(!el)return;const tpl=templatesThumb[0];if(!tpl){el.textContent='Thumbnail: nenhum padrão cadastrado';return;}const f=tpl.formats||{};el.innerHTML=`<span><b>Thumbnail:</b> ${esc(tpl.name)} · ${esc(f['16:9']?.width||1280)}×${esc(f['16:9']?.height||720)} e ${esc(f['9:16']?.width||1080)}×${esc(f['9:16']?.height||1920)}</span><span class="pill-status planned">Especificação pronta · renderizador pendente</span>`;}
 async function carregarCatalogos(){
-  try{const [m,c,th,h]=await Promise.all([api('/api/motores'),api('/api/categorias'),api('/api/thumbnails'),api('/api/saude')]);
-    motores=m.motores||[];categorias=c.categorias||[];templatesThumb=th.templates||[];if(!motores.some(x=>x.id===motorSelecionado))motorSelecionado='classico';if(h.versao)$('#versao-ui').textContent='Backend '+h.versao;renderCategorias();renderMotores();renderPaginaMotores();renderThumbnailInfo();
+  try{const [m,c,th,h,ex]=await Promise.all([api('/api/motores'),api('/api/categorias'),api('/api/thumbnails'),api('/api/saude'),api('/api/explainer/estilos').catch(()=>({estilos:[]}))]);
+    motores=m.motores||[];categorias=c.categorias||[];templatesThumb=th.templates||[];estilosExplainer=ex.estilos||[];const style=$('#explainer-style');if(style&&estilosExplainer.length){const saved=localStorage.getItem('explainer_style')||'magnates-corkboard';style.innerHTML=estilosExplainer.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');style.value=estilosExplainer.some(x=>x.id===saved)?saved:(estilosExplainer.some(x=>x.id==='magnates-corkboard')?'magnates-corkboard':estilosExplainer[0].id);style.onchange=()=>localStorage.setItem('explainer_style',style.value);}if(!motores.some(x=>x.id===motorSelecionado))motorSelecionado='classico';if(h.versao)$('#versao-ui').textContent='Backend '+h.versao;renderCategorias();renderMotores();renderPaginaMotores();renderThumbnailInfo();
   }catch(e){toast('Não consegui carregar o catálogo: '+e.message,true);$('#motores-grid').innerHTML='<div class="vazio">Falha ao carregar motores e categorias. Confirme se o Backend 1.4 esta instalado e atualize com Ctrl+F5.</div>';}
 }
 $('#categoria').addEventListener('change',e=>{categoriaSelecionada=e.target.value;localStorage.setItem('categoria',categoriaSelecionada);renderCategoriaDescricao();renderMotores();});
