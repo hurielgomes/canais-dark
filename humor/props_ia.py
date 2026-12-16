@@ -61,7 +61,7 @@ def preparar(pedidos, llm, log=print, pasta_recebidos=None, permitir_ia=True):
                 if raw and pasta_recebidos:
                     pathlib.Path(pasta_recebidos).mkdir(parents=True, exist_ok=True); (pathlib.Path(pasta_recebidos) / (s['nome'] + '.svg')).write_text(raw, encoding='utf-8')
                 if r['svg']:
-                    props_lib.salvar(s['nome'], r['svg'], [s['nome']] + [w for w in V.slug(s['descricao']).split('_') if len(w) > 3][:4], s.get('m'))
+                    props_lib.salvar(s['nome'], r['svg'], [s['nome']] + [w for w in V.slug(s['descricao']).split('_') if len(w) > 3][:4], s.get('m'), s['descricao'])
                     mapa[s['nome']] = r['svg']; rel.append({'nome': s['nome'], 'origem': 'ia', 'status': r['status'], 'avisos': r['avisos']})
                 else:
                     rel.append({'nome': s['nome'], 'origem': 'ia', 'status': 'reprovado', 'avisos': r['avisos']})

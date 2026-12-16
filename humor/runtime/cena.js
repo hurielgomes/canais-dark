@@ -47,7 +47,7 @@ async function carregar(plano) {
   (plano.props || []).forEach((p, i) => {
     const alvoG = p.junto_de ? gProp2 : p.z === 'fundo' ? gProp0 : gProp1; const g = el('g', {}, alvoG); const local = p.local || null;
     let s = p.junto_de ? { x: W / 2, y: H * 0.4, ancora: 'centro' } : p.pos && Array.isArray(p.pos) ? { x: p.pos[0] * W, y: p.pos[1] * H, ancora: p.ancora || 'centro' } : slot(p.slot || 'chao_dir', W, H, chaoY, 'chao');
-    if (!p.junto_de && (local === 'parede' || local === 'ar')) s = { x: s.x, y: Math.max(0.1 * H, chaoY - (p.y_m != null ? p.y_m : (local === 'parede' ? 1.4 : 2.3)) * M), ancora: 'centro' };
+    if (!p.junto_de && (local === 'parede' || local === 'ar')) s = { x: s.x, y: Math.max(0.1 * H, chaoY - (p.y_m != null ? p.y_m : (local === 'parede' ? 1.4 : 1.9)) * M), ancora: 'centro' };
     let alt = (p.tam || 0.22) * H;
     if (p.m) { const m = +p.m, ef = m >= 0.5 ? m : 0.5 * Math.pow(m / 0.5, 0.5); alt = ef * M; if (p.destaque) alt = Math.max(alt, 0.55 * refH); }   // escala real (objetos pequenos sao realcados)
     const r = G.HUMOR_PROPS.inserir(g, p.svg, { h: alt, ancora: s.ancora });
@@ -76,12 +76,14 @@ function layout(ents, W, H, chaoY, gProp0, ctx) {
   const rectP = (p, x, y) => p.ancora === 'base' ? { x0: x - p.r.w / 2, x1: x + p.r.w / 2, y0: y - p.r.h, y1: y } : { x0: x - p.r.w / 2, x1: x + p.r.w / 2, y0: y - p.r.h / 2, y1: y + p.r.h / 2 };
   const rectC = c => ({ x0: c.x - c.altura * 0.3, x1: c.x + c.altura * 0.3, y0: c.y - c.altura, y1: c.y });
   const cx = (p, x) => Math.min(W - margem - p.r.w / 2, Math.max(margem + p.r.w / 2, x));
+  const clampChar = c => { const m = 0.33 * c.altura + 0.015 * W; c.x = Math.min(W - m, Math.max(m, c.x)); };
+  chars.forEach(clampChar);
   const livres0 = props.filter(p => !p.juntoDe && !p.movel);
   const hero0 = ctx.focoObj ? livres0.slice().sort((a, b) => ((b.hero ? 1 : 0) - (a.hero ? 1 : 0)) || (b.alt0 - a.alt0))[0] || null : null;
   props.forEach(p => {   // 1) tamanho
     const bb = p.r.bb, maxd = p.r.maxd;
     let alt = p.real ? p.alt0 : Math.min(p.alt0, p.gigante ? 0.66 * H : Math.min(chars.length ? 0.85 * charH : 0.42 * H, 0.42 * H));
-    if (p === hero0) alt = Math.max(alt, (ctx.horiz ? 0.5 : 0.36) * H);     // o objeto-estrela preenche a tela
+    if (p === hero0) { alt = Math.max(alt, (ctx.horiz ? 0.5 : 0.36) * H); if (p.ancora === 'centro' && !p.juntoDe) p.y = 0.40 * H; }     // o objeto-estrela preenche a tela e fica no palco (centro da imagem), nao no teto
     alt = Math.min(alt, 0.74 * H);
     const wmax = (p.gigante || p.local === 'parede' ? 0.9 : 0.5) * W; if (alt * bb.width / maxd > wmax) alt = wmax * maxd / bb.width;
     p.r.ajustar(alt); p.altura = p.r.h;
@@ -119,6 +121,7 @@ function layout(ents, W, H, chaoY, gProp0, ctx) {
     });
     anexos.forEach(p => placed.push(rectP(p, p.x, p.y)));
   }
+  chars.forEach(clampChar);
   const charR = chars.map(rectC);
   livres.filter(p => p !== hero).sort((a, b) => b.alt0 - a.alt0).forEach(p => {   // 3) demais objetos
     const parede = p.local === 'parede', chao = p.ancora === 'base';
@@ -246,6 +249,7 @@ function guarda(st, posMap, W, H) {
   return { z, x, y };
 }
 /* teste: devolve o que esta fora da tela agora (camada fixa) */
+function entidades() { return (S ? S.ents : []).filter(e => e.cur && e.cur.vis).map(e => ({ id: e.id, tipo: e.tipo, x0: e.cur.x - e.cur.w * (e.tipo === 'char' ? 1.0 : 1.0), x1: e.cur.x + e.cur.w * 1.0, y0: e.cur.y - e.cur.h, y1: e.cur.y })); }
 function verificar() {
   const out = [], W = S.W, H = S.H;
   [S.gHud, S.gChip, S.gCap].forEach(gr => Array.from(gr.childNodes).forEach(nd => { if (!nd.getBoundingClientRect) return; const r = nd.getBoundingClientRect(); if (r.width && (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1)) out.push({ l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom) }); }));
@@ -325,5 +329,5 @@ function seek(t) {
     gg.setAttribute('transform', `translate(${W / 2} ${y}) scale(${(fit * pop).toFixed(3)})`);
   }
 }
-G.HUMOR_CENA = { carregar, seek, verificar, pronto: false };
+G.HUMOR_CENA = { carregar, seek, verificar, entidades, pronto: false };
 })(window);

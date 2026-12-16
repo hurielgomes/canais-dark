@@ -69,3 +69,12 @@ Elementos disponiveis (todos opcionais; **nenhum e usado por habito**): `calenda
 - **Camera:** guarda de enquadramento. O zoom e o foco sao limitados para que personagens e objetos visiveis fiquem sempre inteiros; o zoom do ritmo automatico ficou menor (empurrar 1,07; aproximar 1,22; abrir ate 1,0; panoramica 1,08).
 - **Tamanhos:** grade e calendario com poucos itens nao viram icones gigantes; placar e elementos "grandes" ficaram menores; elementos grandes na mesma cena aparecem um por vez.
 - **Teste:** `python -m unittest tests.test_humor_enquadramento -v` roda cenas de estresse no navegador e falha se qualquer peca sair da tela em qualquer instante (ignorado se o Playwright nao estiver instalado).
+
+## Coerencia dos objetos e revisao da biblioteca
+- **Livro de objetos** (`conceito_visual.objetos`): a direcao define UMA vez cada objeto recorrente (ref, descricao, tamanho real, local); nas cenas so cita o ref. O mesmo objeto tem o mesmo desenho em todo o video (antes, cada cena descrevia de novo e saia um desenho diferente).
+- **Semantica de "local":** objeto grande (maquina, dispensador, movel, acima de 0,9 m) nunca fica pendurado na parede, e nada grande flutua sem motivo (so com flutuar/queda/atravessar). Corrigido e registrado em `humor/lacunas.json`.
+- **Estrela da cena (`destaque`)** vai para o centro da imagem (palco), em tamanho grande; objetos de contexto seguem tamanho e altura reais.
+- **Balao de fala** aponta para a cabeca de quem fala (personagem ou objeto) e fica dentro da tela. Sons e vozes ("a maquina chamou") devem virar balao do objeto ou onomatopeia.
+- **Personagens** nunca ficam cortados nas laterais.
+- **Descricao dos objetos:** a biblioteca guarda o que cada desenho mostra e a direcao ve isso (evita "botao" de costura num video de "botao" de apertar).
+- **Revisar a biblioteca:** `python -m humor.revisar_props` gera `humor/biblioteca_props/_catalogo.png` com todos os objetos (contorno laranja = desenhado pela IA); `python -m humor.revisar_props --apagar nome1,nome2` apaga os ruins (os da instalacao sao protegidos).

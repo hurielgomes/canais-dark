@@ -8,7 +8,9 @@ SCHEMA_EXEMPLO = {
         "ideia_central": "a chuva vira calendario: um calendario de 100 dias vai sendo marcado enquanto a agua sobe pela tela",
         "elementos_do_video": ["calendario", "nivel", "tela_celular"],
         "por_que": "o assunto e sobre dias passando e algo que cresce; so por isso calendario e nivel de agua",
-        "cenario_base": "parede", "cor": "azul"},
+        "cenario_base": "parede", "cor": "azul",
+        "objetos": [{"ref": "porta", "descricao": "porta de madeira marrom fechada com macaneta dourada, vista de frente", "maior_dimensao_m": 2.1, "local": "chao"},
+                    {"ref": "campainha", "descricao": "placa branca pequena com botao redondo vermelho", "maior_dimensao_m": 0.12, "local": "parede"}]},
     "cenas": [
         {"n": 1, "foco": "personagem", "cenario": "parede", "cor": "azul", "hora": "noite",
          "personagens": [{"quem": "A", "slot": "centro", "expr": "nervoso", "eventos": [{"em": "rio", "expr": "chocado"}]}],
@@ -38,6 +40,7 @@ PASSO 1 - "conceito_visual" (obrigatorio, vem ANTES das cenas): leia a narracao 
  - "ideia_central": em uma frase, como ESTE assunto vira imagem (a imagem recorrente do video);
  - "elementos_do_video": quais ELEMENTOS visuais (lista abaixo) este assunto realmente pede, e "por_que" (uma frase). Pode ser lista vazia.
  - "cenario_base" e "cor": o lugar e a cor dominante.
+ - "objetos": o LIVRO DE OBJETOS do video: cada objeto que aparece em 2 ou mais cenas, ou que e central, e definido UMA vez aqui ("ref", "descricao" visual curta, "maior_dimensao_m", "local"). Nas cenas, use so o "ref" (nunca descreva de novo): o mesmo objeto tem o mesmo desenho em todo o video.
 Elementos so entram quando AGREGAM: informacao (quanto, quando, quem), prova, humor ou tensao. NAO use contador, grafico ou qualquer elemento por habito; muitos videos nao precisam de nenhum. \
 Se a fala nao traz quantidade, passagem de tempo, conversa, comparacao ou noticia, prefira personagens, objetos e reacoes.
 
@@ -68,24 +71,28 @@ REGRAS DAS CENAS
    - "dialogo": 2 personagens conversando, ate 1 objeto. "ambiente": sem protagonista, ate 4 objetos. "grupo": ate 3 personagens, ate 1 objeto.
 3. CENARIO COERENTE: use o cenario do ASSUNTO e MANTENHA em todas as cenas; so mude de lugar quando a narracao disser que mudou. "parede" e o padrao para interiores e reformas (parede lisa + piso). "abstrato" so em cenas de elemento/numeros.
 4. ESCALA REAL: para cada objeto informe "maior_dimensao_m" (maior medida real em METROS; o personagem tem 1.7): porta 2.1, geladeira 1.8, sofa 2.0, mesa 1.5, cadeira 0.9, carro 4.0, lata de tinta 0.3, celular 0.15, campainha 0.12, copo 0.12, bomba 0.35. Use "destaque": true no objeto-chave.
-5. ONDE FICA CADA OBJETO ("local"): "chao", "parede" (campainha, quadro, relogio; informe "y_m" = altura do chao em metros, ex.: 1.3) ou "ar". Objeto que pertence a outro usa "junto_de": "<ref ou personagem1>" e "lado": "cima|esq|dir". Nao coloque dois objetos no mesmo lugar nem objetos em cima de personagens; na duvida, use menos.
-6. Props: "ref" em snake_case sem acento. Se o objeto esta em OBJETOS EXISTENTES e faz sentido, use esse nome e NAO escreva "novo". Se nao existe, escreva "novo" com uma descricao visual curta (cor, forma, partes, vista de frente) e um "ref" proprio (nunca "novo" como nome).
+5. ONDE FICA CADA OBJETO ("local"): "chao" (apoiado no piso: moveis, maquinas, portas, qualquer coisa grande), "parede" (SO objetos pequenos presos na parede, ate 0.9 m: campainha, quadro, relogio, interruptor, painel; informe "y_m" = altura do chao, ex.: 1.3) ou "ar" (SO o que voa, cai ou flutua de verdade; use junto de uma acao flutuar/queda). Maquina, dispensador, balcao e movel NUNCA ficam na parede nem no ar. Objeto que pertence a outro usa "junto_de": "<ref ou personagem1>" e "lado": "cima|esq|dir". Nao coloque dois objetos no mesmo lugar nem objetos em cima de personagens; na duvida, use menos.
+   "destaque": true = ESTRELA da cena: o objeto fica grande e no centro da imagem (palco), sem seguir a altura real. Objetos de contexto (sem destaque) seguem tamanho e altura reais.
+6. Props: "ref" em snake_case sem acento. Se o objeto esta em OBJETOS EXISTENTES e o desenho descrito ao lado e o que voce quer, use esse nome e NAO escreva "novo". Cuidado com palavras de dois sentidos (botao de roupa x botao de apertar, banco de sentar x banco financeiro): se o desenho existente nao e o que a historia pede, crie um ref novo (ex.: botao_de_apertar) com "novo". Se nao existe, escreva "novo" com uma descricao visual curta (cor, forma, partes, vista de frente) e um "ref" proprio (nunca "novo" como nome).
 7. Personagens: "A" e o mascote; B, C e D sao coadjuvantes. Varie quem aparece e a posicao. EXPRESSOES: base neutro/sorrindo/feliz/pensativo/confuso; deslumbrado, chocado, bravo, morto, zonzo so nos picos (no maximo 1 a cada 3 cenas).
 8. Tempo: "em" = palavra da narracao (copie a palavra como esta no texto); "fim" = palavra em que termina; tambem vale "inicio", "meio", "fim" ou segundos ("2.5s").
-9. Texto na tela ("texto"): palavras de impacto curtas (ate 3, MAIUSCULAS) so nos picos. Efeitos (gags): no maximo 4 por cena; informe "alvo" (ref do objeto ou "personagem1") em explosao, anel_choque, fumaca, brilhos, seta e aura.
+9. SONS E VOZES viram imagem: quando algo "chamou", "tocou", "gritou" ou "disse", use um balao do proprio objeto/personagem (elemento "balao" com "alvo" = ref do objeto, texto curto como "SENHA 7!") ou texto/onomatopeia; nunca deixe um som sem imagem.
+   Narracao abstrata ou metaforica: mostre a acao literal mais simples e a REACAO do personagem; nao ilustre metafora com objetos soltos. Se uma frase for um comentario/explicacao sem imagem possivel, use um cartao com a ideia em 3 a 6 palavras ou so o personagem reagindo.
+9b. Texto na tela ("texto"): palavras de impacto curtas (ate 3, MAIUSCULAS) so nos picos. Efeitos (gags): no maximo 4 por cena; informe "alvo" (ref do objeto ou "personagem1") em explosao, anel_choque, fumaca, brilhos, seta e aura.
 10. "destaques": 1 a 3 palavras-chave (amarelas na legenda). "chip" (ate 3 palavras) so quando ajuda. Acoes de movimento (flutuar, queda, atravessar, pular) ja trocam a pose sozinhas.
 11. Cena 1: considere um "titulo" de gancho (com "faixa" se houver spoiler). Ultima cena (pergunta ao publico): "enquete" com 3 a 5 respostas criativas OU o efeito "comentario" com UMA palavra que apareca na narracao. Nunca reaproveite palavras de outros videos."""
 
 
 def prompt_direcao(roteiro, duracoes, palavras_cena, canal):
-    objetos = [n for n in props_lib.listar() if not n.startswith('_')]
+    ind = props_lib.indice()
+    objetos = [(n + (' (' + ind[n]['descricao'] + ')' if ind.get(n, {}).get('descricao') else '')) for n in props_lib.listar() if not n.startswith('_')]
     blocos = []
     for i, c in enumerate(roteiro['cenas'], 1):
         blocos.append('CENA %d (%.1f s): %s' % (i, duracoes[i - 1], c['narracao'].strip()))
     mascote = canal.get('humor_personagem', 'A')
     return '\n\n'.join([REGRAS,
         'CATALOGO:\n' + json.dumps(V.catalogo_para_prompt(), ensure_ascii=False, indent=1),
-        'OBJETOS EXISTENTES (use estes nomes em "ref" quando servirem): ' + ', '.join(objetos),
+        'OBJETOS EXISTENTES (ref e, entre parenteses, o que o desenho mostra; use o ref so se o desenho serve): ' + '; '.join(objetos),
         'MASCOTE DESTE CANAL: ' + str(mascote) + (('. Elenco de apoio permitido: ' + ', '.join(canal['humor_elenco'])) if canal.get('humor_elenco') else ''),
         'FORMATO (exemplo com conceito_visual e 3 cenas de tipos diferentes; copie a estrutura, nao o conteudo):\n' + json.dumps(SCHEMA_EXEMPLO, ensure_ascii=False),
         'TITULO DO VIDEO: ' + str(roteiro.get('titulo', '')),

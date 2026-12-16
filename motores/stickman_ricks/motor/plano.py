@@ -48,6 +48,7 @@ def frame_da_palavra(palavras, i):
 
 
 import copy
+from . import ancora as ANC
 
 def ajustar_falas(planos, palavras, trechos, total):
     """O falante precisa estar na tela e em foco durante a própria fala (só ele mexe a boca)."""
@@ -138,14 +139,7 @@ def compilar(direcao, palavras, duracao_s, camera_perfil="suave", trechos=None):
     trechos = trechos or []
     plan_in = ajustar_falas(direcao["planos"], palavras, trechos, total) if trechos else direcao["planos"]
     planos = dividir(plan_in, palavras, total)
-    if any(a["sentado"] == "chao" for p in planos for a in p["atores"]):     # o kit só desenha "sentado" com as pernas penduradas: o pufe baixo faz a pose valer para "no chão"
-        biblia["objetos"] = [o for o in biblia["objetos"] if o["id"] != "pufe_auto"] + [{"id": "pufe_auto", "partes": [
-            {"forma": "cilindro", "tam": [.62, .36, .62], "pos": [0, .18, 0], "rot": [0, 0, 0], "cor": "#8e4a5a", "brilho": False},
-            {"forma": "cilindro", "tam": [.5, .05, .5], "pos": [0, .37, 0], "rot": [0, 0, 0], "cor": "#b0637a", "brilho": False}]}]
-        for p in planos:
-            p["objetos"] = [o for o in p["objetos"] if o["id"] != "pufe_auto"] + [
-                {"id": "pufe_auto", "x": a["x"], "y": 0.0, "z": a["z"], "escala": 1.0, "anim": "nenhum", "na_palavra": p["palavra"], "para": None, "segurado_por": None}
-                for a in p["atores"] if a["sentado"] == "chao"]
+    ANC.definir_autos(biblia)                                                  # cadeira, mesinha e pufe automáticos (nada flutua)
     falas_por_ator = {}
     for t in trechos:
         if t.get("env") and t.get("quem"): falas_por_ator.setdefault(t["quem"], []).append(t)
@@ -153,6 +147,8 @@ def compilar(direcao, palavras, duracao_s, camera_perfil="suave", trechos=None):
     for n, p in enumerate(planos):
         sid, a, b = p["sid"], p["a"], p["b"]
         ic, cen = cens[p["cenario"]]
+        p = ANC.preparar(p, cen, biblia)
+        planos[n] = p
         sx = ic * 60
         atores = [dict(x) for x in p["atores"]]
         separar(atores)
@@ -204,14 +200,16 @@ def compilar(direcao, palavras, duracao_s, camera_perfil="suave", trechos=None):
         # ---- alvo da câmera
         foco_at = next((x for x in atores if x["id"] == p["foco"]), None)
         foco_ob = next((x for x in p["objetos"] if x["id"] == p["foco"]), None)
-        cam = p["camera"]
-        if cam == "macro" and not foco_ob: foco_ob = p["objetos"][0] if p["objetos"] else None
-        if cam == "macro" and not foco_ob: cam = "close"
-        if not foco_at and not foco_ob:
+        cam = p["camera"]; alvo_peca = p.get("alvo_peca"); yb = p.get("yaw_base", 0.0)
+        if cam == "macro" and not foco_ob and not alvo_peca: foco_ob = p["objetos"][0] if p["objetos"] else None
+        if cam == "macro" and not foco_ob and not alvo_peca: cam = "close"
+        if not foco_at and not foco_ob and not alvo_peca:
             foco_at = atores[0] if atores else None
             foco_ob = None if foco_at else p["objetos"][0]
         hw, fov = ENQ[cam]
-        if cam in ("conjunto", "aberto") and atores:
+        if alvo_peca and not foco_at:
+            alvo = [alvo_peca["x"], alvo_peca["y"], alvo_peca["z"]]; hw = max(hw, .6)
+        elif cam in ("conjunto", "aberto") and atores:
             xs = [x["x"] for x in atores] + [x["x"] for x in p["objetos"]]
             cx = (min(xs) + max(xs)) / 2
             hw = max(hw, (max(xs) - min(xs)) / 2 + .5)
@@ -240,6 +238,7 @@ def compilar(direcao, palavras, duracao_s, camera_perfil="suave", trechos=None):
             if cam == "revelar": d = dist * lerp(K["rev0"], K["rev1"], easeout(u * 1.4)); look[1] = lerp(alvo[1] - .35, alvo[1], easeout(u * 1.4))
             if cam == "subir": look[1] = lerp(alvo[1] - .8, alvo[1], easeout(u * 1.8)); d *= lerp(.85, 1.0, u)
             if cam == "seguir" and foco_at: look[0] = estado_ator(foco_at, int(clamp(f, a, b)))["x"] - sx
+            yaw += yb
             y = look[1] + (.55 if cam in ("aberto", "conjunto") else .12) + (.35 if cam == "macro" else 0)
             pos = [look[0] + d * math.sin(math.radians(yaw)), y, look[2] + d * math.cos(math.radians(yaw))]
             if cen["tipo"] == "interior": pos = [clamp(pos[0], -4.6, 4.6), clamp(pos[1], .35, 4.1), pos[2]]
@@ -261,15 +260,6 @@ def compilar(direcao, palavras, duracao_s, camera_perfil="suave", trechos=None):
         objetos[sid] = []
         for o in p["objetos"]:
             dono = next((x for x in atores if x["id"] == o["segurado_por"]), None)
-            if cam != "macro" and o["id"] != p["foco"] and atores:               # objeto grande/na frente do rosto atrapalha: encolhe e desvia
-                tam = objeto_tam(biblia, o["id"]) * o["escala"]
-                if tam > .8: o["escala"] = round(o["escala"] * .8 / tam, 3); tam = .8
-                cobre = lambda cx: any(abs(cx - x["x"]) < .45 and o["z"] > x["z"] - .15 and o["y"] + tam > .9 and o["y"] < 1.9 for x in atores)
-                if not dono and cobre(o["x"]):
-                    cands = [round(o["x"] + d, 3) for d in (.6, -.6, 1.0, -1.0, 1.4, -1.4)]
-                    livre = next((c for c in cands if abs(c) <= 1.7 and not cobre(c)), None)
-                    if livre is not None: o["x"] = livre
-                    else: o["y"] = 0.0                                          # sem espaço lateral: fica no chão, abaixo dos rostos
             item = dict(o, f0=fw(o["na_palavra"]), a=p["base_a"], b=p["base_b"])
             if dono:
                 item["trilha"] = {f: [estado_ator(dono, f)["x"] - sx + .32, .85, estado_ator(dono, f)["z"] + .16] for f in quadros[sid]}

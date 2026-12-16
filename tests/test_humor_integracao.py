@@ -210,5 +210,33 @@ class ElementosVisuais(unittest.TestCase):
         self.assertEqual([x["cenario"] for x in out], ["parque", "parque"])
 
 
+class SemanticaDosObjetos(unittest.TestCase):
+    def _pl(self, props, narr="A maquina chamou a senha sete e o painel acendeu.", elementos=None, canal=None):
+        pal = tempos.por_peso(narr, 5.0, 0.3)
+        cena = {"foco": "objeto", "personagens": [{"quem": "A"}], "props": props, "elementos": elementos or []}
+        return compilar.compilar_cena(cena, pal, 5.0, 1080, 1920, {p["ref"]: props_lib.svg("porta") for p in props}, "", canal or {"humor_ritmo": False, "humor_som": False}, [], 1)
+
+    def test_objeto_grande_nao_fica_na_parede_nem_no_ar(self):
+        pl = self._pl([{"ref": "dispensador", "maior_dimensao_m": 1.1, "local": "parede", "y_m": 1.4}, {"ref": "maquina", "maior_dimensao_m": 1.6, "local": "ar"},
+                       {"ref": "painel", "maior_dimensao_m": 0.5, "local": "parede", "y_m": 2.2}, {"ref": "balao_voador", "maior_dimensao_m": 1.2, "local": "ar", "acoes": [{"tipo": "flutuar", "em": "senha"}]}])
+        loc = {p["id"]: p["local"] for p in pl["props"]}
+        self.assertEqual((loc["dispensador"], loc["maquina"], loc["painel"], loc["balao_voador"]), ("chao", "chao", "parede", "ar"))
+
+    def test_livro_de_objetos_mesmo_desenho_em_todas_as_cenas(self):
+        conc = {"objetos": [{"ref": "maquina_senha", "descricao": "maquina cinza de senhas com tela vermelha", "maior_dimensao_m": 1.6, "local": "chao"}]}
+        d = [{"props": [{"ref": "maquina_senha"}]}, {"props": [{"ref": "maquina_senha", "novo": "maquina diferente toda azul"}]}]
+        n = compilar.normalizar_props(d, [], conc)
+        self.assertEqual(n[0]["props"][0]["novo"], conc["objetos"][0]["descricao"]); self.assertEqual(n[1]["props"][0]["novo"], conc["objetos"][0]["descricao"])
+        self.assertEqual((n[0]["props"][0]["maior_dimensao_m"], n[0]["props"][0]["local"]), (1.6, "chao"))
+
+    def test_balao_de_objeto_resolve_alvo_aproximado(self):
+        pl = self._pl([{"ref": "maquina_de_senha", "maior_dimensao_m": 1.6}], elementos=[{"tipo": "balao", "alvo": "maquina", "texto": "SENHA 7!", "em": "maquina"}])
+        self.assertEqual([g for g in pl["gags"] if g["tipo"] == "balao"][0]["alvo"], "maquina_de_senha")
+
+    def test_revisar_protege_objetos_da_instalacao(self):
+        from humor import revisar_props
+        revisar_props.apagar(["porta"]); self.assertTrue((props_lib.AQUI / "porta.svg").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

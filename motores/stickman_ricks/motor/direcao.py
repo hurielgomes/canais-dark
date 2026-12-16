@@ -25,6 +25,7 @@ ELENCO: cada personagem com silhueta inconfundível (roupa + cor + chapéu/cabel
 CENARIOS: um para cada lugar da história (2 a 6). tipo "interior" ou "exterior"; ceu: {V.CEUS}.
  Use a luz como emoção: "dia" = seguro/comum, "entardecer" = tensão leve, "noite" = perigo ou intimidade.
  pecas disponíveis: {V.PECAS}
+ Porta, janela, quadro e relógio ficam na parede (o motor cola na parede mais próxima). Cada cenário precisa ter as peças que a história usa (uma porta se alguém vai até a porta; uma mesa se há notebook ou papéis).
  Coordenadas em metros: x de -4 a 4 (esquerda/direita), z de -5 (fundo) a 2 (perto da câmera). Os atores ficam em z≈0:
  não coloque peça grande entre z=-0.8 e z=1 perto de x=0. Use 10 a 22 peças por cenário: fundo, meio e 2 em primeiro plano (z 1.2 a 2, |x| 1.3 a 2.2).
  placas: 1 ou 2 por cenário, texto curto (piada ou informação). No vídeo todo, 3 a 6 placas.
@@ -76,15 +77,21 @@ na_mao (opcional): {V.NA_MAO}
 anim de objeto: {V.ANIMS}
 efeitos: {V.EFEITOS}
 ATUAÇÃO: em plano close/medio dê 2 ou 3 "mudancas" de expressão (a cara muda a cada 0,3 a 0,8 s conforme o sentido). Piada ou virada => plano de reação de outro personagem.
-Objetos pequenos que o personagem usa vão em "segurado_por" ou na_mao; nunca ponha objeto na frente do rosto de alguém.
+LUGAR (o cenário é 3D de verdade; nada flutua):
+- Todo objeto é APOIADO: em uma peça do cenário ("sobre":"peca:mesa"), na mão ("segurado_por") ou no chão ("sobre":"chao"). O motor encosta o objeto na peça mais próxima, então diga qual.
+  Só use anim "flutuar" quando o objeto deve pairar DE PROPÓSITO (magia, tempo parado, ideia abstrata).
+- PARTES de uma peça (maçaneta, trinco, tela, teclado, gaveta, ponteiro) NÃO são objetos. Para mostrar a maçaneta use camera "macro" com foco "peca:porta"; para a tela, foco "peca:computador".
+- Para o personagem ir a um lugar use "perto":"peca:porta" (ele aparece ao lado da peça, de frente) ou "anda_para":"peca:porta". Nunca invente coordenadas para chegar numa peça.
+- "sentado":true já coloca uma cadeira embaixo dele (não crie objeto de cadeira); "chao" usa um pufe baixo.
+- Objetos pequenos que o personagem usa vão em "segurado_por" ou na_mao; nunca ponha objeto na frente do rosto de alguém.
 Posições: atores com x entre -0.75 e 0.75 e z entre -1.2 e 0.5, separados por pelo menos 0.55. anda_para=[x,z] para caminhar;
 entra="esquerda"|"direita" para entrar andando. "sentado": false | true (cadeira/sofá) | "chao". "mudancas" são ações no MEIO do plano, presas à palavra exata.{rot}
 Primeiro plano começa na palavra {ini}. Todo plano tem ao menos um ator ou um objeto em foco.
 
 Responda SOMENTE JSON:
 {{"planos":[{{"palavra":{ini},"cenario":"id","camera":"close","foco":"id de ator ou objeto",
-"atores":[{{"id":"..","x":-0.3,"z":0,"expr":"shock","esq":"up","dir":"point","na_mao":null,"anda_para":null,"entra":null,"sentado":false}}],
-"objetos":[{{"id":"..","x":0.4,"y":0,"z":0.2,"escala":1,"anim":"cair","na_palavra":{ini},"para":null,"segurado_por":null}}],
+"atores":[{{"id":"..","x":-0.3,"z":0,"expr":"shock","esq":"up","dir":"point","na_mao":null,"anda_para":null,"perto":null,"entra":null,"sentado":false}}],
+"objetos":[{{"id":"..","x":0.4,"y":0,"z":0.2,"escala":1,"anim":"cair","na_palavra":{ini},"para":null,"segurado_por":null,"sobre":"peca:mesa"}}],
 "efeitos":[{{"tipo":"exclamacao","na_palavra":{ini},"em":"id"}}],
 "mudancas":[{{"na_palavra":{ini + 2},"ator":"..","expr":"laugh","esq":"hip","dir":"up"}}]}}]}}"""
 
@@ -118,7 +125,22 @@ def _um(v, lista, d):
 
 
 def _id(v):
-    return re.sub(r"[^a-z0-9_]+", "_", str(v).lower()).strip("_")[:40]
+    import unicodedata
+    t = unicodedata.normalize("NFKD", str(v).lower()).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9_]+", "_", t).strip("_")[:40]
+
+
+def _curto(texto, limite=44):
+    """corta em fim de palavra (nunca no meio dela)."""
+    t = re.sub(r"\s+", " ", str(texto)).strip()
+    if len(t) <= limite: return t
+    return t[:limite].rsplit(" ", 1)[0] if " " in t[:limite] else t[:limite]
+
+
+def _peca_ref(v):
+    """'peca:porta' / 'peca_porta' -> 'peca:porta' (se a peça existir no catálogo)."""
+    m = re.match(r"peca[:_]([a-z0-9_]+)$", _id(v)) if v else None
+    return f"peca:{m.group(1)}" if m and m.group(1) in V.PECAS else None
 
 
 def validar_biblia(b, obrigatorios=None):
@@ -145,12 +167,20 @@ def validar_biblia(b, obrigatorios=None):
         pecas = [{"peca": p["peca"], "x": _num(p.get("x"), -7, 7), "z": _num(p.get("z"), -12, 2.5), "escala": _num(p.get("escala"), .3, 2.5, 1),
                   "cor": _cor(p.get("cor"), None), "giro": _num(p.get("giro"), -180, 180)}
                  for p in c.get("pecas", [])[:30] if p.get("peca") in V.PECAS]
+        if c.get("tipo") == "interior":                                   # porta, janela, quadro e relógio nunca ficam no meio da sala
+            for p in pecas:
+                if p["peca"] in ("porta", "janela", "quadro", "relogio"):
+                    d = {"fundo": abs(p["z"] + 4.94), "esq": abs(p["x"] + 4.94), "dir": abs(p["x"] - 4.94)}
+                    w = min(d, key=d.get)
+                    if w == "fundo": p["z"], p["giro"] = -4.94, 0.0
+                    elif w == "esq": p["x"], p["giro"], p["z"] = -4.94, 90.0, max(-4.0, min(2.0, p["z"]))
+                    else: p["x"], p["giro"], p["z"] = 4.94, 270.0, max(-4.0, min(2.0, p["z"]))
         if len(pecas) < 5:
             raise ValueError(f"cenário {c.get('id')} precisa de pelo menos 5 peças da lista")
         cenarios.append({"id": _id(c["id"]), "tipo": _um(c.get("tipo"), ["interior", "exterior"], "exterior"), "ceu": _um(c.get("ceu"), V.CEUS, "dia"),
                          "cor_parede": _cor(c.get("cor_parede"), "#d7bfa2"), "cor_chao": _cor(c.get("cor_chao"), "#8a7a64"), "pecas": pecas,
-                         "placas": [{"texto": str(p.get("texto", ""))[:36], "x": _num(p.get("x"), -3, 3), "y": _num(p.get("y"), 1, 3.8, 2.6),
-                                     "z": _num(p.get("z"), -4.8, -2.6, -3), "cor": _cor(p.get("cor"), "#b8282b")}
+                         "placas": [{"texto": _curto(p.get("texto", "")), "x": _num(p.get("x"), -3, 3), "y": _num(p.get("y"), 1, 3.8, 2.6),
+                                     "z": -4.85 if _num(p.get("z"), -4.8, -2.6, -3) < -3.8 else _num(p.get("z"), -4.8, -2.6, -3), "cor": _cor(p.get("cor"), "#b8282b")}
                                     for p in c.get("placas", [])[:3] if p.get("texto")]})
     objetos = []
     for o in b.get("objetos", [])[:30]:
@@ -186,9 +216,10 @@ def validar_planos(r, biblia, ini, fim, lacunas):
                 lacunas.append(f"ator desconhecido: {i}")
                 continue
             alvo = a.get("anda_para")
-            A.append({"id": i, "x": _num(a.get("x"), -1.1, 1.1), "z": _num(a.get("z"), -2, .8), "expr": _um(a.get("expr"), V.EXPR, "neutral"),
+            ref = _peca_ref(alvo) if isinstance(alvo, str) else None
+            A.append({"id": i, "perto": _peca_ref(a.get("perto")), "x": _num(a.get("x"), -1.1, 1.1), "z": _num(a.get("z"), -2, .8), "expr": _um(a.get("expr"), V.EXPR, "neutral"),
                       "esq": _um(a.get("esq"), V.BRACOS, "hang"), "dir": _um(a.get("dir"), V.BRACOS, "hang"), "na_mao": _um(a.get("na_mao"), V.NA_MAO, None),
-                      "anda_para": [_num(alvo[0], -1.1, 1.1), _num(alvo[1], -2, .8)] if isinstance(alvo, list) and len(alvo) == 2 else None,
+                      "anda_para": ref or ([_num(alvo[0], -1.1, 1.1), _num(alvo[1], -2, .8)] if isinstance(alvo, list) and len(alvo) == 2 else None),
                       "entra": _um(a.get("entra"), ["esquerda", "direita"], None), "sentado": ("chao" if a.get("sentado") == "chao" else bool(a.get("sentado")))})
         for o in p.get("objetos") or []:
             i = _id(o.get("id"))
@@ -199,7 +230,8 @@ def validar_planos(r, biblia, ini, fim, lacunas):
             O.append({"id": i, "x": _num(o.get("x"), -2, 2, .4), "y": _num(o.get("y"), 0, 3.5), "z": _num(o.get("z"), -2.5, 1.2), "escala": _num(o.get("escala"), .3, 3, 1),
                       "anim": _um(o.get("anim"), V.ANIMS, "nenhum"), "na_palavra": int(_num(o.get("na_palavra"), ini, fim - 1, w)),
                       "para": [_num(v, -4, 4) for v in para[:3]] if isinstance(para, list) and len(para) >= 3 else None,
-                      "segurado_por": _id(o["segurado_por"]) if _id(o.get("segurado_por")) in atores else None})
+                      "segurado_por": _id(o["segurado_por"]) if _id(o.get("segurado_por")) in atores else None,
+                      "sobre": _peca_ref(o.get("sobre")) or ("chao" if _id(o.get("sobre")) == "chao" else None)})
         for e in p.get("efeitos") or []:
             if e.get("tipo") in V.EFEITOS:
                 E.append({"tipo": e["tipo"], "na_palavra": int(_num(e.get("na_palavra"), ini, fim - 1, w)), "em": _id(e.get("em"))})

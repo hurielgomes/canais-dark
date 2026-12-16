@@ -152,14 +152,18 @@ FX.lista = (g, p, t, c) => {
 /* ---- balao de fala / pensamento / grito, colado em um personagem ou objeto ---- */
 FX.balao = (g, p, t, c) => {
   if (!vivo(p, t, 0.4)) return; const a = c.pos(p.alvo, p); if (!a) return; const lin = quebrar(String(p.texto || ''), 14), s = 0.058 * c.U * (p.grande ? 1.3 : 1), w = Math.max(...lin.map(l => l.length)) * s * 0.62 + s * 1.4, h = lin.length * s * 1.15 + s * 1.1;
-  const z = c.zoom || 1, sp = c.tela ? c.tela(a.x, a.top != null ? a.top : a.y - a.h) : { x: a.x, y: a.top != null ? a.top : a.y - a.h }, dir = p.lado ? (p.lado === 'esq' ? -1 : 1) : (sp.x < c.W / 2 ? 1 : -1);
-  let bx = sp.x + dir * w * 0.18, by = sp.y - h * 0.65; c.baloes = c.baloes || [];
+  const z = c.zoom || 1, topo = a.top != null ? a.top : a.y - a.h, sp = c.tela ? c.tela(a.x, topo) : { x: a.x, y: topo }, dir = p.lado ? (p.lado === 'esq' ? -1 : 1) : (sp.x < c.W / 2 ? 1 : -1);
+  let bx = sp.x + dir * w * 0.22, by = sp.y - h * 0.5 - s * 1.5; c.baloes = c.baloes || [];
+  bx = Math.min(c.W - 0.04 * c.W - w / 2, Math.max(0.04 * c.W + w / 2, bx));                       // o balao fica dentro da tela; a ponta continua apontando para quem fala
   c.baloes.forEach(q => { if (Math.abs(bx - q.x) < (w + q.w) / 2 && Math.abs(by - q.y) < (h + q.h) / 2) by = q.y - (h + q.h) / 2 - 0.01 * c.H; });
   c.baloes.push({ x: bx, y: by, w, h });
-  const gg = el('g', { transform: `translate(${bx} ${by}) scale(${ent(p, t)})`, opacity: saida(p, t, 0.4) }, g), tipo = p.tipo || 'fala';
-  if (tipo === 'pensamento') { el('circle', { cx: -dir * w * 0.18, cy: h * 0.75, r: s * 0.22, fill: '#fff', stroke: OUT, 'stroke-width': s * 0.1 }, gg); el('circle', { cx: -dir * w * 0.1, cy: h * 0.55, r: s * 0.34, fill: '#fff', stroke: OUT, 'stroke-width': s * 0.1 }, gg); }
-  else el('path', { d: `M${-dir * w * 0.2} ${h * 0.4} L${-dir * w * 0.3} ${h * 0.85} L${dir * w * 0.02} ${h * 0.4} Z`, fill: '#fff', stroke: OUT, 'stroke-width': s * 0.1, 'stroke-linejoin': 'round' }, gg);
+  const tipo = p.tipo || 'fala', gg = el('g', { transform: `translate(${bx} ${by}) scale(${ent(p, t)})`, opacity: saida(p, t, 0.4) }, g);
+  const tx = sp.x - bx, ty = sp.y - by - s * 0.15;     // ponta = topo da cabeca de quem fala (em relacao ao centro do balao)
+  const bxb = clamp(tx * 0.55, -w * 0.3, w * 0.3), bw = s * 0.55;
+  if (tipo === 'pensamento') { for (let i = 1; i <= 2; i++) { const f = i / 3; el('circle', { cx: lerp(bxb, tx, f), cy: lerp(h / 2, ty, f) + s * 0.1, r: s * (0.36 - i * 0.1), fill: '#fff', stroke: OUT, 'stroke-width': s * 0.1 }, gg); } }
+  else { el('path', { d: `M${bxb - bw} ${h / 2 - s * 0.1} L${tx} ${ty} L${bxb + bw} ${h / 2 - s * 0.1} Z`, fill: tipo === 'grito' ? '#fff2a8' : '#fff', stroke: OUT, 'stroke-width': s * 0.1, 'stroke-linejoin': 'round' }, gg); }
   el('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: tipo === 'pensamento' ? h * 0.5 : s * 0.5, fill: tipo === 'grito' ? '#fff2a8' : '#fff', stroke: OUT, 'stroke-width': s * 0.12 }, gg);
+  if (tipo !== 'pensamento') el('rect', { x: bxb - bw + s * 0.07, y: h / 2 - s * 0.16, width: bw * 2 - s * 0.14, height: s * 0.24, fill: tipo === 'grito' ? '#fff2a8' : '#fff' }, gg);   // apaga a linha entre o balao e a ponta
   lin.forEach((l, i) => T(gg, 0, -h / 2 + s * (1.0 + i * 1.15), s, OUT, l, { stroke: 'none' }));
 };
 /* ---- titulo do gancho (2 linhas: a segunda em destaque) + faixa opcional ---- */

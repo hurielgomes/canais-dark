@@ -53,9 +53,15 @@ def preparar(plano, work):
     (web / "textures.js").write_text(base + f"""
 for (const [n, [texto, cor]] of Object.entries({json.dumps(placas, ensure_ascii=False)})) TEXTURES[n] = () => C(1024, 320, (g, w, h) => {{
   g.fillStyle = cor; g.fillRect(0, 0, w, h); g.strokeStyle = '#f0c75a'; g.lineWidth = 18; g.strokeRect(16, 16, w - 32, h - 32);
-  let s = 150; do {{ g.font = 'bold ' + s + 'px sans-serif'; s -= 4; }} while (g.measureText(texto).width > w - 110 && s > 40);
+  let L = [texto];                                         // texto longo quebra em 2 linhas, no espaço mais perto do meio
+  if (texto.length > 16 && texto.includes(' ')) {{ let m = texto.length / 2, best = -1, bd = 1e9;
+    for (let i = 0; i < texto.length; i++) if (texto[i] === ' ' && Math.abs(i - m) < bd) {{ bd = Math.abs(i - m); best = i; }}
+    L = [texto.slice(0, best), texto.slice(best + 1)]; }}
+  let s = 150; const larg = () => Math.max(...L.map(l => g.measureText(l).width));
+  do {{ g.font = 'bold ' + s + 'px sans-serif'; s -= 4; }} while ((larg() > w - 110 || s * L.length * 1.08 > h - 70) && s > 20);
   g.fillStyle = '#fff'; g.strokeStyle = '#1c1410'; g.lineWidth = 12; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.strokeText(texto, w / 2, h / 2 + 6); g.fillText(texto, w / 2, h / 2 + 6); }});
+  const passo = (s + 4) * 1.08;
+  L.forEach((l, i) => {{ const y = h / 2 + 6 + (i - (L.length - 1) / 2) * passo; g.strokeText(l, w / 2, y); g.fillText(l, w / 2, y); }}); }});
 """, encoding="utf-8")
     (data / "plan.json").write_text(json.dumps({k: v for k, v in plano.items() if k != "quadros"}, ensure_ascii=False), encoding="utf-8")
     for p in (KIT / "blender" / "parts").glob("*.py"):

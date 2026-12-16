@@ -114,6 +114,11 @@ def compilar_cena(cena, palavras, dur, W, H, props_svg, fonte_uri='', canal=None
         if m: pr['m'] = round(min(15.0, max(0.02, float(m))), 3)
         pr['local'] = V.escolher(p.get('local'), V.LOCAIS, {'solo': 'chao', 'piso': 'chao', 'teto': 'ar', 'alto': 'ar', 'voando': 'ar', 'mural': 'parede', 'fixo_na_parede': 'parede'}, None)
         if not pr['local'] and str(pr['slot']).startswith('ar_'): pr['local'] = 'ar'
+        mov = {a_.get('tipo') for a_ in (p.get('acoes') or []) if isinstance(a_, dict)}
+        if pr['local'] == 'parede' and (pr.get('m') or 0) > 0.9:      # objeto de parede e pequeno; maquina/movel grande fica no chao
+            L.append({'onde': onde + ' prop', 'pedido': f"{ref} local=parede ({pr['m']} m)", 'usado': 'chao (objeto grande nao fica pendurado na parede)'}); pr['local'] = 'chao'; p = dict(p); p.pop('y_m', None)
+        elif pr['local'] == 'ar' and (pr.get('m') or 0) > 0.8 and not (mov & {'flutuar', 'queda', 'atravessar', 'pular', 'entra_cai', 'girar'}):
+            L.append({'onde': onde + ' prop', 'pedido': f"{ref} local=ar ({pr['m']} m)", 'usado': 'chao (objeto grande nao flutua sem motivo)'}); pr['local'] = 'chao'
         if _num(p.get('y_m')) is not None: pr['y_m'] = _num(p.get('y_m'))
         pr['destaque'] = bool(p.get('destaque'))
         if pr['local'] == 'parede': pr['z'] = 'fundo'
@@ -247,7 +252,7 @@ def _relevante(ref, p, canal):
 
 
 TOPO = ('calendario', 'grade', 'relogio', 'termometro', 'placar', 'linha_do_tempo', 'titulo', 'contador', 'medidor', 'barra')
-ALVO_TIPOS = ('explosao', 'anel_choque', 'fumaca', 'brilhos', 'seta', 'aura')
+ALVO_TIPOS = ('explosao', 'anel_choque', 'fumaca', 'brilhos', 'seta', 'aura', 'balao')
 
 
 def _fim_min(spec, palavras, dur, t0, minimo):
@@ -349,9 +354,12 @@ def _ref_de_descricao(desc):
     return '_'.join(toks[:3]) or 'objeto'
 
 
-def normalizar_props(direcoes, lacunas=None):
+def normalizar_props(direcoes, lacunas=None, conceito=None):
     """Aceita variacoes do formato da IA: objeto novo escrito como {"ref": "novo", "descricao": "..."} vira um nome proprio (a partir da descricao),
     e junto_de apontando para "novo" passa a apontar para esse nome. Descricoes iguais dao o mesmo nome (o desenho e reaproveitado)."""
+    biblia = {}
+    for o in ((conceito or {}).get('objetos') or []):      # objetos definidos UMA vez no conceito visual (mesmo desenho em todas as cenas)
+        if isinstance(o, dict) and (o.get('ref') or o.get('nome')): biblia[V.slug(o.get('ref') or o.get('nome'))] = o
     out = []
     for i, d in enumerate(direcoes):
         n = dict(d); novos = []; troca = {}; primeiro_generico = None
@@ -366,7 +374,11 @@ def normalizar_props(direcoes, lacunas=None):
                 antigo = ref; ref = _ref_de_descricao(desc); troca.setdefault(antigo, ref)
                 if primeiro_generico is None: primeiro_generico = ref
             q['ref'] = ref
-            if desc and 'novo' not in q: q['novo'] = desc
+            if ref in biblia:                                  # a definicao do conceito manda (descricao, tamanho real, local)
+                bo = biblia[ref]; bd = next((str(bo[c]).strip() for c in CHAVES_DESC + ('descricao_visual',) if bo.get(c) and str(bo[c]).strip()), None)
+                if bd: q['novo'] = bd
+                for kk_ in ('maior_dimensao_m', 'local', 'y_m'):
+                    if q.get(kk_) is None and bo.get(kk_) is not None: q[kk_] = bo[kk_]
             elif desc: q['novo'] = desc
             novos.append(q)
         for q in novos:

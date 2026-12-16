@@ -46,5 +46,25 @@ class AreaSegura(unittest.TestCase):
             nav.close(); p.stop()
 
 
+    def test_personagens_inteiros_na_tela(self):
+        mapa = {n: props_lib.svg(n) for n in props_lib.listar()}
+        try:
+            p = sync_playwright().start(); nav = _lancar(p)
+        except Exception as e:  # noqa
+            self.skipTest("navegador indisponivel: %s" % str(e)[:80])
+        try:
+            for slots in (("ext_esq",), ("ext_dir",), ("esq", "dir")):
+                cena = {"foco": "personagem", "cenario": "parede", "personagens": [{"quem": "A", "slot": s} for s in slots]}
+                pl = compilar.compilar_cena(cena, tempos.por_peso(NARR, 6.0, 0.3), 6.0, 1080, 1920, mapa, "", {"humor_ritmo": False}, [], 1)
+                for ch in pl["personagens"]: ch["acoes"] = []
+                pg = nav.new_page(viewport={"width": 1080, "height": 1920}); pg.goto((RUNTIME / "index.html").as_uri()); pg.evaluate("(pl)=>HUMOR_CENA.carregar(pl)", pl)
+                pg.evaluate("(t)=>HUMOR_CENA.seek(t)", 1.0)
+                for e in pg.evaluate("HUMOR_CENA.entidades()"):
+                    self.assertGreaterEqual(e["x0"], 0, "%s %s" % (slots, e)); self.assertLessEqual(e["x1"], 1080, "%s %s" % (slots, e))
+                pg.close()
+        finally:
+            nav.close(); p.stop()
+
+
 if __name__ == "__main__":
     unittest.main()

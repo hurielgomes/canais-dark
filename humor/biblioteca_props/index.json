@@ -807,5 +807,17 @@
   ],
   "alias": [],
   "m": 0.9
+ },
+ "bola": {
+  "tags": [
+   "bola",
+   "bola",
+   "verde",
+   "simples",
+   "redonda"
+  ],
+  "alias": [],
+  "m": 0.22,
+  "descricao": "bola verde simples, redonda, com contorno preto grosso"
  }
 }

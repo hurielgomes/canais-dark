@@ -80,3 +80,12 @@ O botão usa `criar_video.sugerir_ideias`, que é o gerador padrão da Fábrica.
 Depois reinicie a interface. Com o motor Stickman selecionado, a lista vem com tipos variados (e_se, situacao, explicativo, mito, lista, terror). O código recusa
 listas homogêneas (por exemplo, vários títulos começando com "Fui..."). Gancho e virada de cada ideia ficam em `projetos/<canal>/temas_stickman.json` e entram
 no roteiro quando você escolhe a ideia. Os outros motores não mudam.
+
+## Nada flutua (ancoragem)
+O compilador confere cada plano antes da câmera:
+- Objeto sempre tem apoio: em mesa/balcão por perto, na mão (`segurado_por`), no chão, ou numa mesinha que o motor coloca (atrás dos personagens). Só `anim: "flutuar"` fica no ar, de propósito.
+- Partes de peça (maçaneta, tela, teclado, gaveta, ponteiro) não viram objeto solto: a câmera mostra a peça real (a porta com a maçaneta).
+- Quem senta ganha cadeira embaixo (`sentado: true`); `"chao"` usa um pufe baixo.
+- O personagem pode ir "perto de uma peça" (`perto: "peca:porta"`) e a câmera olha de frente para ela.
+- Porta, janela, quadro e relógio são colados na parede mais próxima; placas ficam coladas na parede de fundo e o texto longo quebra em 2 linhas (nunca é cortado no meio da palavra).
+- Objetos grandes encolhem e saem da frente dos rostos.

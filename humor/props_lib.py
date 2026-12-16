@@ -37,10 +37,11 @@ def svg(nome):
     f = AQUI / (nome + '.svg')
     return f.read_text(encoding='utf-8') if f.exists() else (AQUI / '_generico.svg').read_text(encoding='utf-8')
 
-def salvar(nome, svg_limpo, tags=None, m=None):
+def salvar(nome, svg_limpo, tags=None, m=None, descricao=None):
     """Guarda um prop novo (ja validado) na biblioteca para reuso (e a maior dimensao real, em metros, quando conhecida)."""
     AQUI.mkdir(exist_ok=True)
     (AQUI / (nome + '.svg')).write_text(svg_limpo + '\n', encoding='utf-8')
     idx = _indice_usuario(); idx[nome] = {'tags': tags or [nome], 'alias': []}
     if m: idx[nome]['m'] = m
+    if descricao: idx[nome]['descricao'] = str(descricao)[:120]
     (AQUI / 'index.json').write_text(json.dumps(idx, ensure_ascii=False, indent=1), encoding='utf-8')
