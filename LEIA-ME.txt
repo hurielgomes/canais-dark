@@ -1,0 +1,31 @@
+PATCH QA BROWSER - DIAGNOSTICO E ERROS EXPLICITOS
+
+Arquivos incluídos:
+- explainer_code/core/render/browser.mjs
+- explainer_code/agente/qa_cena.mjs
+
+O que muda:
+1. Amplia a descoberta de Chrome/Edge/Brave no Windows.
+2. Aceita CHROME_PATH e PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH.
+3. Se o Chromium não iniciar, informa o caminho esperado pelo Playwright e a mensagem original.
+4. qa_cena.mjs grava e imprime JSON de infraestrutura mesmo quando o navegador falha antes de abrir a página.
+5. Não classifica falha de inicialização do navegador como defeito do HTML.
+
+Instalação:
+1. Faça backup de explainer_code/core/render/browser.mjs e explainer_code/agente/qa_cena.mjs.
+2. Extraia a pasta explainer_code deste patch sobre a raiz do projeto, preservando os caminhos.
+3. No terminal, entre na pasta explainer_code e execute:
+   node -e "import('playwright-core').then(({chromium})=>console.log(chromium.executablePath()))"
+4. Se o caminho mostrado não existir, instale o Chromium para a versão instalada do Playwright:
+   npx playwright-core install chromium
+   Se o comando npx não resolver o binário local, use:
+   node .\node_modules\playwright-core\cli.js install chromium
+5. Alternativamente, configure o Chrome ou Edge já instalado:
+   $env:CHROME_PATH='C:\Program Files\Google\Chrome\Application\chrome.exe'
+   (ajuste para o caminho real; no CMD use set CHROME_PATH=...)
+6. Teste primeiro o navegador:
+   node -e "import('playwright-core').then(async ({chromium})=>{const b=await chromium.launch({headless:true}); console.log('BROWSER_OK'); await b.close()}).catch(e=>{console.error(e);process.exit(1)})"
+7. Depois rode o QA normalmente.
+
+IMPORTANTE:
+Este patch não altera cena.html nem o desenho. O erro reportado acontece em chromium.launch(), antes de o QA navegar para o HTML. Depois que o navegador iniciar, podem aparecer erros reais da cena que precisam ser tratados separadamente.

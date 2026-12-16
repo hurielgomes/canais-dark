@@ -151,6 +151,12 @@ def _fresh_chat_key(chat: str, prompt: str) -> str:
     return f"{str(chat)[:78]}__fresh_{digest}"[:100]
 
 def _choose_model(cfg: dict, purpose: str | None, json_mode: bool | None = None) -> str:
+    # O Explainer Code gera HTML/JavaScript de motion design. Permite escolher
+    # um modelo próprio para esse agente sem alterar Stickman, M1 ou os demais
+    # motores que continuam usando myhub_model_texto/myhub_model.
+    if purpose == "direcao_explainer":
+        return str(cfg.get("explainer_code_myhub_model_texto") or
+                   cfg.get("myhub_model_texto") or cfg.get("myhub_model") or "GPT-6 Luna")
     if purpose in TEXT_PURPOSES:
         return str(cfg.get("myhub_model_texto") or cfg.get("myhub_model") or "GPT-6 Luna")
     if purpose in {"direcao_arte", "recursos_svg", "recursos_svg_lote"} or purpose is None:
@@ -158,6 +164,21 @@ def _choose_model(cfg: dict, purpose: str | None, json_mode: bool | None = None)
     if json_mode is False:
         return str(cfg.get("myhub_model_artes") or cfg.get("m1_myhub_model") or "GPT-6 Luna")
     return str(cfg.get("myhub_model_texto") or cfg.get("myhub_model") or "GPT-6 Luna")
+
+
+def _select_model(cfg: dict, purpose: str | None, json_mode: bool | None, chat_scope: str | None) -> str:
+    """Seleciona modelo dedicado para todo o pipeline do Explainer Code.
+
+    A direção HTML já usa purpose="direcao_explainer". O roteiro usa as
+    finalidades compartilhadas planejamento/roteiro/refino; nesse caso o
+    escopo exclusivo explainer_code_ evita afetar os demais motores.
+    """
+    scope = str(chat_scope or "").strip().lower()
+    is_explainer_text = scope.startswith("explainer_code_") and purpose in TEXT_PURPOSES
+    if purpose == "direcao_explainer" or is_explainer_text:
+        return str(cfg.get("explainer_code_myhub_model_texto") or
+                   _choose_model(cfg, purpose, json_mode))
+    return _choose_model(cfg, purpose, json_mode)
 
 
 def _asset_chat_key(scope: str, label: str) -> str:
@@ -478,7 +499,7 @@ def criar_llm_myhub(
             stage = PURPOSES.get(purpose, purpose)
             chat = chat_key or f"fabrica__{stage}" + (f"__{scope}" if scope else "")
             outputs = list(expected_outputs) if expected_outputs is not None else ["json"]
-            model = _choose_model(cfg, purpose, json_mode)
+            model = _select_model(cfg, purpose, json_mode, chat_scope)
         else:
             stage = "direcao_arte" if json_mode else "recursos_svg"
             chat = chat_key or f"fabrica_m1__{stage}" + (f"__{scope}" if scope else "")
@@ -501,6 +522,11 @@ def criar_llm_myhub(
             result_dir, meta = submit(prompt, stage=stage, chat=chat, outputs=outputs, model=model, attachments=attachments)
             response = (result_dir / "response.txt").read_text(encoding="utf-8-sig").strip()
             artifacts = _artifact_contents(result_dir, meta)
+            expects_json = json_mode and any(str(x).lower().lstrip(".") == "json" for x in outputs)
+            has_json_artifact = any(a.get("extension") == ".json" and a.get("valid", True) for a in artifacts)
+            if expects_json and not has_json_artifact and not re.search(r"\{[\s\S]*\}", response or ""):
+                log("   MyHub Bridge: nenhum JSON foi capturado; resposta curta sem payload estruturado.")
+                log(f"   MyHub Bridge: arquivos de diagnóstico: {result_dir}\response.txt e response.json")
 
         # Prioriza o arquivo real do Canvas quando a mensagem textual é só um resumo.
         response = _prefer_html_artifact(response, artifacts, outputs, log)

@@ -526,7 +526,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 with LOCK:
                     fila = [dict(j, log=j.get("log", [])[-40:]) for j in FILA]
-                return self._json(200, {"versao": "1.4.1-explainer-code", "canais": lista_canais(),
+                return self._json(200, {"versao": "1.4.2-explainer-code", "canais": lista_canais(),
                                         "chaves": estado_chaves(), "fila": fila,
                                         "motores": engines_health()})
             except BaseException as e:  # noqa  (pega tambem o sys.exit do erro())
@@ -549,7 +549,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"templates": list_thumbnail_templates()})
         if url.path == "/api/saude":
             cfg = cv.carregar_config()
-            return self._json(200, {"ok": True, "versao": "1.4.1-explainer-code", "python": sys.version.split()[0],
+            return self._json(200, {"ok": True, "versao": "1.4.2-explainer-code", "python": sys.version.split()[0],
                                     "database": str(STORE.db_path), "database_exists": STORE.db_path.exists(),
                                     "ffmpeg": shutil.which("ffmpeg"), "ffprobe": shutil.which("ffprobe"),
                                     "engines": engines_health(), "jobs": len(FILA),

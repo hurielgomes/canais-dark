@@ -157,7 +157,7 @@ def main() -> None:
         else:
             cv.salvar_json(arq_roteiro, cv.gerar_roteiro(
                 canal, a.tema, duracao, cv.titulos_anteriores(a.canal, pasta), cfg, a.categoria, a.perfil,
-                chat_scope=f"{a.canal}_{pasta.name}"))
+                chat_scope=f"explainer_code_{a.canal}_{pasta.name}"))
     else:
         cv.info("   roteiro.json ja existe, usando.")
     roteiro = cv.validar_roteiro(cv.ler_json(arq_roteiro))

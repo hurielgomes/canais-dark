@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Como o medo pode virar crise bancária? · Papo de Dinheiro</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import { Vector2 } from "three";
+import { ExplainerStage } from "/core/runtime/stage.js";
+import { TAU, clamp, smoothstep } from "/core/runtime/motion.js";
+
+const beats = [
+  [0.00, 5.07, "Medo de sacar"],
+  [5.07, 11.09, "A decisão"],
+  [11.09, 15.64, "Depósito é dívida"],
+  [15.64, 21.58, "Dinheiro em movimento"],
+  [21.58, 26.84, "Um saque. Muitos saques."],
+  [26.84, 31.61, "Vender depressa?"],
+  [31.61, 37.01, "Perdas se materializam"],
+  [37.01, 42.12, "O receio se espalha"],
+  [42.12, 48.34, "Ações individuais"],
+  [48.34, 53.55, "Crise de liquidez"],
+  [53.55, 59.58, "Liquidez não é solvência"],
+  [59.58, 73.77, "Confiança importa"]
+];
+
+const events = [
+  { t: 0.35, sfx: "riser", gain: 0.55 },
+  { t: 5.45, sfx: "paper_flip", gain: 0.55 },
+  { t: 11.35, sfx: "stamp", gain: 0.55 },
+  { t: 15.95, sfx: "data_tick", gain: 0.55 },
+  { t: 21.92, sfx: "pop", gain: 0.55 },
+  { t: 27.25, sfx: "whoosh", gain: 0.55 },
+  { t: 32.05, sfx: "sub_drop", gain: 0.55 },
+  { t: 37.35, sfx: "whoosh", gain: 0.55 },
+  { t: 42.55, sfx: "data_tick", gain: 0.55 },
+  { t: 48.72, sfx: "impact", gain: 0.55 },
+  { t: 54.05, sfx: "chime", gain: 0.55 },
+  { t: 60.10, sfx: "riser", gain: 0.55 },
+  { t: 67.00, sfx: "pop", gain: 0.55 },
+  { t: 72.40, sfx: "stamp", gain: 0.55 }
+];
+
+const stage = new ExplainerStage({
+  id: "infographics-flat-motion-bank-run",
+  title: "Como o medo pode virar crise bancária?",
+  duration: 73.77,
+  fps: 30,
+  bg: "#97CED1",
+  chapters: beats.map(([start, end, title]) => ({ start, end, title })),
+  events
+});
+stage.meta.bgm = "editorial_pulse";
+stage.meta.lang = "pt";
+
+const c = stage.ctx;
+const { sin, cos, PI } = Math;
+const ink = "#0D0C2B";
+const cream = "#F5F3E7";
+const teal = "#2DC9B3";
+const mint = "#6FE0CC";
+const gold = "#D9A947";
+const red = "#AD3131";
+const sage = "#6C8782";
+const green = "#278C79";
+const white = "#FFFFFF";
+
+function rect(x, y, w, h, color, radius = 0) {
+  c.fillStyle = color;
+  if (radius > 0 && typeof c.roundRect === "function") {
+    c.beginPath();
+    c.roundRect(x, y, w, h, radius);
+    c.fill();
+  } else {
+    c.fillRect(x, y, w, h);
+  }
+}
+
+function ellipse(x, y, rx, ry, color) {
+  c.beginPath();
+  c.ellipse(x, y, rx, ry, 0, 0, TAU);
+  c.fillStyle = color;
+  c.fill();
+}
+
+function line(x1, y1, x2, y2, color = ink, width = 6) {
+  c.beginPath();
+  c.moveTo(x1, y1);
+  c.lineTo(x2, y2);
+  c.strokeStyle = color;
+  c.lineWidth = width;
+  c.lineCap = "round";
+  c.stroke();
+}
+
+function polygon(points, color) {
+  if (!points || points.length < 3) return;
+  c.beginPath();
+  c.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) c.lineTo(points[i][0], points[i][1]);
+  c.closePath();
+  c.fillStyle = color;
+  c.fill();
+}
+
+function text(st, value, x, y, size = 28, color = ink, maxWidth = 440, align = "center") {
+  st.drawText(value, x, y, {
+    size,
+    weight: 800,
+    family: "Arial, Helvetica, sans-serif",
+    color,
+    align,
+    baseline: "middle",
+    maxWidth
+  });
+}
+
+function arrow(x1, y1, x2, y2, color = ink, width = 7) {
+  const v = new Vector2(x2 - x1, y2 - y1);
+  const angle = Math.atan2(v.y, v.x);
+  line(x1, y1, x2, y2, color, width);
+  c.save();
+  c.translate(x2, y2);
+  c.rotate(angle);
+  polygon([[0, 0], [-19, -10], [-19, 10]], color);
+  c.restore();
+}
+
+function bank(x, y, w, h, t) {
+  const sway = 2 * sin(t * 1.7);
+  polygon([
+    [x - w / 2, y + 10 + sway],
+    [x, y - h * 0.30 + sway],
+    [x + w / 2, y + 10 + sway]
+  ], cream);
+  rect(x - w / 2 + 10, y + 10 + sway, w - 20, h * 0.62, "#E9E3D3");
+  for (let i = 0; i < 4; i++) {
+    const colX = x - w * 0.34 + i * w * 0.225;
+    rect(colX - w * 0.055, y + 24 + sway, w * 0.11, h * 0.46, white);
+  }
+  rect(x - w * 0.56, y + h * 0.64, w * 1.12, 12, "#D3CBB8");
+  text(stage, "BANCO", x, y + h * 0.34, Math.min(24, w * 0.11), ink, w * 0.55);
+}
+
+function person(x, y, scale, t, jacket = "#23314D", skin = "#F1B693", worried = false) {
+  const bob = 2.5 * sin(t * 3.2 + x * 0.013);
+  c.save();
+  c.translate(x, y + bob);
+  c.scale(scale, scale);
+  ellipse(0, 174, 48, 8, "rgba(13,12,43,0.14)");
+  rect(-27, 76, 54, 80, jacket, 12);
+  polygon([[-22, 78], [0, 90], [22, 78], [9, 141], [-9, 141]], cream);
+  polygon([[-4, 92], [4, 92], [7, 130], [0, 137], [-7, 130]], red);
+  line(-22, 96, -42 + 3 * sin(t * 2.4), 134, jacket, 15);
+  line(22, 96, 42 + 3 * sin(t * 2.4 + 1), 134, jacket, 15);
+  ellipse(-43 + 3 * sin(t * 2.4), 136, 8, 8, skin);
+  ellipse(43 + 3 * sin(t * 2.4 + 1), 136, 8, 8, skin);
+  line(-11, 153, -16, 190, jacket, 16);
+  line(11, 153, 16, 190, jacket, 16);
+  ellipse(-19, 194, 15, 6, ink);
+  ellipse(19, 194, 15, 6, ink);
+  ellipse(0, 36, 34, 38, skin);
+  ellipse(0, 9, 37, 18, "#17172E");
+  rect(-34, 14, 11, 28, "#17172E", 5);
+  rect(23, 14, 11, 27, "#17172E", 5);
+  const blink = Math.abs(((t + x * 0.01) % 3.1) - 1.55) < 0.06;
+  if (blink) {
+    line(-12, 35, -5, 35, ink, 2.5);
+    line(6, 35, 13, 35, ink, 2.5);
+  } else {
+    ellipse(-9, 35, 2.5, 3.5, ink);
+    ellipse(10, 35, 2.5, 3.5, ink);
+  }
+  if (worried) {
+    line(-15, 25, -5, 22, ink, 2.5);
+    line(5, 22, 15, 25, ink, 2.5);
+    line(-5, 55, 5, 55, "#6B302B", 2.5);
+  } else {
+    line(-5, 55, 5, 55 + 2 * sin(t * 4), "#6B302B", 2.5);
+  }
+  c.restore();
+}
+
+function coinStack(x, y, count, scale, t, color = gold) {
+  for (let i = 0; i < count; i++) {
+    const bob = 2 * sin(t * 3 + i);
+    ellipse(x, y - i * 12 - bob, 21 * scale, 7 * scale, "#9A6D27");
+    ellipse(x, y - i * 12 - 3 - bob, 21 * scale, 7 * scale, color);
+    ellipse(x, y - i * 12 - 5 - bob, 15 * scale, 2.5 * scale, "#F5D47E");
+  }
+}
+
+function label(st, index, x, y, width, localT) {
+  const duration = beats[index][1] - beats[index][0];
+  const enter = smoothstep(0, Math.min(0.6, duration * 0.18), localT);
+  const rise = 8 * (1 - enter);
+  text(st, beats[index][2].toUpperCase(), x, y + rise, 23, ink, width);
+}
+
+function drawScene(st, index, t, portrait) {
+  const W = portrait ? 500 : 1000;
+  const H = portrait ? 800 : 650;
+  const cx = W / 2;
+  const floor = portrait ? 566 : 435;
+  const pulse = sin(t * 3.1);
+  const wobble = 3 * sin(t * 1.8);
+
+  if (index === 0) {
+    rect(0, 0, W, H, "#97CED1");
+    rect(0, floor, W, H - floor, "#CADB73");
+    if (portrait) {
+      bank(250, 255, 310, 210, t);
+      person(250, 421, 0.70, t, "#23314D", "#F1B693", true);
+      ellipse(390, 124 + wobble, 27, 25, cream);
+      text(st, "?", 390, 124 + wobble, 34, red, 48);
+      label(st, index, cx, 745, 440, t);
+    } else {
+      bank(500, 187, 470, 265, t);
+      person(752, 292, 0.83, t, "#23314D", "#F1B693", true);
+      ellipse(820, 163 + wobble, 30, 28, cream);
+      text(st, "?", 820, 163 + wobble, 38, red, 50);
+      label(st, index, cx, 580, 860, t);
+    }
+  } else if (index === 1) {
+    rect(0, 0, W, H, cream);
+    rect(0, floor, W, H - floor, "#CADB73");
+    if (portrait) {
+      rect(140, 98, 220, 150, "#FFFAE3", 8);
+      rect(140, 98, 220, 32, red, 8);
+      text(st, "NOTÍCIA", 250, 115, 17, white, 170);
+      line(166, 165, 285, 165, ink, 5);
+      line(166, 187, 325, 187, "#74717A", 5);
+      line(166, 209, 296, 209, "#74717A", 5);
+      person(250, 327, 0.68, t, "#563942", "#FFC1A6", true);
+      arrow(250, 467, 250, 508, red, 6);
+      rect(167, 522, 166, 68, "#FFFAE3", 8);
+      text(st, "SAQUE  R$", 250, 556, 19, green, 150);
+      label(st, index, cx, 744, 440, t);
+    } else {
+      rect(150, 130, 190, 140, "#FFFAE3", 8);
+      rect(150, 130, 190, 32, red, 8);
+      text(st, "NOTÍCIA", 245, 147, 17, white, 150);
+      line(174, 193, 281, 193, ink, 5);
+      line(174, 213, 315, 213, "#74717A", 5);
+      line(174, 232, 298, 232, "#74717A", 5);
+      person(470, 298, 0.78, t, "#563942", "#FFC1A6", true);
+      bank(790, 215, 270, 190, t);
+      arrow(555, 322, 670, 335, red, 7);
+      rect(672, 368, 126, 68, "#FFFAE3", 8);
+      text(st, "SAQUE", 735, 389, 17, ink, 110);
+      text(st, "R$", 735, 416, 23, green, 90);
+      label(st, index, cx, 580, 860, t);
+    }
+  } else if (index === 2) {
+    rect(0, 0, W, H, gold);
+    rect(0, floor, W, H - floor, "#C89D8A");
+    if (portrait) {
+      rect(57, 188, 386, 315, "#FFFAE3", 12);
+      rect(57, 188, 386, 48, sage, 10);
+      text(st, "EXTRATO", 250, 212, 22, white, 320);
+      text(st, "DEPÓSITO", 250, 285, 19, ink, 300);
+      line(113, 316, 387, 316, "#9C978A", 3);
+      const sweepX = 113 + (0.5 + 0.5 * sin(t * 2.8)) * 242;
+      line(sweepX, 316, sweepX + 32, 316, gold, 5);
+      text(st, "R$ 1.000", 250, 356, 29, green, 300);
+      arrow(250, 385, 250, 420, red, 6);
+      text(st, "O BANCO DEVE", 250, 462, 19, red, 330);
+      label(st, index, cx, 714, 440, t);
+    } else {
+      rect(205, 160, 590, 292, "#FFFAE3", 12);
+      rect(205, 160, 590, 50, sage, 10);
+      text(st, "EXTRATO", 500, 185, 23, white, 430);
+      text(st, "DEPÓSITO", 360, 267, 20, ink, 220);
+      text(st, "VALOR A PAGAR", 642, 267, 19, ink, 240);
+      line(312, 298, 688, 298, "#9C978A", 3);
+      const sweepX = 312 + (0.5 + 0.5 * sin(t * 2.8)) * 330;
+      line(sweepX, 298, sweepX + 46, 298, gold, 5);
+      text(st, "R$ 1.000", 360, 339, 27, green, 220);
+      text(st, "R$ 1.000", 642, 339, 27, red, 230);
+      arrow(450, 339, 545, 339, gold, 7);
+      label(st, index, cx, 554, 860, t);
+    }
+  } else if (index === 3) {
+    rect(0, 0, W, H, teal);
+    rect(0, floor, W, H - floor, mint);
+    if (portrait) {
+      bank(250, 175, 270, 180, t);
+      coinStack(250, 438, 3, 0.82, t);
+      rect(37, 510, 198, 94, "#FFFAE3", 9);
+      rect(265, 510, 198, 94, "#FFFAE3", 9);
+      text(st, "EMPRÉSTIMO", 136, 535, 15, ink, 182);
+      text(st, "CASA", 136, 570, 21, green, 130);
+      text(st, "ATIVOS", 364, 539, 18, ink, 160);
+      rect(320, 570, 88, 8, gold, 4);
+      arrow(154, 453, 138, 503, ink, 5);
+      arrow(346, 453, 362, 503, ink, 5);
+      label(st, index, cx, 730, 440, t);
+    } else {
+      bank(500, 176, 300, 210, t);
+      coinStack(500, 414, 3, 0.95, t);
+      rect(63, 235, 205, 118, "#FFFAE3", 10);
+      rect(732, 235, 205, 118, "#FFFAE3", 10);
+      text(st, "EMPRÉSTIMO", 165, 262, 17, ink, 180);
+      text(st, "CASA", 165, 309, 24, green, 145);
+      text(st, "ATIVOS", 835, 262, 19, ink, 175);
+      rect(786, 298, 98, 9, gold, 4);
+      arrow(270, 299, 377, 299, ink, 7);
+      arrow(624, 299, 730, 299, ink, 7);
+      label(st, index, cx, 566, 860, t);
+    }
+  } else if (index === 4) {
+    rect(0, 0, W, H, teal);
+    rect(0, floor, W, H - floor, mint);
+    if (portrait) {
+      bank(250, 156, 230, 160, t);
+      person(135, 390, 0.44, t, "#23314D");
+      for (let i = 0; i < 3; i++) {
+        person(225 + i * 67, 397 + (i % 2) * 4, 0.36, t + i * 0.2,
+          ["#563942", "#452D46", "#394C55"][i], ["#B66B4B", "#FFC1A6", "#D88A71"][i]);
+      }
+      rect(84, 512, 332, 70, ink, 9);
+      rect(100, 528, 300, 38, gold, 6);
+      rect(100, 528, 300 * clamp(0.56 - 0.15 * pulse, 0.24, 0.82), 38, red, 6);
+      text(st, "SAQUES  →  CAIXA", 250, 626, 17, ink, 365);
+      label(st, index, cx, 742, 440, t);
+    } else {
+      bank(500, 150, 250, 175, t);
+      person(248, 286, 0.55, t, "#23314D");
+      for (let i = 0; i < 4; i++) {
+        person(655 + i * 75, 292 + (i % 2) * 5, 0.45, t + i * 0.16,
+          ["#563942", "#452D46", "#394C55", "#23314D"][i],
+          ["#B66B4B", "#FFC1A6", "#D88A71", "#F1B693"][i]);
+      }
+      rect(350, 356, 300, 72, ink, 9);
+      rect(367, 372, 266, 40, gold, 6);
+      rect(367, 372, 266 * clamp(0.55 - 0.15 * pulse, 0.22, 0.82), 40, red, 6);
+      text(st, "UM SAQUE  →  MUITOS", 500, 488, 20, ink, 420);
+      label(st, index, cx, 572, 860, t);
+    }
+  } else if (index === 5) {
+    rect(0, 0, W, H, gold);
+    rect(0, floor, W, H - floor, "#C89D8A");
+    if (portrait) {
+      bank(250, 166, 250, 175, t);
+      arrow(250, 365, 250, 409, ink, 6);
+      rect(75, 429, 350, 166, "#FFFAE3", 10);
+      text(st, "ATIVOS À VENDA", 250, 457, 19, ink, 300);
+      for (let i = 0; i < 3; i++) {
+        const h = 36 + i * 13 + 4 * sin(t * 2 + i);
+        rect(145 + i * 72, 563 - h, 42, h, [green, sage, red][i], 4);
+      }
+      text(st, "PRESSA?", 250, 574, 17, red, 170);
+      label(st, index, cx, 741, 440, t);
+    } else {
+      bank(230, 176, 285, 200, t);
+      rect(560, 170, 270, 195, "#FFFAE3", 10);
+      text(st, "ATIVOS", 695, 201, 21, ink, 190);
+      for (let i = 0; i < 3; i++) {
+        const h = 42 + i * 14 + 5 * sin(t * 2 + i);
+        rect(615 + i * 57, 335 - h, 38, h, [green, sage, red][i], 4);
+      }
+      arrow(422, 300, 548, 264, ink, 8);
+      rect(733, 384, 155, 34, red, 17);
+      text(st, "PRESSA", 810, 401, 16, white, 130);
+      label(st, index, cx, 566, 860, t);
+    }
+  } else if (index === 6) {
+    rect(0, 0, W, H, red);
+    rect(0, floor, W, H - floor, "#C89D8A");
+    if (portrait) {
+      rect(65, 167, 370, 245, "#FFFAE3", 10);
+      text(st, "VALOR ESPERADO", 250, 199, 18, ink, 320);
+      rect(125, 244, 250, 42, green, 7);
+      const soldW = 250 * (1 - 0.23 * smoothstep(0, 4.4, t));
+      rect(125, 308, soldW, 42, gold, 7);
+      arrow(250, 289, 250, 305, red, 5);
+      text(st, "PERDA", 250, 455, 25, white, 190);
+      coinStack(250, 540, 2, 0.95, t, gold);
+      label(st, index, cx, 737, 440, t);
+    } else {
+      rect(114, 155, 310, 244, "#FFFAE3", 10);
+      text(st, "VALOR", 269, 189, 21, ink, 240);
+      rect(180, 245, 180, 57, green, 8);
+      rect(180, 323, 180 * (1 - 0.22 * smoothstep(0, 4.5, t)), 43, gold, 8);
+      arrow(389, 265, 389, 319, red, 6);
+      rect(566, 180, 270, 196, gold, 10);
+      text(st, "PERDA", 701, 214, 26, ink, 220);
+      coinStack(701, 342, 2, 1, t, red);
+      arrow(440, 282, 545, 282, white, 8);
+      label(st, index, cx, 555, 860, t);
+    }
+  } else if (index === 7) {
+    rect(0, 0, W, H, cream);
+    rect(0, floor, W, H - floor, "#CADB73");
+    if (portrait) {
+      bank(250, 163, 280, 190, t);
+      for (let i = 0; i < 4; i++) {
+        person(112 + i * 92, 405 + (i % 2) * 4, 0.37, t + i * 0.15,
+          ["#23314D", "#563942", "#452D46", "#394C55"][i], "#F1B693", true);
+      }
+      for (let i = 0; i < 3; i++) {
+        const x = 97 + i * 153;
+        ellipse(x, 112 + 3 * sin(t * 3 + i), 21, 20, red);
+        text(st, "!", x, 112 + 3 * sin(t * 3 + i), 24, white, 34);
+      }
+      arrow(178, 145, 207, 186, red, 5);
+      arrow(322, 145, 293, 186, red, 5);
+      label(st, index, cx, 731, 440, t);
+    } else {
+      bank(500, 153, 350, 230, t);
+      for (let i = 0; i < 5; i++) {
+        person(324 + i * 88, 350 + (i % 2) * 5, 0.41, t + i * 0.13,
+          ["#23314D", "#563942", "#452D46", "#394C55", "#23314D"][i], "#F1B693", true);
+      }
+      for (let i = 0; i < 3; i++) {
+        const x = 240 + i * 260;
+        ellipse(x, 115 + 3 * sin(t * 3 + i), 24, 22, red);
+        text(st, "!", x, 115 + 3 * sin(t * 3 + i), 27, white, 38);
+      }
+      arrow(282, 157, 382, 198, red, 5);
+      arrow(718, 157, 618, 198, red, 5);
+      label(st, index, cx, 568, 860, t);
+    }
+  } else if (index === 8) {
+    rect(0, 0, W, H, sage);
+    rect(0, floor, W, H - floor, cream);
+    if (portrait) {
+      bank(250, 158, 265, 182, t);
+      person(139, 402, 0.38, t, "#23314D");
+      person(361, 402, 0.38, t, "#563942", "#B66B4B");
+      rect(83, 514, 334, 68, ink, 9);
+      rect(100, 530, 300, 36, gold, 6);
+      rect(100, 530, 300 * clamp(0.46 - 0.13 * pulse, 0.18, 0.74), 36, red, 6);
+      arrow(173, 462, 225, 521, red, 5);
+      arrow(327, 462, 275, 521, red, 5);
+      text(st, "CAIXA", 250, 619, 18, ink, 140);
+      label(st, index, cx, 741, 440, t);
+    } else {
+      bank(500, 157, 330, 220, t);
+      rect(340, 356, 320, 72, ink, 9);
+      rect(357, 372, 286, 40, gold, 6);
+      rect(357, 372, 286 * clamp(0.46 - 0.13 * pulse, 0.18, 0.74), 40, red, 6);
+      person(164, 327, 0.42, t, "#23314D");
+      person(836, 327, 0.42, t, "#563942", "#B66B4B");
+      arrow(240, 344, 340, 394, red, 6);
+      arrow(760, 344, 660, 394, red, 6);
+      label(st, index, cx, 568, 860, t);
+    }
+  } else if (index === 9) {
+    rect(0, 0, W, H, ink);
+    rect(0, floor, W, H - floor, sage);
+    if (portrait) {
+      rect(68, 167, 364, 348, "#FFFAE3", 11);
+      rect(68, 167, 364, 48, red, 9);
+      text(st, "PAGAMENTOS", 250, 191, 20, white, 300);
+      for (let i = 0; i < 3; i++) {
+        const x = 145 + i * 105;
+        const status = i === 0 || (i === 1 && t < 2.6);
+        rect(x - 29, 260, 58, 70, status ? green : "#C9C5B8", 8);
+        text(st, status ? "OK" : "…", x, 295, 18, status ? white : ink, 44);
+      }
+      rect(110, 369, 280, 18, ink, 9);
+      rect(110, 369, 280 * clamp(0.43 + 0.1 * pulse, 0.2, 0.72), 18, gold, 9);
+      text(st, "CAIXA EM QUEDA", 250, 440, 17, red, 260);
+      label(st, index, cx, 548, 440, t);
+    } else {
+      rect(230, 160, 540, 264, "#FFFAE3", 11);
+      rect(230, 160, 540, 48, red, 9);
+      text(st, "PAGAMENTOS", 500, 184, 21, white, 420);
+      for (let i = 0; i < 4; i++) {
+        const x = 326 + i * 116;
+        const status = i === 0 || (i === 1 && t < 2.6);
+        rect(x - 31, 246, 62, 73, status ? green : "#C9C5B8", 8);
+        text(st, status ? "OK" : "…", x, 282, 18, status ? white : ink, 50);
+      }
+      rect(328, 342, 344, 18, ink, 9);
+      rect(328, 342, 344 * clamp(0.43 + 0.1 * pulse, 0.2, 0.72), 18, gold, 9);
+      text(st, "RECURSOS DISPONÍVEIS", 500, 390, 17, red, 330);
+      label(st, index, cx, 550, 860, t);
+    }
+  } else if (index === 10) {
+    rect(0, 0, W, H, cream);
+    rect(0, floor, W, H - floor, "#CADB73");
+    if (portrait) {
+      rect(54, 188, 176, 230, sage, 10);
+      rect(270, 188, 176, 230, "#FFFAE3", 10);
+      text(st, "ATIVOS", 142, 218, 19, white, 145);
+      text(st, "CAIXA", 358, 218, 19, ink, 145);
+      rect(91, 280, 28, 88, gold, 4);
+      rect(137, 251, 28, 117, green, 4);
+      rect(183, 302, 28, 66, red, 4);
+      rect(296, 281, 124, 52, "#D9D5C9", 7);
+      rect(296, 281, 124 * clamp(0.19 + 0.06 * pulse, 0.08, 0.34), 52, red, 7);
+      arrow(237, 307, 264, 307, ink, 6);
+      text(st, "VALOR ≠ CAIXA", 250, 484, 18, ink, 390);
+      label(st, index, cx, 726, 440, t);
+    } else {
+      rect(150, 158, 280, 225, sage, 10);
+      rect(570, 158, 280, 225, "#FFFAE3", 10);
+      text(st, "ATIVOS", 290, 190, 22, white, 230);
+      text(st, "CAIXA", 710, 190, 22, ink, 230);
+      rect(208, 253, 34, 80, gold, 4);
+      rect(272, 226, 34, 107, green, 4);
+      rect(336, 270, 34, 63, red, 4);
+      rect(622, 253, 176, 58, "#D9D5C9", 8);
+      rect(622, 253, 176 * clamp(0.19 + 0.06 * pulse, 0.08, 0.34), 58, red, 8);
+      arrow(438, 282, 560, 282, ink, 7);
+      text(st, "ATIVOS NÃO SÃO CAIXA", 500, 434, 20, ink, 560);
+      label(st, index, cx, 547, 860, t);
+    }
+  } else {
+    rect(0, 0, W, H, sage);
+    rect(0, floor, W, H - floor, cream);
+    const reveal = smoothstep(1.1, 4.1, t);
+    if (portrait) {
+      bank(250, 150, 270, 185, t);
+      ellipse(250, 83 + wobble, 27, 25, gold);
+      text(st, "✓", 250, 83 + wobble, 23, ink, 38);
+      rect(91, 392, 318, 66, "#FFFAE3", 9);
+      text(st, "PROTEÇÃO A DEPÓSITOS", 250, 425, 17, green, 292);
+      person(142, 516, 0.33, t, "#563942", "#FFC1A6");
+      person(250, 516, 0.33, t, "#23314D");
+      person(358, 516, 0.33, t, "#423D3F", "#B66B4B");
+      rect(91, 606, 318, 45, ink, 8);
+      rect(106, 618, 288 * reveal, 20, gold, 5);
+      text(st, "CONSUMIDORES • EMPRESAS • GOVERNO", 250, 690, 13, ink, 430);
+      label(st, index, cx, 754, 440, t);
+    } else {
+      bank(500, 147, 365, 235, t);
+      ellipse(500, 79 + wobble, 26, 24, gold);
+      text(st, "✓", 500, 79 + wobble, 22, ink, 34);
+      rect(358, 375, 284, 67, "#FFFAE3", 9);
+      text(st, "CONFIANÇA", 500, 398, 18, green, 230);
+      text(st, "LIQUIDEZ • PROTEÇÃO", 500, 423, 15, ink, 235);
+      person(274, 390, 0.34, t, "#563942", "#FFC1A6");
+      person(500, 395, 0.34, t, "#23314D");
+      person(726, 390, 0.34, t, "#423D3F", "#B66B4B");
+      rect(225, 468, 550, 40, ink, 8);
+      rect(241, 478, 518 * reveal, 20, gold, 5);
+      text(st, "CONSUMIDORES • EMPRESAS • GOVERNO", 500, 539, 15, ink, 520);
+      label(st, index, cx, 606, 860, t);
+    }
+  }
+}
+
+stage.start((rawT, st) => {
+  const t = clamp(Number.isFinite(rawT) ? rawT : 0, 0, 73.77);
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = "#97CED1";
+  c.fillRect(0, 0, st.W, st.H);
+
+  let index = 0;
+  for (let i = 0; i < beats.length; i++) {
+    if (t >= beats[i][0]) index = i;
+    else break;
+  }
+  const [start, end] = beats[index];
+  const localT = clamp(t - start, 0, end - start);
+  const portrait = Boolean(st.isPortrait);
+  const baseW = portrait ? 500 : 1000;
+  const baseH = portrait ? 800 : 650;
+  const safe = st.safe || {
+    left: 0,
+    right: st.W,
+    top: 0,
+    bottom: st.H,
+    w: st.W,
+    h: st.H
+  };
+  const safeW = safe.w ?? (safe.right - safe.left);
+  const safeH = safe.h ?? (safe.bottom - safe.top);
+  const scale = Math.min(safeW / baseW, safeH / baseH);
+  const offsetX = safe.left + (safeW - baseW * scale) / 2;
+  const offsetY = safe.top + (safeH - baseH * scale) / 2;
+
+  c.save();
+  c.translate(offsetX, offsetY);
+  c.scale(scale, scale);
+  const prog = clamp(localT / Math.max(0.001, end - start), 0, 1);
+  const zoom = 1.012 + 0.024 * prog + 0.004 * sin(t * 0.9);
+  const panX = 3 * sin(t * 0.55 + index);
+  const panY = 2 * sin(t * 0.7 + index * 1.3);
+  c.translate(baseW / 2 + panX, baseH / 2 + panY);
+  c.scale(zoom, zoom);
+  c.translate(-baseW / 2, -baseH / 2);
+  drawScene(st, index, localT, portrait);
+  c.restore();
+  c.restore();
+});
+</script>
+</body>
+</html>

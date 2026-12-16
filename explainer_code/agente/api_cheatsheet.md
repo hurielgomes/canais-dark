@@ -12,7 +12,7 @@ import { resolveScene, drawCutTransition } from "/core/runtime/cinema.js";   // 
 const stage = new ExplainerStage({ id, title, fps: 30, duration, bg: "#000",
   chapters: [{title,start,end}], captions: [{start,end,text}], events: [{t, sfx, gain}] });
 stage.meta.bgm = "minimal_pad"; stage.meta.lang = "pt";
-stage.ctx          // CanvasRenderingContext2D do quadro (coordenadas logicas = st.W x st.H)
+stage.ctx          // CanvasRenderingContext2D do quadro (origem 0,0 no canto superior esquerdo; coordenadas logicas = st.W x st.H)
 stage.W, stage.H, stage.isPortrait, stage.safe = {left,right,top,bottom,w,h}
 stage.start((t, st) => { /* desenha o quadro em t segundos */ });
 ```
@@ -29,3 +29,19 @@ stage.start((t, st) => { /* desenha o quadro em t segundos */ });
 
 **Principios**: movimento = funcao de t (use smoothstep/pulse/spring); aparecer/desenhar = progresso 0..1 calculado de t;
 repetir/oscilar = seno de t; aleatorio = createRng com semente fixa criado FORA do quadro ou re-criado igual a cada quadro.
+
+
+## Regra critica de enquadramento (evita cortes)
+O canvas usa origem no canto superior esquerdo. Em um quadro local 1000x840 com origem tambem no canto superior esquerdo, a composicao correta e:
+
+```js
+ctx.save();
+ctx.translate(offsetX, offsetY);
+ctx.scale(scale, scale);
+drawScene(t); // usa x=0..1000 e y=0..840
+ctx.restore();
+```
+
+Nao acrescente `ctx.translate(-500, -420)` depois disso. Esse deslocamento so seria valido se `drawScene` tivesse sido escrita com coordenadas centradas em (0,0), o que deve estar explicito no demo. Preserve o helper original de enquadramento do estilo e nao aplique transforms duplicadas.
+
+Para o vertical, calcule `offsetX`, `offsetY` e `scale` com base em `st.safe`; nao reutilize cegamente offsets do 16:9. O desenho principal tambem precisa caber na area segura, nao apenas os textos.

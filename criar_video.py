@@ -646,8 +646,12 @@ def gerar_roteiro(canal, tema, duracao, anteriores, cfg, categoria="curiosidades
             roteiro = _parse_json(bruto)
             break
         except json.JSONDecodeError:
-            Path("roteiro_bruto.txt").write_text(bruto, encoding="utf-8")
-            info(f"   JSON invalido (tentativa {tentativa}/3), pedindo novamente...")
+            # RAIZ é a pasta da Fábrica; não depende do diretório de onde o .bat foi iniciado.
+            bruto_path = RAIZ / "roteiro_bruto.txt"
+            tentativa_path = RAIZ / f"roteiro_bruto_tentativa_{tentativa}.txt"
+            bruto_path.write_text(bruto, encoding="utf-8")
+            tentativa_path.write_text(bruto, encoding="utf-8")
+            info(f"   JSON invalido (tentativa {tentativa}/3); resposta bruta salva em {tentativa_path}")
     if roteiro is None:
         erro("a IA nao devolveu um JSON valido em 3 tentativas. Veja roteiro_bruto.txt.")
 

@@ -54,10 +54,24 @@ async function amostra(page) {
 const diffMedia = (a, b) => { let s = 0; for (let i = 0; i < a.length; i += 4) s += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return s / (a.length / 4) / 3; };
 const diffMax = (a, b) => { let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i])); return m; };
 
-const relatorio = { alvo, passou: true, aspectos: {}, problemas: [] };
-const browser = await launchHeadlessBrowser();
-const srv = await startStaticServer({ rootDir: REPO_ROOT });
+const relatorio = { alvo, passou: true, aspectos: {}, problemas: [], infraestrutura: {} };
+let browser = null;
+let srv = null;
+
 try {
+  browser = await launchHeadlessBrowser();
+} catch (error) {
+  relatorio.passou = false;
+  relatorio.infraestrutura.etapa = "launchHeadlessBrowser";
+  relatorio.infraestrutura.erro = String(error?.stack || error?.message || error).slice(0, 5000);
+  relatorio.problemas.push("Falha de infraestrutura: o Chromium nao iniciou. O HTML ainda nao foi avaliado.");
+  if (jsonOut) fs.writeFileSync(jsonOut, JSON.stringify(relatorio, null, 2));
+  console.log(JSON.stringify(relatorio, null, 2));
+  process.exit(2);
+}
+
+try {
+  srv = await startStaticServer({ rootDir: REPO_ROOT });
   for (const aspect of aspects) {
     const [W, H] = aspect === "9:16" ? [1080, 1920] : [1920, 1080];
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 0.5 });
@@ -144,8 +158,8 @@ try {
     relatorio.problemas.push(...probs.map(p => `[${aspect}] ${p}`));
   }
 } finally {
-  await browser.close();
-  await srv.close();
+  if (browser) await browser.close().catch(() => {});
+  if (srv) await srv.close().catch(() => {});
 }
 // deduplica problemas identicos entre proporcoes
 relatorio.problemas = [...new Set(relatorio.problemas)].slice(0, 14);

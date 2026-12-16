@@ -423,7 +423,8 @@ function drawFrame(t, st) {
   c.save();
   c.translate(bx, by);
   c.scale(scale, scale);
-  c.translate(-500, -420);
+  // As funcoes draw* usam coordenadas locais com origem no canto superior esquerdo.
+  // Nao subtrair o centro novamente: isso desloca a ilustracao para fora do quadro.
   scene.draw(localT);
   c.restore();
 

@@ -1,0 +1,1724 @@
+{
+  "styles_found": 132,
+  "styles_passed": 132,
+  "styles_failed": 0,
+  "visual_qa_performed": false,
+  "results": [
+    {
+      "slug": "3d-globe-network",
+      "title": "3D Subsea & Orbital Network",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 114705,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "agent-swarm-orch",
+      "title": "Multi-Agent Topology",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 15152,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "ai-automation-pipeline",
+      "title": "Autonomous Content & Lead Pipeline",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 19271,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "ai-risk-creature-fable",
+      "title": "Illustrated Thought-Experiment Fable",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 45778,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "algorithm-manim-canvas",
+      "title": "Animated Algorithm Visualizer",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 37522,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "amerra-medical-3d",
+      "title": "Clinical 3D Tissue Cutaway",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 45692,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "anatomy-orbit-tutorial",
+      "title": "3D Anatomy Orbit Tutorial",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 34331,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "ancient-athens-3d",
+      "title": "3D Classical Temple Reconstruction",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 51036,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "ancient-civ-mapboard",
+      "title": "Ancient Civilization Mapboard",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 49053,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "api-cost-showdown",
+      "title": "SaaS vs. Open-Source Cost Breakdown",
+      "uses_three": false,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 15365,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "astrum-space-odyssey",
+      "title": "Deep Space Planetary Flyby",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 34495,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "aviation-blackbox-radar",
+      "title": "Flight Radar & Black-Box Timeline",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 43129,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "aviation-design-chronicle",
+      "title": "Cinematic 3D Aviation Cutaway",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 47157,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "battle-map-tactics",
+      "title": "Tactical Battle Maps",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 52114,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "bazbattles-war-parchment",
+      "title": "Parchment Heraldry Battle Map",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 46739,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "before-after-ux-slider",
+      "title": "Before & After Split Wipe",
+      "uses_three": false,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 10926,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "bento-keynote",
+      "title": "Keynote Bento Grid",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 17581,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "billion-dark-cinema",
+      "title": "Dark Minimalist Wealth Essay",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 41626,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "bio-cellular-micro",
+      "title": "Clinical Anatomy & Cellular Cutaways",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 46222,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "blackhole-glsl",
+      "title": "Relativistic Black Hole",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 37468,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "border-microcartography",
+      "title": "Border Microcartography",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 112894,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "branch-hardware-3d",
+      "title": "3D Microchip & Silicon Cutaway",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 56239,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "canon-ship-turntable",
+      "title": "Cinematic Ship Turntable",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 45268,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "casually-minimal-doodle",
+      "title": "Deadpan Minimalist Stick Doodle",
+      "uses_three": false,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 107790,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "cellular-bio-3d",
+      "title": "Bioluminescent Microscopic 3D Biology",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 44197,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "cgpgrey-stick-logic",
+      "title": "Monochrome Stick-Figure Logic",
+      "uses_three": false,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 39667,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "cinema-code-diff",
+      "title": "Code Diff & Flamegraph",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 14368,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "civic-infra-exploded",
+      "title": "Civic Infrastructure Exploded",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 50663,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "clean-vector-explainer",
+      "title": "Clean Vector Explainer",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 46553,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "cli-terminal-launch",
+      "title": "Frosted CLI Walkthrough",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 18875,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "clinical-procedure-3d",
+      "title": "Clinical Procedures & Childbirth in 3D",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 37509,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "coldfusion-empire",
+      "title": "Dark Tech Empire Documentary",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 48035,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "cosmos-ambient-odyssey",
+      "title": "Ambient Cosmos Odyssey",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 35232,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "crash-physics-3d",
+      "title": "3D Vehicle Trajectory & Impact Physics",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 60126,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "cyberpunk-glitch",
+      "title": "Industrial Glitch HUD",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 14658,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "day30-challenge-tracker",
+      "title": "30-Day Experiment Scoreboard",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 10787,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "dayone-docu-essay",
+      "title": "Monochrome Ink & Crimson Essay",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 31838,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "desktop-stickman-studio",
+      "title": "Desktop Stickman Animation",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 54029,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "domain-knowledge-poster",
+      "title": "Subject Map & Knowledge Poster",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 43674,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "domino-chain-3d",
+      "title": "Exponential Domino Chain",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 39768,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "dopamine-brain-spike",
+      "title": "Neural Pathway Medical Diagram",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 32554,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "eastory-frontline-map",
+      "title": "Animated Frontline War Map",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 355872,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "empire-rank-timeline",
+      "title": "Empire Rank Timeline",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 82759,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "empire-territory-timelapse",
+      "title": "Market Conquest Map Timelapse",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 44939,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "engineering-force-diagram",
+      "title": "Engineering Force Diagram",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 33516,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "epichistory-3d-campaign",
+      "title": "Atmospheric 3D Historical Campaign",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 53725,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "evolution-agent-blobs",
+      "title": "Evolutionary Blob Agents",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 38421,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "exploded-3d",
+      "title": "3D Compute Node Cutaway",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 57139,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "fern-3d-crime-room",
+      "title": "3D Isometric Crime Scene",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 61453,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "finance-diorama-3d",
+      "title": "Stylized Finance History Diorama",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 3439886,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "flotilla-track-diagram",
+      "title": "Flotilla Track Diagram",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 26786,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "founder-mrr-milestone",
+      "title": "Founder Revenue Milestone",
+      "uses_three": false,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 13271,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "geo-puzzle-diagram",
+      "title": "Geography Puzzles",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 35620,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "geohistory-map-chronicle",
+      "title": "Flat Atlas & Border Timelapse",
+      "uses_three": false,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 98131,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "geopolitics-chokepoint",
+      "title": "3D Geopolitical Map & Globe",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 129744,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "github-3d-skyline",
+      "title": "Commit Skyline",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 30937,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "globaldata-3d-scale",
+      "title": "Dark Studio 3D Scale Arena",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 30805,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "heritage-architecture-walk",
+      "title": "Heritage Architecture Walk",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 45389,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "hoog-3d-monolith",
+      "title": "Stylized 3D Civil Engineering",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 33610,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "illustrated-civilization-story",
+      "title": "Hand-Drawn Chalkboard History",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 56591,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "industrial-flow-cutaway",
+      "title": "Industrial Flow Cutaway",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 36964,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "inflation-basket-shrink",
+      "title": "Purchasing Power & Shrinkflation",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 49780,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "infographics-flat-motion",
+      "title": "Bold Flat Motion Infographic",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 36812,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "intuitive-3d-physics",
+      "title": "Intuitive 3D Physics",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 31745,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "iphone-spatial-reel",
+      "title": "Mobile Studio Reel",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 40355,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "kento-bento-blueprint",
+      "title": "Paper-Cut Heist Blueprint",
+      "uses_three": false,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 42863,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "kinetic-data-poster",
+      "title": "Kinetic Data Poster",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 37869,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "kinetic-stomp-drums",
+      "title": "Percussion Type Stomp",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 22537,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "kurzgesagt-cosmos",
+      "title": "Flat Vector Science Cosmos",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 52068,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "lemmino-noir-dossier",
+      "title": "Dark Minimalist Mystery Dossier",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 50787,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "lesics-engineering-3d",
+      "title": "3D Electromechanical Cutaway",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 34233,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "liquid-glass-manifesto",
+      "title": "Liquid Glass & Serif Manifesto",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 13933,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "llm-transformer-3d",
+      "title": "3D Neural & Math Matrix",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 38688,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "local-vs-cloud-stack",
+      "title": "Cloud vs. Local AI Architecture",
+      "uses_three": false,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 14263,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "macbook-3d-showcase",
+      "title": "Titanium Laptop Reveal",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 18320,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "machine-cutaway-3d",
+      "title": "3D Engineering Cutaway",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 41727,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "macmave-3d-mystery",
+      "title": "Noir 3D Night Mystery Scene",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 45817,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "macro-cycle-clock",
+      "title": "Macroeconomic Gear Train",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 36727,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "magnates-corkboard",
+      "title": "Investigative Evidence Board",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 61157,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "metro-line-growth",
+      "title": "Metro Line Growth",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 36242,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "military-toe-cards",
+      "title": "Military TO&E Cards",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 48142,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "mindset-minimal-ink",
+      "title": "Minimal Ink Mindset Essays",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 36955,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "motorsport-crash-replay",
+      "title": "Motorsport Crash Replay",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 56545,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "nasa-cosmos-sim",
+      "title": "Scientific Orbital & Space Simulation",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 31351,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "nation-animated-chronicle",
+      "title": "Nation Animated Chronicle",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 51952,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "nautical-diagram-cutaway",
+      "title": "Nautical Engineering Cutaways",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 44332,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "naval-convoy-chart",
+      "title": "Naval Convoy Chart",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 44632,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "old-vs-new-workflow",
+      "title": "Manual vs. AI Split Comparison",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 12305,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "ops-room-track",
+      "title": "Tactical Radar & Naval Unit Tracks",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 39844,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "organ-physiology-anim",
+      "title": "Clean Clinical Anatomy & Bloodflow",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 37418,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "oversimplified-history-stage",
+      "title": "Comic Character & Map History",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 45821,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "pareto-80-20-lever",
+      "title": "Minimalist Productivity & Lever Diagram",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 35640,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "pharma-moa-whiteboard",
+      "title": "Pharmacology MOA Whiteboard",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 41995,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "polity-year-morph",
+      "title": "Year-by-Year Political Atlas",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 313495,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "polymatter-vector-econ",
+      "title": "Pastel Vector Economics",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 42642,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "ponzi-pyramid-collapse",
+      "title": "3D Ponzi Liquidity Collapse",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 43174,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "pricing-tier-magnet",
+      "title": "SaaS Pricing & Pro-Tier Spotlight",
+      "uses_three": false,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 12676,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "product-hunt-teaser",
+      "title": "Launch Day Reel",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 17517,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "prompt-to-profit-loop",
+      "title": "Multi-Channel Content Flywheel",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 13316,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "quantum-fluid-shader",
+      "title": "Iridescent Wavefield",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 14215,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "quiz-countdown-hook",
+      "title": "5-Second Brain-Teaser Quiz Reel",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 11754,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "quote-highlighter-reel",
+      "title": "Editorial Book Quote Highlighter",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 22295,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "realdata-3d-columns",
+      "title": "3D Monument Scale Comparison",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 65138,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "receipt-expose-scroll",
+      "title": "Itemized Cost Receipt Unroll",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 18916,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "rich-vs-broke-cashflow",
+      "title": "Dual-Path Cashflow Diagram",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 40149,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "rise-fall-map-essay",
+      "title": "Bold Flat History Character & Map",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 55941,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "saas-spatial-tour",
+      "title": "Spatial Glass Walkthrough",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 14803,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "satire-punch-explainer",
+      "title": "Satire Punch Explainer",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 48900,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "schooloflife-vintage-collage",
+      "title": "Vintage Paper-Collage Essay",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 37280,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "science-scale-journeys",
+      "title": "3D Aerospace & Cosmic Scale",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 40653,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "side-hustle-scoreboard",
+      "title": "ROI Tier & Ranking Scoreboard",
+      "uses_three": false,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 14511,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "siege-fortress-diagram",
+      "title": "Siege Fortress Diagram",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 50933,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "social-thread-viral",
+      "title": "Thread & Chat Breakdown",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 14247,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "spatial-command-k",
+      "title": "Command-K Spotlight",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 18013,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "speculative-ship-systems",
+      "title": "Speculative Ship Systems",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 42184,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "split-timeline-heist",
+      "title": "Split Timeline Heist",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 46139,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "sports-telestrator",
+      "title": "3D Sports Tactical Telestrator",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 43103,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "spotlight-map-flyover",
+      "title": "Dark Topographic Spotlight Map",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 52720,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "stat-chart-race",
+      "title": "Animated Bar Chart Race",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 29563,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "stick-qa-history",
+      "title": "Stick-Figure History Q&A",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 38973,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "structural-load-sketch",
+      "title": "Structural Load Sketches",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 32106,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "sunnyv2-rise-fall",
+      "title": "Creator Rise & Fall Documentary",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 49524,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "swiss-kinetic",
+      "title": "Swiss Grid Typography",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 17656,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "system-arch-iso",
+      "title": "Isometric Cloud Diagram",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 34606,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "teded-editorial-cutout",
+      "title": "Storybook Paper-Cut Animation",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 40459,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "token-senate-diagram",
+      "title": "Senate Token Diagram",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 32169,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "tool-stack-blueprint",
+      "title": "Solo Creator Tech Stack Layers",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 18280,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "viral-retention-hook",
+      "title": "3-Second Pattern-Interrupt Hook",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 12526,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "vox-halftone",
+      "title": "Editorial Halftone & Relief Map",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 1651730,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "wealth-compounding",
+      "title": "Editorial Finance & Compounding",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 88457,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "wealth-scale-skyscraper",
+      "title": "3D City-Scale Size Comparison",
+      "uses_three": true,
+      "has_importmap": true,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 40754,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "slug": "year-wrapped-recap",
+      "title": "Annual Wrapped Reel",
+      "uses_three": false,
+      "has_importmap": false,
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "size_bytes": 19228,
+      "ok": true,
+      "issues": []
+    }
+  ]
+}

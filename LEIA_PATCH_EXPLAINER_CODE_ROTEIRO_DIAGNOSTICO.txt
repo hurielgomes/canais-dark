@@ -1,0 +1,38 @@
+PATCH — EXPLAINER CODE: MODELO NO ROTEIRO + DIAGNÓSTICO JSON
+
+O QUE ESTE PATCH CORRIGE
+1. A configuração explainer_code_myhub_model_texto passa a controlar TODO o pipeline
+   de texto do Explainer Code: planejamento, roteiro, checagem, otimização e refino,
+   além da direção HTML que já usava essa chave.
+2. Outros motores continuam usando myhub_model_texto/myhub_model; Stickman continua
+   usando stickman_myhub_model_texto.
+3. roteiro_bruto.txt passa a ser salvo na raiz real da Fábrica (RAIZ), não no diretório
+   corrente do terminal. Também são preservadas roteiro_bruto_tentativa_1/2/3.txt.
+4. Quando o Bridge não captura JSON, a Fábrica informa o diretório com response.txt e
+   response.json para diagnóstico.
+
+INSTALAÇÃO
+1. Feche a Fábrica. Faça backup dos três arquivos existentes.
+2. Extraia o ZIP na raiz C:\ProjetoDark, mantendo os nomes e sobrescrevendo: 
+   - myhub_llm.py
+   - criar_video.py
+   - criar_explainer.py
+3. Não substitua o config.json. Mantenha nele a linha:
+   "explainer_code_myhub_model_texto": "Claude Sonnet 5.5"
+4. Abra a Fábrica novamente e teste o Explainer Code.
+
+RESULTADO ESPERADO NO LOG
+   etapa planejamento: MyHub Bridge ... modelo Claude Sonnet 5.5
+   etapa roteiro: MyHub Bridge ... modelo Claude Sonnet 5.5
+   direcao_explainer ... modelo Claude Sonnet 5.5
+
+SOBRE O ERRO DE JSON
+Este patch melhora a localização do arquivo bruto e expõe o caminho do resultado
+produzido pelo Bridge. Ele NÃO presume que a captura do painel do MyHub esteja corrigida.
+Se continuar aparecendo resposta curta/0 artefatos, envie response.txt e response.json
+do diretório informado no log. Com esses dois arquivos dá para corrigir o capturador
+sem solicitar novas gerações para tentar adivinhar o problema.
+
+VALIDAÇÃO
+Executar na raiz da Fábrica:
+  python -m unittest tests.test_explainer_model_selection

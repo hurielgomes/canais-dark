@@ -121,13 +121,23 @@ class AdaptadorTests(_Base):
     def test_html_agent_forwards_reference_attachments(self):
         ref = Path(self.tmp) / "STYLE.md"
         ref.write_text("style reference", encoding="utf-8")
+        cfg = dict(self.cfg, explainer_code_myhub_model_texto="Claude Sonnet 5.5")
         FakeBridge.respostas = [lambda j: ("```html\n<html><body>ok</body></html>\n```", [])]
-        llm = myhub_llm.criar_llm_myhub(self.cfg, ROOT, self.log.append,
+        llm = myhub_llm.criar_llm_myhub(cfg, ROOT, self.log.append,
                                        purpose="direcao_explainer", expected_outputs=["html"],
                                        chat_scope="canal_projeto")
         llm("Crie o HTML", json_mode=False, attachments=[ref])
         self.assertEqual(FakeBridge.jobs[0]["attachments"], [str(ref.resolve())])
         self.assertEqual(FakeBridge.jobs[0]["expected_outputs"], ["html"])
+        self.assertEqual(FakeBridge.jobs[0]["model"], "Claude Sonnet 5.5")
+
+    def test_explainer_model_falls_back_to_global_text_model(self):
+        cfg = dict(self.cfg, myhub_model_texto="GPT-6 Luna")
+        FakeBridge.respostas = [lambda j: ("```html\n<html><body>ok</body></html>\n```", [])]
+        llm = myhub_llm.criar_llm_myhub(cfg, ROOT, self.log.append,
+                                       purpose="direcao_explainer", expected_outputs=["html"])
+        llm("Crie o HTML", json_mode=False)
+        self.assertEqual(FakeBridge.jobs[0]["model"], "GPT-6 Luna")
 
 
 class DiretorMyHubTests(_Base):

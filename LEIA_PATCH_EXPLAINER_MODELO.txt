@@ -1,0 +1,31 @@
+PATCH — MODELO INDEPENDENTE DO EXPLAINER CODE
+
+Objetivo
+Permitir selecionar o modelo MyHub usado para gerar o HTML/JavaScript dos estilos
+do Explainer Code sem alterar o modelo usado pelo Stickman Ricks, M1 ou demais motores.
+
+Arquivos deste patch
+- myhub_llm.py: roteia o purpose direcao_explainer para a nova chave.
+- config.myhub.example.json: documenta a nova opção.
+- tests/test_myhub_integracao.py: verifica o encaminhamento do modelo ao Bridge e o fallback.
+
+Instalação na Fábrica (Windows)
+1. Faça backup de myhub_llm.py.
+2. Extraia os arquivos mantendo as pastas do ZIP e copie-os para a raiz da Fábrica,
+   sobrescrevendo os arquivos correspondentes.
+3. Abra o config.json real da Fábrica e acrescente a chave abaixo no objeto JSON.
+4. Reinicie a Fábrica. O MyHub-Bridge não precisa ser alterado.
+
+Linha para config.json
+  "explainer_code_myhub_model_texto": "Claude Sonnet 5.5",
+
+Se a chave não existir ou estiver vazia, o Explainer Code continua usando, nesta ordem,
+myhub_model_texto, myhub_model e o padrão GPT-6 Luna.
+
+A chave é aplicada somente ao purpose direcao_explainer (geração/correção do HTML do agente).
+A geração de roteiro continua usando o modelo global já configurado em myhub_model_texto.
+O motor Stickman continua respeitando stickman_myhub_model_texto, que é aplicado localmente
+por criar_stickman.py ao montar o cliente do MyHub.
+
+Validação
+Teste automatizado: python -m unittest tests.test_myhub_integracao.AdaptadorTests.test_html_agent_forwards_reference_attachments

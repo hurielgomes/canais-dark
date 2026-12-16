@@ -9,8 +9,13 @@ import path from "node:path";
 import { chromium } from "playwright-core";
 
 export function findChromeExecutable() {
-  if (process.env.CHROME_PATH && fs.existsSync(process.env.CHROME_PATH)) {
-    return process.env.CHROME_PATH;
+  const explicit = process.env.CHROME_PATH || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  if (explicit) {
+    if (fs.existsSync(explicit)) return explicit;
+    throw new Error(
+      `O caminho configurado para o navegador nao existe: ${explicit}. ` +
+      `Corrija CHROME_PATH/PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ou remova a variavel.`
+    );
   }
 
   const candidates = [];
@@ -33,19 +38,25 @@ export function findChromeExecutable() {
       "/snap/bin/chromium"
     );
   } else if (platform === "win32") {
-    const pf = process.env["PROGRAMFILES"] || "C:\\Program Files";
+    const pf = process.env.PROGRAMFILES || "C:\\Program Files";
     const pf86 = process.env["PROGRAMFILES(X86)"] || "C:\\Program Files (x86)";
-    const local = process.env["LOCALAPPDATA"] || "";
+    const pf64 = process.env.ProgramW6432 || pf;
+    const local = process.env.LOCALAPPDATA || "";
     candidates.push(
       path.join(pf, "Google\\Chrome\\Application\\chrome.exe"),
       path.join(pf86, "Google\\Chrome\\Application\\chrome.exe"),
+      path.join(pf64, "Google\\Chrome\\Application\\chrome.exe"),
       path.join(local, "Google\\Chrome\\Application\\chrome.exe"),
-      path.join(pf, "Microsoft\\Edge\\Application\\msedge.exe")
+      path.join(pf, "Microsoft\\Edge\\Application\\msedge.exe"),
+      path.join(pf86, "Microsoft\\Edge\\Application\\msedge.exe"),
+      path.join(local, "Microsoft\\Edge\\Application\\msedge.exe"),
+      path.join(pf, "BraveSoftware\\Brave-Browser\\Application\\brave.exe"),
+      path.join(local, "BraveSoftware\\Brave-Browser\\Application\\brave.exe")
     );
   }
 
-  for (const c of candidates) {
-    if (c && fs.existsSync(c)) return c;
+  for (const candidate of candidates) {
+    if (candidate && fs.existsSync(candidate)) return candidate;
   }
   return null;
 }
@@ -65,10 +76,24 @@ export async function launchHeadlessBrowser() {
       "--mute-audio",
     ],
   };
-  if (executablePath) {
-    launchOpts.executablePath = executablePath;
+  if (executablePath) launchOpts.executablePath = executablePath;
+
+  try {
+    return await chromium.launch(launchOpts);
+  } catch (error) {
+    const expected = typeof chromium.executablePath === "function" ? chromium.executablePath() : "indisponivel";
+    const explicit = process.env.CHROME_PATH || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || "(nao definido)";
+    const detail = error?.message || String(error);
+    throw new Error(
+      `Falha ao iniciar Chromium para o QA.\n` +
+      `Executavel externo encontrado: ${executablePath || "nao"}.\n` +
+      `CHROME_PATH/PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: ${explicit}.\n` +
+      `Executavel esperado pelo Playwright: ${expected}.\n` +
+      `Detalhe original: ${detail}\n` +
+      `Correcao: instale o Chromium compativel com a versao local do playwright-core ` +
+      `ou configure CHROME_PATH para chrome.exe/msedge.exe existente.`
+    );
   }
-  return chromium.launch(launchOpts);
 }
 
 export function resolveTargetUrl(input, baseUrl, repoRoot) {

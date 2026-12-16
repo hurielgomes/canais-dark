@@ -47,6 +47,38 @@ class Estatica(unittest.TestCase):
     def test_comentario_nao_conta(self):
         self.assertEqual(ag.checagem_estatica(html_ok("// nao use Math.random() aqui\n")), [])
 
+    def test_transformacao_de_centro_incorreta(self):
+        ruim = html_ok("c.translate(bx, by); c.scale(scale, scale); c.translate(-500, -420);\\n")
+        problemas = " ".join(ag.checagem_estatica(ruim))
+        self.assertIn("translate(-500, -420)", problemas)
+
+    def test_transformacao_correta_passa(self):
+        bom = html_ok("c.translate(bx, by); c.scale(scale, scale); scene.draw(t);\\n")
+        self.assertEqual(ag.checagem_estatica(bom), [])
+
+    def test_transformacao_de_centro_incorreta(self):
+        ruim = html_ok("c.translate(bx, by); c.scale(scale, scale); c.translate(-500, -420);\\n")
+        problemas = " ".join(ag.checagem_estatica(ruim))
+        self.assertIn("translate(-500, -420)", problemas)
+
+    def test_transformacao_correta_passa(self):
+        bom = html_ok("c.translate(bx, by); c.scale(scale, scale); scene.draw(t);\\n")
+        self.assertEqual(ag.checagem_estatica(bom), [])
+
+    def test_estilo_sem_three_nao_exige_importmap(self):
+        html = ('<!doctype html><html><body><script type="module">import { ExplainerStage } '
+                'from "/core/runtime/stage.js"; const st = new ExplainerStage({}); '
+                'st.start((t, state) => {});</script></body></html>')
+        self.assertEqual(ag.checagem_estatica(html), [])
+
+    def test_three_exige_importmap(self):
+        html = ('<!doctype html><html><body><script type="module">import * as THREE from "three"; '
+                'import { ExplainerStage } from "/core/runtime/stage.js"; '
+                'const st = new ExplainerStage({}); st.start((t, state) => {});'
+                '</script></body></html>')
+        problemas = " ".join(ag.checagem_estatica(html))
+        self.assertIn("importmap", problemas)
+
     def test_trechos_omitidos(self):
         self.assertTrue(any("omitidos" in m for m in ag.checagem_estatica(html_ok("  // ...\n"))))
 
@@ -60,6 +92,7 @@ class Pedido(unittest.TestCase):
         p = ag.montar_pedido(est, ROT, DUR, CANAL, "Foco", "pt-BR")
         for trecho in ("ARQUIVOS DE REFERENCIA ANEXADOS", "skill.md", "STYLE.md", "demo.html",
                        "contrato.md", "api_cheatsheet.md", "CENA 2  [4.00s -> 9.00s]",
+                       "coordenadas locais", "16:9 e 9:16",
                        "Duracao total: 12.00 segundos", "Segunda ideia."):
             self.assertIn(trecho, p)
         self.assertEqual(len(est["reference_files"]), 6)
