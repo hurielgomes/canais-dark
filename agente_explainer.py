@@ -175,9 +175,12 @@ def checagem_estatica(html: str) -> list[str]:
     p: list[str] = []
     if not esta_completo(html):
         p.append("O arquivo esta INCOMPLETO (nao termina em </script></body></html>). Entregue o arquivo inteiro.")
-    if "ExplainerStage" not in html or "stage.start(" not in html:
+    # A instancia pode ter qualquer nome (`stage`, `st`...), como permite o contrato.
+    instancia = re.search(r"(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*new\s+ExplainerStage\s*\(", html)
+    if not instancia or not re.search(rf"{re.escape(instancia.group(1))}\s*\.\s*start\s*\(", html):
         p.append("Faltam `new ExplainerStage(...)` e/ou `stage.start((t, st) => ...)`. Siga a estrutura do demo.")
-    if 'type="importmap"' not in html or "/core/runtime/stage.js" not in html:
+    usa_three = re.search(r"""(?:from|import)\s*\(?\s*["']three(?:/[^"']*)?["']""", html)
+    if (usa_three and 'type="importmap"' not in html) or "/core/runtime/stage.js" not in html:
         p.append('Mantenha o <script type="importmap"> e o import de "/core/runtime/stage.js" exatamente como no demo.')
     sem_comentarios = re.sub(r"//[^\n]*|/\*.*?\*/", "", html, flags=re.S)
     if re.search(r"Math\.random\s*\(", sem_comentarios):
@@ -235,7 +238,7 @@ def gerar_cena_agente(llm: Callable[..., str], estilo: dict[str, Any], roteiro: 
     prompt = pedido
     for rodada in range(1, max_rodadas + 1):
         log(f"   rodada {rodada}/{max_rodadas}: pedindo ao MyHub...")
-        anexos = estilo.get("reference_files", []) if rodada == 1 else []
+        anexos = estilo.get("reference_files", [])
         try:
             resposta = llm(prompt, json_mode=False, attachments=anexos)
         except TypeError:
@@ -245,20 +248,20 @@ def gerar_cena_agente(llm: Callable[..., str], estilo: dict[str, Any], roteiro: 
         novo = extrair_html(resposta)
         if novo is None and rodada > 1 and not reenviar_codigo and html:
             log("   sem HTML na resposta; reenviando com o codigo anterior...")
-            resposta = llm(montar_reparo(problemas, rodada, html), json_mode=False)
+            resposta = llm(pedido + "\n\n" + montar_reparo(problemas, rodada, html), json_mode=False,
+                           **({"attachments": anexos} if anexos else {}))
             (pasta_log / f"resposta_{rodada}b.txt").write_text(resposta or "", encoding="utf-8")
             novo = extrair_html(resposta)
         if novo is None:
             problemas = ["A resposta nao trouxe nenhum bloco ```html. Devolva o arquivo HTML completo em um bloco ```html."]
-            prompt = montar_reparo(problemas, rodada + 1, html if reenviar_codigo else None)
+            prompt = pedido + "\n\n" + montar_reparo(problemas, rodada + 1, html)
             continue
         cont = 0
         while not esta_completo(novo) and cont < MAX_CONTINUACOES:
             cont += 1
             log(f"   resposta cortada; pedindo continuacao {cont}/{MAX_CONTINUACOES}...")
-            cauda = "\n".join(novo.rstrip().split("\n")[-12:])
-            r2 = llm("Sua resposta foi cortada. Continue o HTML EXATAMENTE de onde parou, sem repetir o que ja escreveu e sem "
-                     "explicacoes, em um bloco ```html. Ultimas linhas que voce escreveu:\n```\n" + cauda + "\n```", json_mode=False)
+            r2 = llm(pedido + "\n\nSua resposta foi cortada. Continue o HTML EXATAMENTE de onde parou, sem repetir o que ja escreveu e sem "
+                     "explicacoes, em um bloco ```html. Trecho que voce ja escreveu:\n```\n" + novo + "\n```", json_mode=False)
             (pasta_log / f"resposta_{rodada}_cont{cont}.txt").write_text(r2 or "", encoding="utf-8")
             extra = extrair_html(r2) or (r2 or "")
             novo = _unir_continuacao(novo, re.sub(r"^```\w*\n|```\s*$", "", extra.strip()))
@@ -277,7 +280,7 @@ def gerar_cena_agente(llm: Callable[..., str], estilo: dict[str, Any], roteiro: 
             return destino
         log(f"   reprovada ({len(problemas)} problema(s)): {problemas[0][:110]}")
         (pasta_log / f"problemas_{rodada}.txt").write_text("\n\n".join(problemas), encoding="utf-8")
-        prompt = montar_reparo(problemas, rodada + 1, html if reenviar_codigo else None)
+        prompt = pedido + "\n\n" + montar_reparo(problemas, rodada + 1, html)
 
     if html:
         shutil.copy(destino, pasta_log / "cena_reprovada.html")

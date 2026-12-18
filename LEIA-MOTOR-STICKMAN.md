@@ -89,3 +89,15 @@ O compilador confere cada plano antes da câmera:
 - O personagem pode ir "perto de uma peça" (`perto: "peca:porta"`) e a câmera olha de frente para ela.
 - Porta, janela, quadro e relógio são colados na parede mais próxima; placas ficam coladas na parede de fundo e o texto longo quebra em 2 linhas (nunca é cortado no meio da palavra).
 - Objetos grandes encolhem e saem da frente dos rostos.
+
+## Engajamento: frase-tese, like no meio e assinatura
+- **Frase-tese:** a última frase da história é um pensamento do herói que dá a "moral" em forma de piada (ex.: "O problema de não dormir é que agora tenho tempo até para as coisas que eu não gosto de fazer"). O código recusa roteiro em que o narrador explica a lição. Desliga com `"stickman_frase_final": false`.
+- **Like no meio (35% a 65%):** o próprio personagem pede o like como piada do tema ("Dia 5: aproveito para dar um like nesse vídeo..."). No vídeo longo (150 s ou mais) pede também o Hype. A palavra LIKE (e HYPE) aparece na tela na hora exata. Desliga com `"stickman_gancho_like": false`.
+- **Assinatura:** o MyHub só escreve a pergunta e 2 opções (ex.: Insônia / Soneca). O código monta a fala final: "<pergunta>? Comenta se você é Team Insônia ou Team Soneca. E aproveita para seguir o Canal <nome>." (`"stickman_assinatura_seguir"` muda a última frase; `"stickman_assinatura": false` desliga.)
+- **Encerramento visual:** durante a assinatura, a câmera abre e baixa os personagens, e entra um cartão de comentário com as 2 hashtags (#TeamInsonia, #TeamSoneca) e, embaixo, a logo do canal com "Siga o <nome>". O nome e a logo vêm da identidade do canal (`identidade.nome_exibicao` e `logo_arquivo`).
+- **Marca d'água** (anti-cópia): usa a mesma configuração `identidade.marca_dagua` do canal e some só durante o encerramento. `"stickman_marca_dagua": false` desliga.
+- Deixe `stickman_branding` desligado: ele aplica o encerramento padrão da Fábrica (logo + SEGUIR) por cima deste.
+
+## Se aparecer um erro inesperado
+Erros que não são de validação agora mostram onde aconteceram (arquivo, linha e função). Mande essa linha junto com a mensagem.
+Se a direção já foi salva (`direcao.json`), basta rodar de novo o mesmo projeto: roteiro, voz e direção são reaproveitados.

@@ -54,6 +54,7 @@ def _llm_myhub(cfg: dict, canal_id: str, pasta: Path, modo: str):
         from myhub_llm import bridge_disponivel, criar_llm_myhub
         if modo == "myhub" or bridge_disponivel(cfg, RAIZ):
             return criar_llm_myhub(cfg, RAIZ, cv.info, purpose="direcao_explainer", expected_outputs=["html"],
+                                   conversation_mode="new",
                                    chat_scope=f"{canal_id}_{pasta.name}"), "MyHub Bridge"
     except Exception as e:  # noqa: BLE001
         if modo == "myhub":

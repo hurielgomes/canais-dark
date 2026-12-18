@@ -133,8 +133,8 @@ def gerar(roteiro, pasta, canal, cfg, simular, log, usar_whisper, cv, tempos, tt
             i0 = len(palavras)
             for w in ws: palavras.append({"p": w["p"], "t0": round(base + pos + w["t0"], 3), "t1": round(base + pos + w["t1"], 3), "tr": len(trechos)})
             tr = {"cena": ci, "k": x["k"], "tipo": x["t"]["t"], "quem": x["t"].get("quem"), "texto": x["t"]["texto"], "slot": x["slot"],
-                  "t0": round(base + pos, 3), "t1": round(base + pos + dur, 3), "i0": i0, "i1": len(palavras) - 1}
-            if x["t"]["t"] != "narracao":
+                  "t0": round(base + pos, 3), "t1": round(base + pos + dur, 3), "i0": i0, "i1": len(palavras) - 1, "engaja": x["t"].get("engaja")}
+            if x["t"]["t"] in ("fala", "pensamento"):
                 env = envelope(a, taxa_c); tr["f0"] = int(round((base + pos) * FPS)); tr["env"] = env
             trechos.append(tr)
             gap = PAUSAS[x["t"]["pausa"]]

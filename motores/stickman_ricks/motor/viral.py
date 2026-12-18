@@ -72,7 +72,32 @@ def _final_instr(pergunta):
             if pergunta else "Termine na imagem ou fato final. Sem pergunta, sem pedido de like ou inscrição.")
 
 
-def prompt_roteiro(canal, tema, duracao, longo, tipo, anteriores, pergunta, notas=""):
+def _campo_assinatura(on):
+    return ('\n"assinatura":{"pergunta":"pergunta falada, ligada ao dilema do vídeo, até 20 palavras","pergunta_card":"até 30 caracteres","opcoes":["Insônia","Soneca"]},'
+            if on else "")
+
+
+def _blocos_novos(canal, longo, pergunta, assinatura, gancho_like, final_tese):
+    nome = canal.get("nome", "o canal")
+    b = []
+    if final_tese:
+        b.append('- FRASE-TESE: a ÚLTIMA frase da história (antes da assinatura) é um "pensamento" ou "fala" do herói que revela a verdade humana por trás do absurdo, em tom de piada, '
+                 'no formato "O problema de X é que agora Y" ou parecido, específica ao que aconteceu. NUNCA escreva "moral da história" nem faça o narrador explicar a lição. '
+                 'Modelo de FORMATO (escreva uma frase NOVA para este tema; não copie): "O problema de não dormir é que agora tenho tempo até para as coisas que eu não gosto de fazer."')
+    if gancho_like:
+        extra = (' Peça também o Hype (recurso do YouTube que impulsiona vídeos de canais pequenos) na mesma piada: "dou um like e um Hype nesse vídeo".' if longo else "")
+        b.append('- GANCHO DE ENGAJAMENTO (uma única vez, entre 35% e 65% do vídeo): o próprio personagem pede o like DENTRO da história, como piada ligada ao tema. '
+                 'Nunca com cara de anúncio, nunca "deixa o like" nem "se inscreve". Modelo de FORMATO (escreva uma piada NOVA ligada ao tema; não copie): "Dia 5: aproveito para dar um like nesse vídeo pelo celular. '
+                 'Se você também está acordado, faz igual."' + extra + ' Use a palavra "like" literalmente.')
+    if assinatura:
+        b.append('- ASSINATURA: depois da frase-tese, preencha o campo "assinatura" com uma pergunta ligada ao dilema do vídeo e DUAS opções de uma palavra (viram #Team...). '
+                 f'O sistema monta a fala final ("Comenta se você é Team A ou Team B. E aproveita para seguir o Canal {nome}."): NÃO escreva a assinatura nas cenas.')
+    else:
+        b.append("- " + _final_instr(pergunta))
+    return "\n".join(b)
+
+
+def prompt_roteiro(canal, tema, duracao, longo, tipo, anteriores, pergunta, notas="", assinatura=False, gancho_like=False, final_tese=False):
     tipo_txt = TIPOS.get(tipo, "escolha o tipo que melhor serve ao tema")
     if longo:
         palavras = int(duracao * 2.7)
@@ -99,13 +124,13 @@ REGRAS DE ESCRITA:
 - Presente. Humor observacional e específico (marcas, valores, horários), não piada genérica.
 - Plante, na primeira metade, 1 ou 2 objetos/detalhes (um alarme, uma placa, um bicho) que VOLTAM no final com sentido novo.
 - O final NÃO pode repetir o início nem introduzir um objeto novo. Ele cobra algo plantado, inverte a situação ou escala o absurdo. Pense em 3 finais e escolha o mais forte.
-- {_final_instr(pergunta)}
+{_blocos_novos(canal, longo, pergunta, assinatura, gancho_like, final_tese)}
 - Não apresente ficção como fato real. Nada de violência gráfica. Não repita: {', '.join(anteriores[-12:]) or 'nenhum'}.
 
 Responda SOMENTE JSON:
 {{"titulo":"até 65 caracteres","descricao":"2 frases","tags":["..."],"texto_miniatura":"até 4 palavras","tipo":"e_se",
 "narrador":{{"pessoa":"segunda","heroi":"heroi"}},
-"personagens":[{{"id":"heroi","nome":"Você","genero":"homem","idade":"adulto"}},{{"id":"mae","nome":"Mãe","genero":"mulher","idade":"adulto"}}],
+"personagens":[{{"id":"heroi","nome":"Você","genero":"homem","idade":"adulto"}},{{"id":"mae","nome":"Mãe","genero":"mulher","idade":"adulto"}}],{_campo_assinatura(assinatura)}
 "cenas":[{{"trechos":[{{"t":"narracao","texto":"..."}},{{"t":"fala","quem":"mae","texto":"..."}},{{"t":"pensamento","quem":"heroi","texto":"...","pausa":"comica"}}]}}]}}
 ({cenas}.)"""
 
@@ -122,8 +147,10 @@ CHECKLIST (dê nota 0-2 em cada, some):
 6. O final cobra algo plantado, inverte ou escala, sem objeto novo e sem repetir o início?
 7. Toda frase é filmável (verbo executável ou imagem)? Sem frase explicativa solta.
 8. As falas são curtas (até 12 palavras), naturais e dão para entender sem o nome de quem fala?
+9. A última frase da história é um pensamento/fala do herói em formato de frase-tese ("O problema de X é que agora Y"), sem o narrador explicar a lição?
+10. Existe UM gancho de like no meio (35%-65%), dito pelo personagem como piada do tema, sem cara de anúncio?
 Se o final tiver menos de 2 pontos, escreva 3 finais diferentes, escolha o mais forte e aplique.
-Mantenha o formato JSON exato do rascunho (trechos narracao/fala/pensamento, personagens, narrador), o tamanho aproximado{' e os capítulos' if longo else ''}, e não adicione pedido de like/inscrição.
+Preserve o campo "assinatura" (pode melhorar a pergunta). Mantenha o formato JSON exato do rascunho (trechos narracao/fala/pensamento, personagens, narrador), o tamanho aproximado{' e os capítulos' if longo else ''}, e não adicione pedido de like/inscrição.
 
 RASCUNHO:
 {rascunho_json}
@@ -142,8 +169,31 @@ def _slug(v):
     return re.sub(r"[^a-z0-9_]+", "_", t).strip("_")[:30]
 
 
-def normalizar(r, longo, pergunta_ok=True):
-    """Valida o roteiro estruturado e devolve no formato da Fábrica (cenas[].narracao) mais 'trechos'."""
+RE_LIKE = re.compile(r"\blike\b|\bcurti(r|da)?\b", re.I)
+RE_HYPE = re.compile(r"\bhyp", re.I)
+SEGUIR_PADRAO = "E aproveita para seguir o Canal {canal}."
+
+
+def _tag(opcao):
+    import unicodedata
+    t = unicodedata.normalize("NFKD", str(opcao)).encode("ascii", "ignore").decode()
+    return "#Team" + re.sub(r"[^A-Za-z0-9]", "", t.title())
+
+
+def _compor_assinatura(ass, nome_canal, seguir):
+    pergunta = re.sub(r"\s+", " ", str(ass.get("pergunta", ""))).strip().rstrip("?.! ")
+    ops = [re.sub(r"\s+", " ", str(o)).strip()[:18] for o in (ass.get("opcoes") or []) if str(o).strip()][:2]
+    if len(pergunta.split()) < 3 or len(ops) != 2:
+        raise ValueError('o campo "assinatura" precisa de "pergunta" (3 a 25 palavras) e "opcoes" com 2 palavras curtas')
+    falado = f"{pergunta}? Comenta se você é Team {ops[0]} ou Team {ops[1]}. " + (seguir or SEGUIR_PADRAO).format(canal=nome_canal or "do canal")
+    card = re.sub(r"\s+", " ", str(ass.get("pergunta_card") or "Qual é o seu time?")).strip()[:34]
+    return {"pergunta": pergunta + "?", "pergunta_card": card, "opcoes": ops, "hashtags": [_tag(o) for o in ops], "falado": falado}
+
+
+def normalizar(r, longo, pergunta_ok=True, canal_nome="", assinatura=False, gancho_like=False, final_tese=False, seguir=None):
+    """Valida o roteiro estruturado e devolve no formato da Fábrica (cenas[].narracao) mais 'trechos'.
+    assinatura: o código monta a fala final (pergunta + Team A/B + seguir o Canal X). gancho_like: like (e Hype no longo) no meio, dito pelo personagem.
+    final_tese: a última frase da história é pensamento/fala do herói."""
     if not isinstance(r, dict) or not r.get("cenas"):
         raise ValueError("faltam 'cenas'")
     pers = {}
@@ -162,8 +212,8 @@ def normalizar(r, longo, pergunta_ok=True):
         trechos = []
         for t in c.get("trechos") or ([{"t": "narracao", "texto": c["narracao"]}] if c.get("narracao") else []):
             texto = re.sub(r"\s+", " ", str(t.get("texto", "")).replace('"', "").replace("“", "").replace("”", "")).strip()
-            if not texto:
-                continue
+            if not texto or t.get("t") == "assinatura" or re.search(r"seguir o canal", texto, re.I):
+                continue                                                       # a assinatura é sempre recomposta abaixo
             tipo = t.get("t") if t.get("t") in ("narracao", "fala", "pensamento") else "narracao"
             quem = _slug(t.get("quem")) if t.get("quem") else None
             if tipo != "narracao" and (not quem or quem not in pers):
@@ -177,26 +227,49 @@ def normalizar(r, longo, pergunta_ok=True):
             if tipo == "fala" and len(texto.split()) > 22:
                 avisos.append("fala longa: " + texto[:40])
             if PEDIDO.search(texto) and not longo:
-                raise ValueError("não peça like/inscrição dentro do Short")
+                raise ValueError("não peça like/inscrição de forma direta: o pedido de like é uma piada do personagem dentro da história")
             trechos.append({"t": tipo, "quem": quem, "texto": texto, "pausa": t.get("pausa") if t.get("pausa") in ("nenhuma", "curta", "comica") else "nenhuma"})
             total += len(texto.split())
             falas += tipo != "narracao"
         if trechos:
-            cenas.append({"trechos": trechos, "narracao": " ".join(f"“{x['texto']}”" if x["t"] == "fala" else x["texto"] for x in trechos)})
-    lo, hi = (700, 3600) if longo else (110, 270)
+            cenas.append({"trechos": trechos})
+    lo, hi = (700, 3600) if longo else (110, 290)
     if not lo <= total <= hi:
         raise ValueError(f"o roteiro tem {total} palavras; precisa ter entre {lo} e {hi}")
     if not falas:
         raise ValueError("o roteiro não tem nenhuma fala/pensamento: inclua diálogo curto de pelo menos 2 personagens")
     if not longo and not 5 <= len(cenas) <= 12:
         raise ValueError(f"{len(cenas)} cenas; use 6 a 9")
+    if final_tese:
+        ult = cenas[-1]["trechos"][-1]
+        if ult["t"] not in ("pensamento", "fala") or ult["quem"] != heroi:
+            raise ValueError('a ÚLTIMA frase da história precisa ser um "pensamento" do herói com a frase-tese ("O problema de X é que agora Y"), sem o narrador explicar a lição')
+    if gancho_like:                                                            # like (e hype no longo) no meio do vídeo, dentro da história
+        acum, achou_like, achou_hype = 0, False, not longo
+        for c in cenas:
+            for t in c["trechos"]:
+                n = len(t["texto"].split()); meio = (acum + n / 2) / max(1, total); acum += n
+                if .30 <= meio <= .70:
+                    if RE_LIKE.search(t["texto"]): achou_like = True; t["engaja"] = "like"
+                    if longo and RE_HYPE.search(t["texto"]): achou_hype = True; t["engaja"] = "hype" if t.get("engaja") != "like" else "like+hype"
+        if not achou_like:
+            raise ValueError('falta o gancho de like no MEIO do vídeo (entre 35% e 65%): uma piada do personagem usando a palavra "like", ligada ao tema')
+        if not achou_hype:
+            raise ValueError('no vídeo longo o gancho do meio também precisa pedir o Hype (recurso do YouTube), na mesma piada')
     comicas = sum(x["pausa"] == "comica" for c in cenas for x in c["trechos"])
     if comicas > 6:
         for c in cenas:
             for x in c["trechos"]:
                 if x["pausa"] == "comica" and comicas > 6: x["pausa"] = "curta"; comicas -= 1
+    ass = None
+    if assinatura:
+        ass = _compor_assinatura(r.get("assinatura") or {}, canal_nome, seguir)
+        cenas.append({"trechos": [{"t": "assinatura", "quem": None, "texto": ass["falado"], "pausa": "nenhuma"}]})
+    for c in cenas:
+        c["narracao"] = " ".join(f"“{x['texto']}”" if x["t"] == "fala" else x["texto"] for x in c["trechos"])
     out = dict(r)
     out.update(cenas=cenas, personagens=list(pers.values()), narrador={"pessoa": pessoa, "heroi": heroi}, palavras=total, avisos=avisos)
+    if ass: out["assinatura"] = ass
     out["titulo"] = str(r.get("titulo") or "Sem título")[:90]
     out.setdefault("descricao", ""); out.setdefault("tags", []); out.setdefault("texto_miniatura", "")
     return out

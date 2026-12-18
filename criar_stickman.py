@@ -12,7 +12,7 @@ from pathlib import Path
 
 import criar_video as cv
 from humor import tempos
-from motores.stickman_ricks.motor import direcao as D, montar as M, plano as P, temas as TM, viral as VI, voz as VZ, whisper_unico as W
+from motores.stickman_ricks.motor import cartao as CT, direcao as D, montar as M, plano as P, temas as TM, viral as VI, voz as VZ, whisper_unico as W
 
 
 def main():
@@ -35,6 +35,10 @@ def main():
     opt = lambda k, d=None: canal.get(k, cfg.get(k, d))
     duracao = a.duracao or int(canal.get("duracao_alvo_segundos") or 60)
     longo = duracao >= 150
+    identidade, logo = cv._identidade_canal(canal)
+    nome_canal = str(identidade.get("nome_exibicao") or canal.get("nome") or "Canal")
+    f_ass, f_like, f_tese = (bool(opt("stickman_assinatura", True)), bool(opt("stickman_gancho_like", True)), bool(opt("stickman_frase_final", True)))
+    norm = lambda x: VI.normalizar(x, longo, True, nome_canal, f_ass, f_like, f_tese, opt("stickman_assinatura_seguir"))
 
     def llm_para(chat, purpose):
         if opt("stickman_myhub_model_texto"):
@@ -79,16 +83,17 @@ def main():
         pergunta = modo == "sim" or (modo == "auto" and ((a.tipo or (TM.achar(cv.RAIZ, a.canal, a.tema) or {}).get("tipo")) in (None, "e_se", "situacao", "terror")))
         meta = TM.achar(cv.RAIZ, a.canal, a.tema)             # tema vindo de "Buscar ideias": reaproveita tipo, gancho e virada
         tipo = a.tipo or (meta or {}).get("tipo")
-        prompt = VI.prompt_roteiro(canal, a.tema, duracao, longo, tipo, cv.titulos_anteriores(a.canal, pasta), pergunta, TM.notas_do_tema(meta))
-        r = D._json(llm("roteiro"), prompt, lambda x: VI.normalizar(x, longo), cv._parse_json, cv.info, "roteiro")
+        prompt = VI.prompt_roteiro(canal, a.tema, duracao, longo, tipo, cv.titulos_anteriores(a.canal, pasta), pergunta, TM.notas_do_tema(meta), f_ass, f_like, f_tese)
+        r = D._json(llm("roteiro"), prompt, norm, cv._parse_json, cv.info, "roteiro")
         if opt("stickman_refinar", True):
             cv.info("   editor-chefe: checklist viral e reescrita do que for fraco...")
             try:
                 import json as _j
                 bruto = {k: v for k, v in r.items() if k not in ("palavras", "avisos")}
+                bruto["cenas"] = [c for c in bruto["cenas"] if not all(t["t"] == "assinatura" for t in c["trechos"])]
                 for c in bruto["cenas"]: c.pop("narracao", None)
                 r2 = D._json(llm("roteiro_refino"), VI.prompt_refinar(_j.dumps(bruto, ensure_ascii=False), longo),
-                             lambda x: VI.normalizar(x["roteiro"], longo), cv._parse_json, cv.info, "refino")
+                             lambda x: norm(dict(x["roteiro"], assinatura=x["roteiro"].get("assinatura") or r.get("assinatura"))), cv._parse_json, cv.info, "refino")
                 r = r2
             except RuntimeError as e:
                 cv.info(f"   refino ignorado ({str(e)[:120]}); mantendo o rascunho.")
@@ -141,7 +146,18 @@ def main():
     saida = pasta / "saida"; saida.mkdir(exist_ok=True)
     video = saida / f"{cv.slug(roteiro['titulo'])}_9x16{'_rascunho' if a.rascunho else ''}.mp4"
     parcial = video.with_suffix(".parcial.mp4")
-    M.finalizar(plano, work, narracao, musica, [canal["_pasta"] / "sfx", cv.RAIZ / "sfx"], parcial, cv.info)
+    from PIL import Image
+    tam = Image.open(work / "frames" / "f0000.jpg").size
+    fonte = M.KIT / "tools" / "fonts" / "LilitaOne.ttf"; extras = {}
+    marca = identidade.get("marca_dagua") if isinstance(identidade.get("marca_dagua"), dict) else {}
+    if opt("stickman_marca_dagua", True) and marca.get("ativa", True) and logo.is_file():
+        extras["marca"] = {"png": CT.gerar_marca(work / "marca.png", tam, logo, float(marca.get("largura_percentual", 10)), float(marca.get("opacidade", .22)), marca.get("posicao", "inferior_direita"))}
+    ass_tr = next((t for t in trechos if t["tipo"] == "assinatura"), None)
+    if ass_tr and roteiro.get("assinatura"):
+        a_ = roteiro["assinatura"]
+        extras["cartao"] = {"png": CT.gerar_cartao(work / "cartao.png", tam, fonte, nome_canal, logo if logo.is_file() else None, a_.get("pergunta_card") or "Qual é o seu time?", a_["hashtags"]), "t0": ass_tr["t0"]}
+        cv.info(f"   encerramento: cartão de comentário {' '.join(a_['hashtags'])} + Siga o {nome_canal}")
+    M.finalizar(plano, work, narracao, musica, [canal["_pasta"] / "sfx", cv.RAIZ / "sfx"], parcial, cv.info, extras)
     parcial.replace(video)
     if canal.get("stickman_branding"):                    # opcional: o kit não usa CTA/encerramento
         cv.aplicar_branding_video(video, canal, "9x16")
@@ -156,6 +172,10 @@ if __name__ == "__main__":
         main()
     except Exception as exc:  # noqa
         msg = str(exc)
+        if not isinstance(exc, (ValueError, RuntimeError, SystemExit)):          # erro inesperado: mostra onde foi, para diagnosticar rápido
+            import traceback
+            onde = " <- ".join(f"{Path(f.filename).name}:{f.lineno} ({f.name})" for f in reversed(traceback.extract_tb(exc.__traceback__)[-4:]))
+            msg = f"{type(exc).__name__}: {exc}\n   em {onde}"
         if "login" in msg.lower() or "autentica" in msg.lower():
             msg += ("\n\nO progresso foi salvo. Para continuar: 1) execute parar_bridge.bat (pasta do MyHub-Bridge); "
                     "2) execute login.bat, entre no MyHub e aperte ENTER; 3) rode de novo o mesmo projeto (botão retomar, ou "

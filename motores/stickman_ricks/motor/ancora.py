@@ -7,8 +7,8 @@ TOPO = {"mesa": .78, "computador": .78, "balcao": 1.05, "caixote": .57, "barril"
         "cama": .5, "lixeira": .75, "cofre": 1.12, "fonte": .4}
 MESAS = ("mesa", "computador", "balcao")        # apoio "natural" de objetos de trabalho; os demais só com "sobre" explícito
 PAREDE = {"janela", "porta", "quadro", "relogio"}
-PARTE_DE = {"macaneta": "porta", "maaneta": "porta", "trinco": "porta", "fechadura": "porta", "puxador": "porta", "tela": "computador",
-            "monitor": "computador", "teclado": "computador", "gaveta": "mesa", "tampo": "mesa", "ponteiro": "relogio"}
+PARTE_DE = {"macaneta": "porta", "trinco": "porta", "fechadura": "porta", "puxador": "porta", "monitor": "computador", "teclado": "computador",
+            "gaveta": "mesa", "ponteiro": "relogio"}
 DETALHE = {"porta": (.32, 1.05), "computador": (0, 1.08), "relogio": (0, 2.45), "janela": (0, 2.0), "mesa": (0, .8)}
 NO_AR = ("voar", "cair", "flutuar")
 AUTOS = [
@@ -89,16 +89,17 @@ def preparar(p, cen, biblia):
     # ---- partes de peça viram foco na peça real
     ficam, alvo = [], None
     for o in p["objetos"]:
-        chave = o["id"].replace("_", "")
-        nome = next((v for k, v in PARTE_DE.items() if k in chave), None)
+        fichas = set(o["id"].split("_"))                                   # palavra inteira do id: "tela_do_celular" NÃO é parte de computador
+        nome = next((v for k, v in PARTE_DE.items() if k in fichas), None)
+        pc = None
         if nome and not o.get("segurado_por"):
             pc = _mais_perto(pecas, nome, o["x"], o["z"]) or _garante(cen, nome)
-            if pc and (p["foco"] == o["id"] or alvo is None):
-                dx, dy = DETALHE.get(nome, (0, 1.0)); t = math.radians(pc.get("giro") or 0)
-                alvo = {"x": pc["x"] + dx * pc["escala"] * math.cos(t), "y": dy * pc["escala"], "z": pc["z"] - dx * pc["escala"] * math.sin(t), "giro": float(pc.get("giro") or 0), "nome": nome}
-                if p["foco"] == o["id"]: p["foco"] = "peca_" + nome
-            continue
-        ficam.append(o)
+        if pc is None:                                                     # sem a peça real: continua sendo um objeto comum (nunca some)
+            ficam.append(o); continue
+        if p["foco"] == o["id"] or alvo is None:
+            dx, dy = DETALHE.get(nome, (0, 1.0)); t = math.radians(pc.get("giro") or 0)
+            alvo = {"x": pc["x"] + dx * pc["escala"] * math.cos(t), "y": dy * pc["escala"], "z": pc["z"] - dx * pc["escala"] * math.sin(t), "giro": float(pc.get("giro") or 0), "nome": nome}
+            if p["foco"] == o["id"]: p["foco"] = "peca_" + nome
     p["objetos"] = ficam
     nome_f = _norm(p["foco"])
     if nome_f and alvo is None:
@@ -161,4 +162,7 @@ def preparar(p, cen, biblia):
             if not any(pc["peca"] in ("cadeira", "sofa", "banco", "cama") and _dist(pc, a["x"], a["z"]) < .45 for pc in pecas):
                 extra.append({"id": "cadeira_auto", "x": a["x"], "y": 0.0, "z": a["z"], "escala": 1.0, "anim": "nenhum", "na_palavra": p["palavra"], "para": None, "segurado_por": None})
     p["objetos"] = [o for o in p["objetos"] if o["id"] not in ("cadeira_auto", "mesinha_auto", "pufe_auto")] + extra
+    if not p["atores"] and not [o for o in p["objetos"] if o["id"] not in ("cadeira_auto", "mesinha_auto", "pufe_auto")] and not p.get("alvo_peca") and biblia.get("elenco"):
+        p["atores"] = [{"id": biblia["elenco"][0]["id"], "x": 0.0, "z": 0.0, "expr": "neutral", "esq": "hang", "dir": "hang", "na_mao": None,
+                        "anda_para": None, "perto": None, "entra": None, "sentado": False}]          # plano vazio: o herói assume a cena
     return p

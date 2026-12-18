@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rússia x Ucrânia: Entendendo a Guerra</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import { ExplainerStage } from "/core/runtime/stage.js";
+import { TAU, smoothstep, Easing, lerp, createRng } from "/core/runtime/motion.js";
+
+
+
+
+const chapters = [
+  [0, 4.24, "Introdução"],
+  [4.24, 14.92, "Raízes comuns"],
+  [14.92, 28.63, "Budapeste e Crimeia"],
+  [28.63, 43.78, "Donbas e invasão"],
+  [43.78, 67.97, "Resposta e resistência"],
+  [67.97, 94.61, "Consequências"]
+].map(([start, end, title]) => ({ start, end, title }));
+
+
+
+
+const events = [
+  [0.6, "whoosh", .45], [3.6, "riser", .4],
+  [5.2, "chime", .35], [12.1, "glitch", .4],
+  [16.5, "paper_flip", .5], [18.4, "stamp", .6],
+  [24.2, "impact", .55], [31.4, "radar_ping", .4],
+  [37.0, "sub_drop", .5], [38.4, "impact", .5],
+  [46.5, "data_tick", .35], [55.1, "whoosh", .4],
+  [61.0, "marker", .35], [70.0, "pop", .4],
+  [80.0, "chime", .4], [90.0, "riser", .45]
+].map(([t, sfx, gain]) => ({ t, sfx, gain }));
+
+
+
+
+const DURATION = 94.61;
+const st = new ExplainerStage({
+  id: "ru-ua-war-explainer", title: document.title, duration: DURATION, fps: 30,
+  chapters, events, bg: "#F57783"
+});
+st.meta.bgm = "docu_drone";
+st.meta.lang = "pt";
+const c = st.ctx;
+
+
+
+
+// ---------- palette ----------
+const ink="#181419", gold="#F5CD4B", ivory="#FFF6D9", scarlet="#CE1329";
+const skin="#EFB499", rose="#F57783", green="#067447", navy="#010026";
+const mint="#3CD96C", amber="#F3B351", teal="#679FA4";
+
+
+
+
+const ease=(t,a,b)=>smoothstep(a,b,t);
+const pop=(t,a,d=.34)=>Easing.easeOutBack((t-a)/d,1.16);
+const pulse=(t,a,b)=>Math.sin(Math.PI*ease(t,a,b));
+
+
+
+
+// ---------- kit (copied/adapted from demo) ----------
+function group(x,y,scale,fn,angle=0,sy=scale){
+  if(!scale||!sy) return;
+  c.save(); c.translate(x,y);
+  if(angle) c.rotate(angle);
+  c.scale(scale,sy);
+  fn();
+  c.restore();
+}
+function paint(p,color,stroke=ink,width=3){
+  if(color){ c.fillStyle=color; c.fill(p); }
+  if(stroke&&width){ c.strokeStyle=stroke; c.lineWidth=width; c.stroke(p); }
+}
+function path(d,...style){ paint(new Path2D(d),...style); }
+function line(d,color=ink,width=3){ path(d,null,color,width); }
+function oval(x,y,rx,ry,...style){
+  const p=new Path2D(); p.ellipse(x,y,rx,ry,0,0,TAU); paint(p,...style);
+}
+function box(x,y,w,h,color){ c.fillStyle=color; c.fillRect(x,y,w,h); }
+function star(x,y,r,color,n=5){
+  const p=new Path2D();
+  for(let i=0;i<n*2;i++){
+    const a=Math.PI*i/n, s=(i%2?.45:1)*r;
+    p.lineTo(x+s*Math.sin(a), y-s*Math.cos(a));
+  }
+  p.closePath(); paint(p,color,null);
+}
+function field(color){ box(0,0,st.W,st.H,color); }
+const grain=(()=>{
+  const tile=document.createElement("canvas");
+  tile.width=tile.height=192;
+  const g=tile.getContext("2d"), pixels=g.createImageData(192,192);
+  let seed=2022;
+  for(let i=0;i<pixels.data.length;i+=4){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const v=seed>>>24;
+    pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=v;
+    pixels.data[i+3]=5;
+  }
+  g.putImageData(pixels,0,0);
+  return c.createPattern(tile,"repeat");
+})();
+function shade(strength){
+  group(st.W/2,st.H/2,st.W/2,()=>{
+    const v=c.createRadialGradient(0,0,.50,0,0,1.42);
+    for(const [r,k] of [[0,0],[.12,.025],[.30,.20],[.54,.50],[1,1]]){
+      v.addColorStop(r,`rgba(4,0,9,${strength*k})`);
+    }
+    box(-1,-1,2,2,v);
+  },0,st.H/2);
+  field(grain);
+}
+function lettering(text,x,y,size,maxWidth,role,color=ivory){
+  st.drawText(text,x,y,{
+    align:"center", baseline:"middle", size, maxWidth, role, color,
+    family:'"Trebuchet MS","Arial",sans-serif', weight:700,
+    strokeColor: role==="price"?null:ink, strokeWidth:size*.066
+  });
+}
+
+
+
+
+// ---- cast (adapted from demo kit, unchanged drawing logic) ----
+function arm(side,coat,lift,trim){
+  group(26*side,-3,side,()=>{
+    line("M0 0 Q18 -1 18 31",coat,15);
+    group(18,31,1,()=>{
+      oval(0,34,7.3,9,skin,"#AB6954",.8);
+      path("M-7.5 0 A7.5 7.5 0 0 1 7.5 0 L7 29 H-7Z",coat,null);
+      box(-7,24,14,5,trim);
+    },-lift*1.08);
+  },-lift*.85*side,1);
+}
+function boots(){
+  for(const d of [-1,1]) group(16.5*d,83,d,()=>{
+    path("M-13 0 H13 V41 C13 53 -13 53 -13 41Z","#211F1C","#191715",1);
+  },0,1);
+}
+function coatFront(rus,coat){
+  path("M-29 -10 Q-17 -16 0 -14 Q15 -15 29 -10 L26 35 L39 96 H-39 L-26 35Z",coat,"#25201B",1.2);
+  path("M-30 -9 L-26 34 L-39 96 L-33 96 L-22 34 L-25 -9Z",ink,null);
+  if(rus){
+    path("M-19 -14 H19 L18 -2 L0 6 L-18 -2Z","#AC2131",ink,1.5);
+    for(const d of [-1,1]){
+      group(30*d,-8,d,()=>{ path("M-6 0 Q3 -6 13 7 L11 11 Q4 5 -6 5Z",gold,null); },0,1);
+      for(let j=0;j<2;j++) oval(d*10,13+j*12,2.5,2.5,gold,null);
+    }
+    box(-27,34,54,6,"#211E19");
+    box(-6,33,12,8,gold);
+    line("M0 34 V40","#B58432",1.8);
+  } else {
+    path("M-16 -9 H16 L0 33Z",ivory,ink,1.8);
+    for(const d of [-1,1]) group(0,0,d,()=>{
+      path("M15 -9 L25 1 L17 7 L21 11 L0 34Z","#2a4fa0",ink,1.35);
+      path("M0 1 L12 -4 Q15 1 12 7Z",gold,ink,1.1);
+    },0,1);
+    oval(0,1,3.3,3.3,gold,ink,1);
+    line("M0 34 V95","#171B29",1.9);
+    for(const y of [37,49]) oval(0,y,2.3,2.3,gold,null);
+  }
+}
+function furCap(){
+  path("M-42 -19 Q-46 -56 -24 -60 Q0 -64 24 -60 Q46 -56 42 -19Z","#2E5E4C",ink,2.5);
+  line("M-40 -37 Q0 -46 40 -37","#BD1E2D",4);
+  path("M-45 -13 Q-49 -23 -45 -30 Q-43 -36 -34 -35 Q-26 -39 -19 -36 Q-10 -41 0 -37 Q11 -41 19 -36 Q28 -39 34 -35 Q47 -36 46 -26 Q49 -10 43 -9 Q0 -16 -43 -9Z","#523322",ink,2);
+  oval(0,-25,7,9,gold,ink,1.5);
+  oval(0,-25,3,5,ink,ivory,1.5);
+}
+function capUA(){
+  path("M-40 -15 Q0 -42 40 -15 Q40 -4 0 -4 Q-40 -4 -40 -15Z",gold,ink,2.2);
+  path("M-40 -15 Q0 -42 40 -15","#2a4fa0",6);
+}
+function head(rus,gaze,worry,blink){
+  const hair=rus?"#231917":"#42271D";
+  path("M-44 -15 C-51 26 -40 30 -33 32 Q0 52 34 32 Q50 24 44 -15Z",hair,ink,2);
+  path("M-38 -15 H38 L38 8 C38 20 15 33 0 36 C-15 33 -38 20 -38 8Z",skin,ink,2);
+  if(rus){
+    path("M-43 -12 L-37 -12 L-34 11 Q-22 24 0 27 Q22 24 34 11 L37 -12 H43 V24 L36 25 L38 29 L27 31 L30 34 Q11 38 0 44 Q-10 38 -30 34 L-27 31 L-38 29 L-36 25 L-43 24Z",hair,null);
+    path("M0 16 C-8 10 -14 21 -21 17 Q-18 26 0 20 Q18 26 21 17 C14 21 8 10 0 16Z",ink,null);
+  } else {
+    for(const d of [-1,1]) group(0,0,d,()=>{
+      path("M33 -12 H41 L39 16 L27 21 L34 7Z",hair,null);
+    },0,1);
+  }
+  for(const d of [-1,1]){
+    const x=d*15+gaze*3;
+    if(blink) line(`M${x-4.5} 3 h9`,ink,2.8);
+    else {
+      oval(x,2,4.9,6.9,"#100E12",null);
+      oval(x+1.5,-.6,1.32,1.9,"#FFF",null);
+    }
+    if(worry>.12) line(`M${d*9} ${-5-4*worry} l${d*12} ${5*worry}`,hair,2.5);
+  }
+  if(!rus) line("M-2 12 h4","#AE695C",1.45);
+  if(worry>.58){
+    path("M-8 24 Q0 14 8 24 Q0 23 -8 24",ink,ink,1.8);
+    oval(0,27,3.5,1.5,ink,null);
+  } else line(rus?"M-5 24 h10":"M-7 21 Q0 24 7 21",ink,2.8);
+  if(rus) furCap(); else capUA();
+}
+function person(x,y,s,t,rus,{tilt=0,look=0,worry=0,left=0,right=0}={}){
+  const coat=rus?"#285646":"#2a4fa0", trim=rus?"#A92630":gold;
+  const blink=(t+(rus?.47:0))%2.84;
+  group(x,y,s,()=>{
+    boots();
+    arm(-1,coat,left,trim);
+    arm(1,coat,right,trim);
+    coatFront(rus,coat);
+    group(0,-51,1,()=>head(rus,look,worry,blink>1.7&&blink<1.81),tilt);
+  });
+}
+
+
+
+
+// ---------- schematic map (stylized, not literal coastline) ----------
+const russiaPath=new Path2D("M430 60 Q650 10 900 90 Q980 160 950 280 Q1000 360 920 420 Q880 500 760 480 Q700 560 560 520 Q470 560 430 480 Q380 420 420 340 Q360 260 420 180 Q380 110 430 60Z");
+const ukrainePath=new Path2D("M120 300 Q220 250 330 280 Q420 300 430 360 Q460 400 420 450 Q440 500 380 520 Q300 560 220 520 Q150 540 110 490 Q70 430 100 380 Q70 340 120 300Z");
+const crimeaPath=new Path2D("M260 500 Q310 495 345 520 Q335 555 290 560 Q255 545 260 500Z");
+const donbasPath=new Path2D("M370 400 Q420 395 430 440 Q420 480 375 470 Q355 440 370 400Z");
+const khersonPath=new Path2D("M260 460 Q300 455 310 490 Q290 510 255 500Z");
+const kharkivPath=new Path2D("M350 320 Q395 315 405 350 Q385 370 350 360Z");
+
+
+
+
+function mapBase(t,{split=0,crimea=0,donbasWar=0,invade=0,retake=0,annex=0}={}){
+  paint(russiaPath, split>0 ? lerpColor2(green,"#0c5e3d",split) : green, "#073a26", 3);
+  paint(ukrainePath, gold, "#8a6a12", 3);
+  if(crimea>0.01){
+    c.save(); c.clip(crimeaPath);
+    paint(crimeaPath, null, null, 0);
+    box(0,0,1000,700, scarlet);
+    c.restore();
+    path("M260 500 Q310 495 345 520 Q335 555 290 560 Q255 545 260 500Z",null,"#6b0d18",2);
+  } else {
+    paint(crimeaPath, gold, "#8a6a12", 2);
+  }
+  if(donbasWar>0.01){
+    const flick = .5+.5*Math.sin(t*14);
+    paint(donbasPath, withAlphaHex(scarlet, .4+.5*flick*donbasWar), "#6b0d18", 2);
+  }
+  if(invade>0.01){
+    c.save();
+    c.globalAlpha = invade;
+    c.strokeStyle = scarlet; c.lineWidth=10; c.lineCap="round";
+    for(const [x0,y0,x1,y1] of [[470,120,330,330],[520,260,340,380],[430,420,300,460]]){
+      const xx=lerp(x0,x1,ease(t,0,1)), yy=lerp(y0,y1,ease(t,0,1));
+      c.beginPath(); c.moveTo(x0,y0); c.lineTo(xx,yy); c.stroke();
+      group(xx,yy,1,()=>{ path("M0 -12 L12 10 L-12 10Z", scarlet, null); },Math.atan2(y1-y0,x1-x0)+Math.PI/2);
+    }
+    c.restore();
+  }
+  if(retake>0.01){
+    c.save(); c.globalAlpha=retake; c.strokeStyle=mint; c.lineWidth=9; c.lineCap="round";
+    for(const [x0,y0,x1,y1] of [[300,350,370,320],[260,480,290,460]]){
+      c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y1); c.stroke();
+      group(x1,y1,1,()=>{ path("M0 -10 L10 8 L-10 8Z", mint, null); },Math.atan2(y1-y0,x1-x0)+Math.PI/2);
+    }
+    c.restore();
+  }
+  if(annex>0.01){
+    for(const p of [khersonPath]){
+      paint(p, withAlphaHex(scarlet,.75*annex), "#6b0d18",2);
+    }
+  }
+}
+function withAlphaHex(hex,a){
+  const n=parseInt(hex.slice(1),16);
+  const r=(n>>16)&255, g=(n>>8)&255, b=n&255;
+  return `rgba(${r},${g},${b},${a})`;
+}
+function lerpColor2(c1,c2,u){
+  const p=(h)=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+  const a=p(c1), b=p(c2);
+  const m=a.map((v,i)=>Math.round(lerp(v,b[i],u)));
+  return `rgb(${m.join(",")})`;
+}
+function placeMap(fn,{scale,x,y}){
+  group(x,y,scale,()=>{
+    c.save();
+    c.translate(-500,-350);
+    fn();
+    c.restore();
+  });
+}
+
+
+
+
+// ---------- simple icons ----------
+function nuclear(x,y,r,crossed=0){
+  group(x,y,r,()=>{
+    oval(0,0,.18,.18,ink,null);
+    for(let i=0;i<3;i++){
+      group(0,0,1,()=>{
+        const p=new Path2D();
+        p.moveTo(0,0);
+        p.arc(0,0,1,-.52,.52);
+        p.closePath();
+        paint(p, amber, ink, .05);
+      }, i*TAU/3);
+    }
+    if(crossed>0.01){
+      c.save(); c.globalAlpha=crossed;
+      c.strokeStyle=scarlet; c.lineWidth=.14; c.lineCap="round";
+      c.beginPath(); c.moveTo(-1,-1); c.lineTo(1,1); c.stroke();
+      c.restore();
+    }
+  });
+}
+function unCircle(x,y,r,struck=0){
+  group(x,y,r,()=>{
+    oval(0,0,1,1,teal,ink,.06);
+    oval(0,0,.72,.72,ivory,null);
+    lettering("ONU",0,0,r*0.5,r*1.6,"label",navy);
+    if(struck>0.01){
+      c.save(); c.globalAlpha=struck;
+      c.strokeStyle=scarlet; c.lineWidth=.16; c.lineCap="round";
+      c.beginPath(); c.moveTo(-1,-1); c.lineTo(1,1); c.stroke();
+      c.restore();
+    }
+  });
+}
+function grainIcon(x,y,r){
+  group(x,y,r,()=>{
+    line("M0 -1 V1",amber,.1);
+    for(const d of [-1,1]) for(let i=0;i<4;i++){
+      group(0,-.7+i*.5,d,()=>{ path("M0 0 Q.35 -.15 .5 0 Q.35 .15 0 0Z",gold,"#8a6a12",.03); },0,1);
+    }
+  });
+}
+function flagPole(x,y,h,color,wave){
+  line(`M${x} ${y} V${y-h}`,"#5a4a3a",3);
+  const w=24+4*wave;
+  path(`M${x} ${y-h} q${w*.5} ${-6+4*wave} ${w} 0 q${-w*.5} ${6-4*wave} -${w} 0Z`,color,ink,1.5);
+}
+function natoStar(x,y,r,active){
+  star(x,y,r, active? mint : "rgba(255,255,255,.25)");
+}
+function walkerFigure(x,y,s,t,seedOff){
+  const sw=Math.sin(t*5+seedOff)*.3;
+  group(x,y,s,()=>{
+    oval(0,-22,6,7,skin,ink,1);
+    path("M-6 -16 H6 L5 10 H-5Z","#555",ink,1.2);
+    line(`M-5 10 l${-3+sw*8} 14`,ink,3);
+    line(`M5 10 l${3-sw*8} 14`,ink,3);
+  });
+}
+function explosionBurst(x,y,r,u){
+  if(u<=0) return;
+  star(x,y,r*u, withAlphaHex(amber, 1-u*.3), 10);
+  oval(x,y,r*u*.5,r*u*.5, withAlphaHex(ivory,1-u), null);
+}
+
+
+
+
+// ---------- scenes ----------
+function sceneLayout(){
+  const p=st.isPortrait;
+  return {
+    mapX: p? st.W/2 : st.W*0.56,
+    mapY: p? st.H*0.42 : st.H/2,
+    mapScale: p? Math.min(st.safe.w,st.safe.h)*0.95/700 : Math.min(st.W*0.62,st.H*0.92)/700,
+    textY: p? st.safe.top+90 : st.safe.top+90
+  };
+}
+
+
+
+
+function scene1(t){ // 0-4.24
+  field(rose); shade(.46);
+  const L=sceneLayout(), lt=t;
+  const zoom=1.3-0.22*ease(lt,0,2.6)+0.012*Math.sin(lt*2.3);
+  st.useCamera({zoom, rotate:0.008*Math.sin(lt*1.7)},()=>{
+    placeMap(()=>mapBase(lt,{}), {scale:L.mapScale, x:L.mapX, y:L.mapY});
+  });
+  const q1=ease(lt,.4,1.3), q2=ease(lt,2.0,3.1);
+  if(q1>0.02) lettering("RÚSSIA x UCRÂNIA", st.W/2, L.textY, 58, st.safe.w*.86, "title");
+  if(q2>0.02) st.drawParagraph("Por que uma guerra entre dois vizinhos afeta o mundo inteiro?",
+    st.safe.left, st.safe.bottom-130, st.safe.w*.86, 44,
+    {align:"center",size:34,color:ivory,strokeColor:ink,strokeWidth:2.2,family:'"Trebuchet MS",sans-serif',weight:700});
+}
+
+
+
+
+function scene2(t,lt){ // 4.24-8.55
+  field(teal); shade(.4);
+  const p=st.isPortrait;
+  const dx=p?0:280, dy=p?170:0;
+  const sway=Math.sin(lt*1.3);
+  const tilt1=.05*sway + .03*pulse(lt,1,2.2);
+  const tilt2=-.05*Math.sin(lt*1.3+.5) - .03*pulse(lt,1,2.2);
+  st.useCamera({zoom:1+0.01*Math.sin(lt*1.1)},()=>{
+    person(st.W/2-dx, st.H/2+dy, p?2.2:2.6, lt, true, {tilt:tilt1, look:.15*Math.sin(lt*.9)});
+    person(st.W/2+dx, st.H/2-dy, p?2.2:2.6, lt, false, {tilt:tilt2, look:-.15*Math.sin(lt*.9+.4)});
+  });
+  const star1=ease(lt,.3,1.1);
+  if(star1>0.02) star(st.W/2, st.safe.top+90, 34*star1*(1+0.06*Math.sin(lt*3)), amber,5);
+  lettering("Raízes soviéticas comuns", st.W/2, st.safe.bottom-80, 36, st.safe.w*.85, "sub");
+}
+
+
+
+
+function scene3(t,lt){ // 8.55-14.92
+  field(navy); shade(.55);
+  const L=sceneLayout();
+  const split=ease(lt,0.5,3.0);
+  const shards=ease(lt,1.0,3.4);
+  const breathe=0.018*Math.sin(lt*1.9);
+  st.useCamera({zoom:1-0.05*shards+breathe, shake: shards>0.3 && shards<0.9 ? .4:0, rotate:0.01*Math.sin(lt*1.4), t:lt},()=>{
+    group(L.mapX,L.mapY,1,()=>{
+      for(let i=0;i<5;i++){
+        const a=i*TAU/5;
+        const r=40*shards + 3*Math.sin(lt*2.2+i);
+        group(Math.cos(a)*r, Math.sin(a)*r, L.mapScale,()=>{
+          c.save(); c.translate(-500,-350);
+          mapBase(lt,{split});
+          c.restore();
+        });
+      }
+    });
+  });
+  if(ease(lt,2.0,3.0)>0.02) lettering("1991", st.W/2, L.textY, 70, 400, "price", gold);
+  if(ease(lt,3.0,4.3)>0.02){
+    const wob=1+0.06*Math.sin(lt*3.2);
+    nuclear(st.safe.right-100, st.safe.top+110, 46*wob, 0);
+    lettering("?", st.safe.right-100, st.safe.top+110, 50, 90, "label", scarlet);
+  }
+  st.drawParagraph("A URSS acaba. Ucrânia se torna independente.",
+    st.safe.left, st.safe.bottom-110, st.safe.w*.86, 40,
+    {align:"center",size:30,color:ivory,strokeColor:ink,strokeWidth:2,weight:700});
+}
+
+
+
+
+function scene4(t,lt){ // 14.92-22.67
+  field(rose); shade(.48);
+  const p=st.isPortrait;
+  const open=ease(lt,0.4,1.6), stampT=pop(lt,2.0,.5), crossed=ease(lt,3.4,5.0);
+  const dx=p?0:260, dy=p?160:0;
+  const sway=Math.sin(lt*1.2);
+  st.useCamera({zoom:1+0.014*Math.sin(lt*1.7)},()=>{
+    person(st.W/2-dx, st.H/2+dy, p?2.0:2.3, lt, true, {right:.6*open, tilt:.04*sway});
+    person(st.W/2+dx, st.H/2-dy, p?2.0:2.3, lt, false, {left:.6*open, tilt:-.04*sway});
+  });
+  group(st.W/2, st.H/2, open*(1+0.015*Math.sin(lt*2.4)),()=>{
+    box(-150,-100,300,200,"#F9E4AD");
+    c.strokeStyle="#503224"; c.lineWidth=4; c.strokeRect(-150,-100,300,200);
+    lettering("MEMORANDO DE BUDAPESTE", 0, -55, 20, 260, "label", navy);
+  });
+  nuclear(st.W/2, st.H/2+ (p?-180:-150)+2*Math.sin(lt*2.6), 40*(1+0.05*Math.sin(lt*3)), crossed);
+  if(ease(lt,5.4,6.8)>0.02) lettering("1994", st.W/2, st.safe.top+90, 60, 300, "price", gold);
+  st.drawParagraph("Em troca de garantias de segurança — inclusive russas.",
+    st.safe.left, st.safe.bottom-100, st.safe.w*.86, 38,
+    {align:"center",size:28,color:ivory,strokeColor:ink,strokeWidth:2,weight:700});
+}
+
+
+
+
+function scene5(t,lt){ // 22.67-28.63
+  field(green); shade(.5);
+  const L=sceneLayout();
+  const crimea=ease(lt,1.0,3.0);
+  const struck=ease(lt,3.6,5.0);
+  const breathe=1+0.02*Math.sin(lt*1.8);
+  st.useCamera({zoom:breathe, rotate:0.01*Math.sin(lt*1.3)},()=>{
+    placeMap(()=>mapBase(lt,{crimea}), {scale:L.mapScale*1.15, x:L.mapX, y:L.mapY});
+  });
+  flagPole(st.safe.left+60, st.safe.bottom-70, 90, scarlet, Math.sin(lt*2.6));
+  if(ease(lt,.2,1.0)>0.02) lettering("2014", st.W/2, L.textY, 58, 300, "price", gold);
+  unCircle(st.safe.right-90, st.safe.top+110+2*Math.sin(lt*2.1), 48*(1+0.04*Math.sin(lt*3.1)), struck);
+  st.drawParagraph("Rússia anexa a Crimeia. A ONU não reconhece.",
+    st.safe.left, st.safe.bottom-100, st.safe.w*.86, 38,
+    {align:"center",size:30,color:ivory,strokeColor:ink,strokeWidth:2,weight:700});
+}
+
+
+
+
+function scene6(t,lt){ // 28.63-36.36
+  field(navy); shade(.55);
+  const L=sceneLayout();
+  const war=ease(lt,.3,1.3);
+  st.useCamera({zoom:1+0.015*Math.sin(lt*1.6)},()=>{
+    placeMap(()=>mapBase(lt,{crimea:1, donbasWar:war}), {scale:L.mapScale*1.3, x:L.mapX, y:L.mapY});
+  });
+  const burst=ease(lt,1.6,2.2)-ease(lt,2.4,3.2);
+  explosionBurst(L.mapX+30*L.mapScale, L.mapY+10*L.mapScale, 40, Math.max(0,1-Math.abs(burst)));
+  if(ease(lt,5.0,6.2)>0.02) st.drawParagraph("O que houve em 2022?",
+    st.W/2, st.safe.bottom-80, st.safe.w*.8, 40,
+    {align:"center",size:34,color:gold,strokeColor:ink,strokeWidth:2.4,weight:700});
+  else st.drawParagraph("Donbas vira campo de batalha com separatistas apoiados pela Rússia.",
+    st.safe.left, st.safe.bottom-100, st.safe.w*.86, 36,
+    {align:"center",size:28,color:ivory,strokeColor:ink,strokeWidth:2,weight:700});
+}
+
+
+
+
+function scene7(t,lt){ // 36.36-43.78
+  field(navy); shade(.62);
+  const L=sceneLayout();
+  const invade=ease(lt,.6,2.6);
+  const kyivPulse=.5+.5*Math.sin(lt*6);
+  st.useCamera({zoom:1+0.04*invade+0.012*Math.sin(lt*2.0)},()=>{
+    placeMap(()=>{ mapBase(lt,{crimea:1, invade}); }, {scale:L.mapScale*1.25, x:L.mapX, y:L.mapY});
+  });
+  group(L.mapX-20*L.mapScale, L.mapY-20*L.mapScale, 1,()=>{
+    star(0,0, 14+4*kyivPulse, scarlet, 6);
+  });
+  if(ease(lt,.1,1.0)>0.02) lettering("24/02/2022", st.W/2, L.textY, 46, 400, "price", scarlet);
+  st.drawParagraph("A Rússia lança a invasão em larga escala — inclusive Kiev.",
+    st.safe.left, st.safe.bottom-100, st.safe.w*.86, 36,
+    {align:"center",size:28,color:ivory,strokeColor:ink,strokeWidth:2,weight:700});
+}
+
+
+
+
+function scene8(t,lt){ // 43.78-53.09
+  field(rose); shade(.48);
+  const circleFill=ease(lt,.6,4.0);
+  const n=141, shown=Math.round(n*circleFill);
+  st.useCamera({zoom:1+0.01*Math.sin(lt*1.5)},()=>{
+    group(st.W/2, st.H/2-(st.isPortrait?60:0), 1,()=>{
+      const R=st.isPortrait?210:240;
+      for(let i=0;i<shown;i++){
+        const a=-Math.PI*0.9 + i*(Math.PI*1.8/n);
+        const rr=6.5+0.8*Math.sin(lt*4+i);
+        oval(R*Math.cos(a), R*Math.sin(a)*.72, rr,rr, mint, null);
+      }
+      lettering("141", 0, -14, 70, 300, "price", ivory);
+      lettering("votos a favor", 0, 46, 22, 260, "label", ivory);
+    });
+  });
+  if(ease(lt,4.3,5.6)>0.02){
+    st.drawParagraph("Vários países aplicaram sanções.",
+      st.safe.left, st.safe.bottom-150, st.safe.w*.86, 34,
+      {align:"center",size:28,color:ink,strokeColor:null,weight:700});
+  }
+  if(ease(lt,6.4,7.6)>0.02) st.drawParagraph("Kiev resistiria?",
+    st.W/2, st.safe.bottom-80, st.safe.w*.8, 40,
+    {align:"center",size:34,color:navy,strokeColor:ivory,strokeWidth:2,weight:700});
+}
+
+
+
+
+function scene9(t,lt){ // 53.09-59.32
+  field(teal); shade(.4);
+  const L=sceneLayout();
+  const retreat=ease(lt,.6,3.5);
+  st.useCamera({zoom:1+0.012*Math.sin(lt*1.8)},()=>{
+    placeMap(()=>mapBase(lt,{crimea:1, invade:1-retreat*.8}), {scale:L.mapScale*1.2, x:L.mapX, y:L.mapY});
+  });
+  for(let i=0;i<3;i++){
+    const u=ease(lt,1.0+i*.4, 3.2+i*.4);
+    walkerFigure(L.mapX-80*L.mapScale+i*30-120*u, L.mapY+60*L.mapScale, .9, lt, i);
+  }
+  st.drawParagraph("Kiev resiste. No início de abril, as tropas russas deixam a região.",
+    st.safe.left, st.safe.bottom-100, st.safe.w*.86, 36,
+    {align:"center",size:28,color:ink,strokeColor:null,weight:700});
+}
+
+
+
+
+function scene10(t,lt){ // 59.32-67.97
+  field(green); shade(.5);
+  const L=sceneLayout();
+  const retake=ease(lt,.4,2.8);
+  const annex=ease(lt,3.2,5.5);
+  st.useCamera({zoom:1+0.012*Math.sin(lt*1.6)},()=>{
+    placeMap(()=>mapBase(lt,{crimea:1, retake, annex}), {scale:L.mapScale*1.3, x:L.mapX, y:L.mapY});
+  });
+  unCircle(st.safe.right-90, st.safe.top+110, 44*(1+0.04*Math.sin(lt*2.7)), ease(lt,5.0,6.6));
+  st.drawParagraph(annex<0.3
+    ? "Ucrânia retoma áreas de Kharkiv e Kherson."
+    : "Rússia declara anexar 4 regiões — sem reconhecimento da ONU.",
+    st.safe.left, st.safe.bottom-100, st.safe.w*.86, 34,
+    {align:"center",size:26,color:ivory,strokeColor:ink,strokeWidth:2,weight:700});
+}
+
+
+
+
+function scene11(t,lt){ // 67.97-78.16
+  field(amber); shade(.4);
+  const p=st.isPortrait;
+  const u1=ease(lt,.4,2.6), u2=ease(lt,1.0,3.4);
+  grainIcon(p?st.W/2-120:st.W/2-260, (p?st.H/2-40:st.H/2)+3*Math.sin(lt*2.3), (70*u1)*(1+0.03*Math.sin(lt*2.6)));
+  group(p?st.W/2+120:st.W/2+260, (p?st.H/2-40:st.H/2)+3*Math.sin(lt*2.3+1), 1,()=>{
+    path("M0 60 Q-30 10 0 -50 Q30 10 0 60Z", withAlphaHex(scarlet,.85*u2), "#6b0d18",2);
+  });
+  lettering("Comida e energia mais caras", st.W/2, p? st.H/2+120 : st.H/2+140, 30, st.safe.w*.85, "sub", navy);
+  const natoU=ease(lt,4.0,7.0);
+  const ring=p? st.H/2-240 : st.H/2-220;
+  group(st.W/2, ring, 1,()=>{
+    for(let i=0;i<10;i++){
+      const a=i*TAU/10 + lt*0.15;
+      natoStar(90*Math.cos(a), 90*Math.sin(a), 10, i<2?natoU>0.3:false);
+    }
+    lettering("OTAN", 0,0,22,120,"label",navy);
+  });
+  if(ease(lt,5.0,7.0)>0.02) lettering("Finlândia e Suécia entram na OTAN (2023-24)",
+    st.W/2, p? st.H/2-380: st.safe.top+90, 24, st.safe.w*.85, "label", navy);
+}
+
+
+
+
+function scene12(t,lt){ // 78.16-94.61
+  field(navy); shade(.55);
+  const p=st.isPortrait;
+  for(let i=0;i<5;i++){
+    const u=ease(lt,.6+i*.3, 3.5+i*.3);
+    walkerFigure(lerp(st.safe.left-40, st.W/2+(i-2)*70, u), st.safe.bottom-180+2*Math.sin(lt*3+i), 1.3, lt, i*1.7);
+  }
+  if(ease(lt,.2,1.4)>0.02) st.drawParagraph("Milhões de deslocados. Mortes civis confirmadas pela ONU.",
+    st.W/2, st.safe.top+110, st.safe.w*.82, 34,
+    {align:"center",size:28,color:ivory,strokeColor:ink,strokeWidth:2,weight:700,maxWidth:st.safe.w*.82});
+  const q=ease(lt,4.0,6.0);
+  if(q>0.02 && q<1) st.drawParagraph("Dados mudam: confira ONU e agências oficiais.",
+    st.W/2, st.safe.top+180, st.safe.w*.8, 30,
+    {align:"center",size:22,color:teal,weight:700,maxWidth:st.safe.w*.8});
+  const qq=ease(lt,7.0,10.0);
+  if(qq>0.02){
+    st.drawParagraph("Sanções, alimentos ou OTAN — o que merece mais atenção?",
+      st.W/2, st.H/2, st.safe.w*.82, 36,
+      {align:"center",size:30,color:gold,strokeColor:ink,strokeWidth:2,weight:700,maxWidth:st.safe.w*.82});
+  }
+  const cta=ease(lt,11.5,15.0);
+  if(cta>0.02){
+    star(st.W/2, st.safe.bottom-220, 40*pop(lt,11.5,.6)*(1+0.05*Math.sin(lt*3.4)), amber, 5);
+    lettering("ARQUIVO SECRETO", st.W/2, st.safe.bottom-140, 42, st.safe.w*.85, "title", ivory);
+    lettering("Siga para desvendar outras histórias", st.W/2, st.safe.bottom-80, 24, st.safe.w*.82, "sub", teal);
+  }
+}
+
+
+
+
+// ---------- scene table ----------
+const scenes=[
+  [0,4.24,scene1],
+  [4.24,8.55,scene2],
+  [8.55,14.92,scene3],
+  [14.92,22.67,scene4],
+  [22.67,28.63,scene5],
+  [28.63,36.36,scene6],
+  [36.36,43.78,scene7],
+  [43.78,53.09,scene8],
+  [53.09,59.32,scene9],
+  [59.32,67.97,scene10],
+  [67.97,78.16,scene11],
+  [78.16,94.61,scene12]
+];
+
+
+
+
+st.start((t,S)=>{
+  for(const [a,b,fn] of scenes){
+    if(t>=a && t<b || (t>=DURATION-0.001 && b===DURATION)){
+      fn(t, t-a);
+      return;
+    }
+  }
+  scene12(t, t-78.16);
+});
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from motores.adapters.stickman_ricks import StickmanRicksEngine
-from motores.stickman_ricks.motor import ancora as ANC, direcao as D, plano as P, temas as TM, viral as VI, voz as VZ
+from motores.stickman_ricks.motor import ancora as ANC, cartao as CT, direcao as D, plano as P, temas as TM, viral as VI, voz as VZ
 
 EX = ROOT / "motores" / "stickman_ricks" / "exemplo"
 T = lambda t, x, q=None, p="nenhuma": {"t": t, "quem": q, "texto": x, "pausa": p}
@@ -142,6 +142,67 @@ class StickmanV2(unittest.TestCase):
         self.assertEqual((porta["x"], porta["giro"]), (-4.94, 90.0)); self.assertEqual(jan["z"], -4.94)    # coladas na parede
         self.assertTrue(c["placas"][0]["texto"].endswith(("DOIS", "MARÇO", "DE")) or c["placas"][0]["texto"].split()[-1].isalpha())
         self.assertLessEqual(len(c["placas"][0]["texto"]), 44)
+
+    def _rot_completo(self):
+        r = roteiro_base(150)
+        r["cenas"][2]["trechos"][0]["texto"] += " Dia 5: dou um like nesse vídeo pelo celular."
+        r["assinatura"] = {"pergunta": "Você prefere insônia ou soneca", "opcoes": ["Insônia", "Soneca"], "pergunta_card": "Qual é o seu time?"}
+        return r
+
+    def test_assinatura_like_e_frase_tese(self):
+        r = VI.normalizar(self._rot_completo(), False, True, "Randomizando", True, True, True)
+        a = r["assinatura"]
+        self.assertEqual(a["hashtags"], ["#TeamInsonia", "#TeamSoneca"])
+        self.assertIn("Comenta se você é Team Insônia ou Team Soneca.", a["falado"]); self.assertTrue(a["falado"].endswith("seguir o Canal Randomizando."))
+        self.assertEqual(r["cenas"][-1]["trechos"][0]["t"], "assinatura")
+        self.assertTrue(any(t.get("engaja") == "like" for c in r["cenas"] for t in c["trechos"]))
+        r2 = VI.normalizar(r, False, True, "Randomizando", True, True, True)              # refazer não duplica a assinatura
+        self.assertEqual(sum(t["t"] == "assinatura" for c in r2["cenas"] for t in c["trechos"]), 1)
+
+    def test_rejeita_sem_like_sem_tese_ou_assinatura_ruim(self):
+        sem_like = self._rot_completo(); sem_like["cenas"][2]["trechos"][0]["texto"] = "palavra " * 30
+        with self.assertRaises(ValueError): VI.normalizar(sem_like, False, True, "X", True, True, True)
+        sem_tese = self._rot_completo(); sem_tese["cenas"][-1]["trechos"] = [T("narracao", "O narrador explica a lição.")]
+        with self.assertRaises(ValueError): VI.normalizar(sem_tese, False, True, "X", True, True, True)
+        ruim = self._rot_completo(); ruim["assinatura"] = {"pergunta": "oi", "opcoes": ["só uma"]}
+        with self.assertRaises(ValueError): VI.normalizar(ruim, False, True, "X", True, True, True)
+        direto = self._rot_completo(); direto["cenas"][0]["trechos"][0]["texto"] += " Deixa o like e se inscreve."
+        with self.assertRaises(ValueError): VI.normalizar(direto, False, True, "X", True, True, True)
+
+    def test_cartao_e_marca(self):
+        import tempfile
+        fonte = ROOT / "motores" / "stickman_ricks" / "original" / "tools" / "fonts" / "LilitaOne.ttf"
+        with tempfile.TemporaryDirectory() as d:
+            png = CT.gerar_cartao(Path(d) / "c.png", (432, 768), fonte, "Canal com um nome bem comprido mesmo", None, "Qual é o seu time?", ["#TeamA", "#TeamB"])
+            from PIL import Image
+            self.assertEqual(Image.open(png).size, (432, 768))
+            self.assertEqual(Image.open(CT.gerar_marca(Path(d) / "m.png", (432, 768), None, 10, .22)).size, (432, 768))
+
+    def test_assinatura_plano_aberto_e_baixo(self):
+        b = D.validar_biblia(json.loads((EX / "direcao.json").read_text(encoding="utf-8"))["biblia"])
+        base = {"cenario": "padaria", "camera": "close", "foco": "ze", "atores": [{"id": "ze", "x": 0, "z": 0}]}
+        pl = D.validar_planos({"planos": [dict(base, palavra=0), dict(base, palavra=10)]}, b, 0, 20, [])
+        pal = [{"p": "x", "t0": i * .2, "t1": i * .2 + .15} for i in range(20)]
+        tr = [{"tipo": "assinatura", "quem": None, "t0": 2.0, "t1": 3.9, "i0": 10, "i1": 19, "texto": "x"}]
+        plano = P.compilar({"biblia": b, "planos": pl}, pal, 4.0, "suave", tr)
+        ultimo = plano["shots"][-1]["id"]; primeiro = plano["shots"][0]["id"]
+        cam_u = plano["quadros"][ultimo][plano["shots"][-1]["b"]]["cam"]; cam_p = plano["quadros"][primeiro][plano["shots"][0]["a"] + 5]["cam"]
+        self.assertGreater(cam_u["fov"], cam_p["fov"])                                # plano aberto no encerramento
+
+    def test_regressao_objeto_tela_do_celular_nao_some_nem_quebra(self):
+        # bug real: "tela_do_celular" era tratada como parte de um computador inexistente, o objeto sumia e a câmera quebrava (IndexError)
+        dr = json.loads((EX / "direcao.json").read_text(encoding="utf-8"))
+        dr["biblia"]["objetos"].append({"id": "tela_do_celular", "partes": [{"forma": "caixa", "tam": [.3, .5, .03], "pos": [0, .25, 0], "rot": [0, 0, 0], "cor": "#7fd6ff", "brilho": True}]})
+        b = D.validar_biblia(dr["biblia"])
+        plano_macro = {"palavra": 0, "cenario": "padaria", "camera": "macro", "foco": "tela_do_celular", "atores": [], "efeitos": [], "mudancas": [], "rotulo": None,
+                       "objetos": [{"id": "tela_do_celular", "x": 0, "y": 1.0, "z": 0, "escala": 1, "anim": "surgir", "na_palavra": 0, "para": None, "segurado_por": None, "sobre": None}]}
+        pal = [{"p": "x", "t0": i * .3, "t1": i * .3 + .25} for i in range(20)]
+        plano = P.compilar({"biblia": b, "planos": [plano_macro, dict(plano_macro, palavra=10)]}, pal, 6.0, "suave", [])
+        self.assertTrue(any(o["id"] == "tela_do_celular" for o in plano["objetos"][plano["shots"][0]["id"]]))
+        self.assertEqual(ANC.PARTE_DE.get("tela"), None)                                  # só palavras inteiras e específicas
+        vazio = dict(plano_macro, objetos=[], atores=[])                                  # plano sem nada: o herói assume
+        cen = next(c for c in b["cenarios"] if c["id"] == "padaria")
+        self.assertTrue(ANC.preparar(dict(vazio, yaw_base=0.0), cen, b)["atores"])
 
 
 if __name__ == "__main__":

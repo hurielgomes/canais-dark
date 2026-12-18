@@ -47,15 +47,16 @@ def frame_da_palavra(palavras, i):
     return int(round(palavras[min(i, len(palavras) - 1)]["t0"] * FPS))
 
 
-import copy
+import copy, re
 from . import ancora as ANC
 
 def ajustar_falas(planos, palavras, trechos, total):
     """O falante precisa estar na tela e em foco durante a própria fala (só ele mexe a boca)."""
     planos = [dict(p) for p in planos]
-    falas = [t for t in trechos if t["tipo"] != "narracao" and t.get("quem")]
+    falas = [t for t in trechos if t["tipo"] in ("fala", "pensamento") and t.get("quem")]
+    cortes = falas + [t for t in trechos if t["tipo"] == "assinatura"]
     fw = lambda i: frame_da_palavra(palavras, i)
-    for t in falas:
+    for t in cortes:
         f0, f1 = int(t["t0"] * FPS), int(t["t1"] * FPS)
         j = max((k for k, p in enumerate(planos) if fw(p["palavra"]) <= f0), default=0)
         if f0 - fw(planos[j]["palavra"]) > 6 and t["i0"] > planos[j]["palavra"]:         # corte novo no início da fala
@@ -140,6 +141,8 @@ def compilar(direcao, palavras, duracao_s, camera_perfil="suave", trechos=None):
     plan_in = ajustar_falas(direcao["planos"], palavras, trechos, total) if trechos else direcao["planos"]
     planos = dividir(plan_in, palavras, total)
     ANC.definir_autos(biblia)                                                  # cadeira, mesinha e pufe automáticos (nada flutua)
+    ass_tr = next((t for t in trechos if t["tipo"] == "assinatura"), None)
+    ass_f0 = int(ass_tr["t0"] * FPS) if ass_tr else None
     falas_por_ator = {}
     for t in trechos:
         if t.get("env") and t.get("quem"): falas_por_ator.setdefault(t["quem"], []).append(t)
@@ -148,6 +151,10 @@ def compilar(direcao, palavras, duracao_s, camera_perfil="suave", trechos=None):
         sid, a, b = p["sid"], p["a"], p["b"]
         ic, cen = cens[p["cenario"]]
         p = ANC.preparar(p, cen, biblia)
+        if ass_f0 is not None and p["a"] >= ass_f0 - 3:
+            p["camera"] = "conjunto" if len(p["atores"]) > 1 else "aberto"; p["baixo"] = True
+            if p["atores"]: p["foco"] = p["atores"][0]["id"]
+            p["alvo_peca"] = None
         planos[n] = p
         sx = ic * 60
         atores = [dict(x) for x in p["atores"]]
@@ -205,9 +212,11 @@ def compilar(direcao, palavras, duracao_s, camera_perfil="suave", trechos=None):
         if cam == "macro" and not foco_ob and not alvo_peca: cam = "close"
         if not foco_at and not foco_ob and not alvo_peca:
             foco_at = atores[0] if atores else None
-            foco_ob = None if foco_at else p["objetos"][0]
+            foco_ob = None if foco_at else (p["objetos"][0] if p["objetos"] else None)
         hw, fov = ENQ[cam]
-        if alvo_peca and not foco_at:
+        if not foco_at and not foco_ob and not alvo_peca:                      # nada em foco (plano vazio): enquadra o centro do cenário
+            alvo = [0.0, 1.3, 0.0]; hw = max(hw, 1.65)
+        elif alvo_peca and not foco_at:
             alvo = [alvo_peca["x"], alvo_peca["y"], alvo_peca["z"]]; hw = max(hw, .6)
         elif cam in ("conjunto", "aberto") and atores:
             xs = [x["x"] for x in atores] + [x["x"] for x in p["objetos"]]
@@ -222,6 +231,7 @@ def compilar(direcao, palavras, duracao_s, camera_perfil="suave", trechos=None):
             alvo = [foco_at["x"], h - (0 if cam == "close" else .22), foco_at["z"]]
             if cam == "medio" and len(atores) > 1:
                 alvo[0] = lerp(alvo[0], sum(x["x"] for x in atores) / len(atores), .5); hw = 1.05
+        if p.get("baixo"): alvo[1] += .9; hw = max(hw, 1.5)
         lado = 1 if n % 2 else -1
         dist = hw / (math.tan(math.radians(fov) / 2) * ASPECTO)
         tremores = [fw(e["na_palavra"]) for e in p["efeitos"] if e["tipo"] in ("impacto", "tremor")]
@@ -276,5 +286,16 @@ def compilar(direcao, palavras, duracao_s, camera_perfil="suave", trechos=None):
         if r and not p.get("continuacao"):
             t0 = palavras[min(r["na_palavra"], len(palavras) - 1)]["t0"]
             if not rotulos or t0 - rotulos[-1]["t0"] > 3.5: rotulos.append({"texto": r["texto"], "estilo": r["estilo"], "t0": round(t0, 2), "t1": round(t0 + 1.5, 2)})
+    for t in trechos:                                                      # LIKE / HYPE na hora exata da palavra
+        eng = t.get("engaja") or ""
+        if not eng: continue
+        fim_like = -9.0
+        for nome, rx, estilo in (("LIKE", r"like|curti", "certo"), ("HYPE", r"hyp", "regra")):
+            if nome.lower() not in eng: continue
+            idx = next((i for i in range(t["i0"], t["i1"] + 1) if re.search(rx, palavras[i]["p"], re.I)), t["i0"])
+            t0 = max(palavras[idx]["t0"], fim_like)
+            rotulos = [r for r in rotulos if abs(r["t0"] - t0) > 1.8] + [{"texto": nome, "estilo": estilo, "t0": round(t0, 2), "t1": round(t0 + 1.3, 2)}]
+            fim_like = t0 + 1.3
+    rotulos.sort(key=lambda r: r["t0"])
     return {"total": total, "xf": XF, "rotulos": rotulos, "shots": shots, "quadros": quadros, "objetos": objetos, "efeitos": efeitos,
             "cenario_de": {p["sid"]: p["cenario"] for p in planos}, "biblia": biblia}

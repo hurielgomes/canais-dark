@@ -41,11 +41,11 @@ Responda SOMENTE JSON:
 
 
 def _lista_palavras(palavras, ini, fim, trechos):
-    marc_ini = {t["i0"]: t for t in trechos if t["tipo"] != "narracao"}
-    marc_fim = {t["i1"] for t in trechos if t["tipo"] != "narracao"}
+    marc_ini = {t["i0"]: t for t in trechos if t["tipo"] in ("fala", "pensamento", "assinatura")}
+    marc_fim = {t["i1"] for t in trechos if t["tipo"] in ("fala", "pensamento", "assinatura")}
     out = []
     for i in range(ini, fim):
-        if i in marc_ini: out.append(f"<<{marc_ini[i]['tipo'].upper()} de {marc_ini[i]['quem']}>>")
+        if i in marc_ini: out.append("<<ASSINATURA>>" if marc_ini[i]["tipo"] == "assinatura" else f"<<{marc_ini[i]['tipo'].upper()} de {marc_ini[i]['quem']}>>")
         out.append(f"{i}:{palavras[i]['p']}")
         if i in marc_fim: out.append("<<fim>>")
     return " ".join(out)
@@ -54,13 +54,22 @@ def _lista_palavras(palavras, ini, fim, trechos):
 def prompt_planos(biblia, palavras, ini, fim, anterior, trechos=None, rotulos=True, ultimo=False):
     trechos = trechos or []
     ids = {k: [x["id"] for x in biblia[k]] for k in ("elenco", "cenarios", "objetos")}
-    falas = [t for t in trechos if t["tipo"] != "narracao" and t["i0"] < fim and t["i1"] >= ini]
+    falas = [t for t in trechos if t["tipo"] in ("fala", "pensamento") and t["i0"] < fim and t["i1"] >= ini]
+    engaja = [t for t in trechos if t.get("engaja") and t["i0"] < fim and t["i1"] >= ini]
+    assin = [t for t in trechos if t["tipo"] == "assinatura" and t["i0"] < fim and t["i1"] >= ini]
     bloco_falas = ("\nFALAS neste trecho (só quem fala mexe a boca; isso é automático, NÃO existe campo 'falando'):\n" +
                    "\n".join(f"  - palavras {t['i0']}-{t['i1']}: {t['tipo']} de {t['quem']}: \"{t['texto'][:70]}\"" for t in falas) +
                    "\n  Durante cada fala o FALANTE aparece em cena e é o foco da câmera (close ou medio). Alguém reage em outro plano.\n") if falas else \
         "\nNeste trecho só há narração: os personagens não falam, apenas atuam e reagem com expressões.\n"
     rot = (f'\nrotulo (opcional, no máximo 1 a cada ~6 s, só para número, dia, regra, nível ou veredito): {{"texto":"80 KG","na_palavra":{ini},"estilo":"numero|regra|errado|certo"}}\n') if rotulos else ""
     fim_regra = "\nESTE trecho termina o vídeo: o ÚLTIMO plano é 'aberto' ou 'conjunto' e mostra juntos todos os elementos do conflito final (quem senta no chão usa sentado:\"chao\").\n" if ultimo else ""
+    extra_txt = ""
+    if engaja:
+        extra_txt += (f"\nGANCHO DE LIKE nas palavras {engaja[0]['i0']}-{engaja[0]['i1']}: o herói aparece em close/medio com o celular na mão (na_mao: phone) e uma reação de quem acabou de fazer a piada. "
+                      "O rótulo LIKE na tela é automático.\n")
+    if assin:
+        extra_txt += (f"\nASSINATURA nas palavras {assin[0]['i0']}-{assin[0]['i1']}: plano 'aberto' ou 'conjunto', herói e coadjuvantes voltados para a câmera, parte de CIMA do quadro livre "
+                      "(o cartão de comentário aparece ali), sem objetos altos nem placas no meio da tela.\n")
     return f"""Você é o animador/câmera. Divida o trecho em PLANOS curtos (3 a 7 palavras cada, nunca mais de 8).
 O que a palavra diz TEM que acontecer na tela naquela palavra. Cada substantivo e verbo importante precisa de imagem.
 
@@ -69,7 +78,7 @@ Cenários: {ids['cenarios']}
 Objetos: {ids['objetos']}
 Último plano anterior: {json.dumps(anterior, ensure_ascii=False) if anterior else 'nenhum (este é o gancho: o frame 0 já mostra a ação)'}
 PALAVRAS (índice:palavra): {_lista_palavras(palavras, ini, fim, trechos)}
-{bloco_falas}{fim_regra}
+{bloco_falas}{extra_txt}{fim_regra}
 camera: {V.CAMERAS}  (alterne macro/aberto/close; nunca dois "medio" seguidos; mude de ambiente a cada 2 ou 3 planos quando a história permitir)
 expr: {V.EXPR}
 braços esq/dir: {V.BRACOS}

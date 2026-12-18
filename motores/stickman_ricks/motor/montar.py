@@ -153,12 +153,16 @@ def _sfx(plano, pastas):
     return [c for c in cues if c[1]][:60]
 
 
-def finalizar(plano, work, narracao, musica, pastas_sfx, destino, log):
+def finalizar(plano, work, narracao, musica, pastas_sfx, destino, log, extras=None):
     total = plano["total"] / FPS
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", "30", "-i", "frames/f%04d.jpg", "-i", Path(narracao).resolve()]
     # voz comprimida; música ~20 dB abaixo; master -14 LUFS / TP -2 (RULEBOOK C)
     audio = ["[1:a]acompressor=threshold=0.09:ratio=3:attack=5:release=80:makeup=2,apad[v]"]
-    nomes, n = ["[v]"], 2
+    extras = extras or {}
+    imagens = [(k, extras[k]) for k in ("marca", "cartao") if extras.get(k)]        # PNGs que entram como camadas por cima do vídeo
+    for _, e in imagens:
+        cmd += ["-framerate", "30", "-loop", "1", "-i", Path(e["png"]).resolve()]
+    nomes, n = ["[v]"], 2 + len(imagens)
     if musica:
         cmd += ["-stream_loop", "-1", "-i", Path(musica).resolve()]
         audio.append(f"[{n}:a]loudnorm=I=-34:TP=-6[m]"); nomes.append("[m]"); n += 1
@@ -168,7 +172,20 @@ def finalizar(plano, work, narracao, musica, pastas_sfx, destino, log):
         ms = int(t * 1000); audio.append(f"[{n}:a]volume={vol},adelay={ms}|{ms}[x{i}]"); nomes.append(f"[x{i}]"); n += 1
     audio.append("".join(nomes) + f"amix=inputs={len(nomes)}:duration=longest:normalize=0,loudnorm=I=-14:TP=-2:LRA=7,aresample=48000[a]")
     if not cues: log("   sem pasta de efeitos sonoros (sfx): vídeo sai só com voz e música.")
-    grafo = f"[0:v]{GLOW},ass=captions.ass:fontsdir=fonts[vid];" + ";".join(audio)
+    video = f"[0:v]{GLOW},ass=captions.ass:fontsdir=fonts[b0]"; ultimo = "b0"; fim_marca = None
+    cartao = extras.get("cartao")
+    for i, (nome, e) in enumerate(imagens):
+        idx, saida = 2 + i, ("vid" if i == len(imagens) - 1 else f"b{i + 1}")
+        if nome == "marca":                                                   # marca d'água em todo o vídeo, menos durante o encerramento
+            cond = f":enable='lt(t,{cartao['t0']:.3f})'" if cartao else ""
+            video += f";[{idx}:v]format=rgba[m{i}];[{ultimo}][m{i}]overlay=0:0:format=auto{cond}[{saida}]"
+        else:                                                                 # cartão entra com fade e sobe 70 px
+            t0 = e["t0"]
+            video += (f";[{idx}:v]format=rgba,fade=t=in:st={t0:.3f}:d=0.4:alpha=1[c{i}];"
+                      f"[{ultimo}][c{i}]overlay=x=0:y='max(0,({t0:.3f}+0.45-t))*70':format=auto[{saida}]")
+        ultimo = saida
+    if not imagens: video = video.replace("[b0]", "[vid]")
+    grafo = video + ";" + ";".join(audio)
     cmd += ["-filter_complex", grafo, "-map", "[vid]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
             "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.3f}", "-movflags", "+faststart", Path(destino).resolve()]
     rodar(cmd, work, log)
