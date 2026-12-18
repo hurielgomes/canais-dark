@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="pt-br">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minuto Ciência · Como a cerveja reage no corpo</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import { Vector3, Euler } from "three";
+import { ExplainerStage } from "/core/runtime/stage.js";
+import { TAU, clamp, lerp, smoothstep, Easing } from "/core/runtime/motion.js";
+
+const stage = new ExplainerStage({
+  id: "cerveja-corpo", title: "Como a cerveja reage no corpo",
+  duration: 61.25, fps: 30, bg: "#FFFFFF",
+  chapters: [
+    { start: 0,     end: 4.30,  title: "A pergunta" },
+    { start: 4.30,  end: 8.70,  title: "Estômago" },
+    { start: 8.70,  end: 12.91, title: "Intestino e sangue" },
+    { start: 12.91, end: 17.32, title: "Rins e ADH" },
+    { start: 17.32, end: 22.55, title: "Barreira cerebral" },
+    { start: 22.55, end: 27.32, title: "GABA" },
+    { start: 27.32, end: 32.19, title: "Reflexos lentos" },
+    { start: 32.19, end: 36.19, title: "Fígado" },
+    { start: 36.19, end: 41.04, title: "Excedente" },
+    { start: 41.04, end: 45.04, title: "Ressaca" },
+    { start: 45.04, end: 49.57, title: "Em cadeia" },
+    { start: 49.57, end: 61.25, title: "Equilíbrio" },
+  ],
+  events: [
+    { t: 0.45,  sfx: "marker",    gain: .26 },
+    { t: 2.70,  sfx: "marker",    gain: .30 },
+    { t: 4.65,  sfx: "marker",    gain: .28 },
+    { t: 8.95,  sfx: "pop",       gain: .27 },
+    { t: 13.10, sfx: "marker",    gain: .30 },
+    { t: 15.60, sfx: "click",     gain: .34 },
+    { t: 17.55, sfx: "riser",     gain: .18 },
+    { t: 22.75, sfx: "pop",       gain: .26 },
+    { t: 27.45, sfx: "impact",    gain: .30 },
+    { t: 32.40, sfx: "marker",    gain: .28 },
+    { t: 36.42, sfx: "marker",    gain: .26 },
+    { t: 41.25, sfx: "sub_drop",  gain: .30 },
+    { t: 45.25, sfx: "whoosh",    gain: .16 },
+    { t: 49.80, sfx: "chime",     gain: .24 },
+  ],
+});
+stage.meta.bgm = "editorial_pulse";
+stage.meta.lang = "pt";
+
+const c = stage.ctx;
+const ink = "#131315", white = "#FFFFFF", cyan = "#39B7F6", blue = "#0876B5";
+const green = "#247E55", purple = "#8346B5", red = "#C82B39", amber = "#A44C03";
+const gold = "#FFCA25", salmon = "#F3B4A7";
+const round = '"Arial Rounded MT Bold", "Arial Black", Arial, sans-serif';
+const pen = '"Chalkboard SE", "Comic Sans MS", "Trebuchet MS", sans-serif';
+const { sin, cos, PI } = Math;
+const ramp = (t, start, d) => smoothstep(start, start + d, t);
+
+function at(x, y, k, fn, angle = 0, alpha = 1) {
+  if (alpha <= 0 || k <= 0) return;
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.scale(k, k);
+  c.globalAlpha *= clamp(alpha);
+  fn();
+  c.restore();
+}
+
+function label(text, x, y, size, maxWidth, color = ink, family = pen, stroke = 0, role = "label") {
+  stage.drawText(text, x, y, { size, maxWidth, family, weight: 700, color, role,
+    strokeColor: color, strokeWidth: stroke, align: "center", baseline: "middle" });
+}
+
+function blend(x, y, u, v, ...colors) {
+  const g = c.createLinearGradient(x, y, u, v);
+  colors.forEach((col, i) => g.addColorStop(i / (colors.length - 1), col));
+  return g;
+}
+
+function paint(p, fill, edge, w = 4) {
+  if (fill) { c.fillStyle = fill; c.fill(p); }
+  if (edge) { c.strokeStyle = edge; c.lineWidth = w; c.stroke(p); }
+}
+const shape = (d, ...args) => paint(new Path2D(d), ...args);
+const line = (d, col = ink, w = 5) => shape(d, null, col, w);
+function oval(x, y, rx, ry, fill, edge, w, rot = 0) {
+  const p = new Path2D();
+  p.ellipse(x, y, rx, ry, rot, 0, TAU);
+  paint(p, fill, edge, w);
+}
+
+function curve(x, y, a, b, h, k, u, v) {
+  return s => {
+    const r = 1 - s;
+    return [r**3*x + 3*r*r*s*a + 3*r*s*s*h + s**3*u, r**3*y + 3*r*r*s*b + 3*r*s*s*k + s**3*v];
+  };
+}
+const ring = (x, y, w, h) => s => {
+  const a = TAU * (s * 1.045 - .19);
+  return [x + w*cos(a) + 3*sin(3*a), y + h*sin(a) - 5*cos(a) + 4*s];
+};
+function trace(fn, p, col = ink, w = 5, arrow = false) {
+  if (p <= 0) return;
+  const path = new Path2D();
+  path.moveTo(...fn(0));
+  const n = Math.ceil(100 * p);
+  for (let i = 1; i <= n; i++) path.lineTo(...fn(i * p / n));
+  paint(path, null, col, w);
+  if (arrow && p > .92) {
+    const [x, y] = fn(p), [a, b] = fn(p - .02);
+    at(x, y, clamp((p - .92) / .08), () => line("M-24 -13 Q-14 -4 0 0 L-23 14", col, w), Math.atan2(y - b, x - a));
+  }
+}
+
+function frame(st, zoom, dx, dy, draw) {
+  st.useCamera({ zoom, x: -dx / zoom, y: -dy / zoom }, draw);
+}
+
+let writing;
+function write(fn, t, start, d, col = ink, w = 5, arrow = false, size = 1, angle = 0, below = false) {
+  const p = ramp(t, start, d);
+  trace(fn, p, col, w, arrow);
+  if (t < start - .28 || t > start + d + .32) return;
+  const [x, y] = fn(p);
+  const tip = c.getTransform().transformPoint(new DOMPoint(x, y));
+  const lift = 1 - ramp(t, start - .28, .28) + ramp(t, start + d, .32);
+  const offX = below ? tip.x + 125 : stage.W + 36;
+  const offY = below ? stage.H + 130 : tip.y + 28;
+  writing = () => at(lerp(tip.x, offX, lift), lerp(tip.y, offY, lift),
+    size * (stage.isPortrait ? .84 : 1), markerHand, angle + .032*sin(10*t) + .08*lift);
+}
+
+function markerHand() {
+  const skin = blend(128, -85, 231, 172, "#FFE7CF", "#F7C39F", "#E1966F", "#BD6846", "#EDAA81", "#FFCFAC");
+  const crease = "#A65639";
+  c.shadowOffsetY = 11; c.shadowOffsetX = 3; c.shadowBlur = 17; c.shadowColor = "#46250F35";
+  shape("M191 198 Q277 164 319 103 L402 157 L313 289Z", blend(249,148,331,239,"#6C81A5","#D9E8FE","#FFFFFF","#B5CBE5"), "#8896AD", 2);
+  c.shadowColor = "transparent";
+  for (let i = 0; i < 7; i++) line(`M${213+9*i} ${211+8*i} q88 -18 128 -87`, "#567DA52E", 1.6);
+  line("M209 214 Q299 184 334 118 M224 228 Q307 203 352 124", "#FFFFFFBC", 3);
+  shape("M258 267 Q348 242 378 137 Q480 188 561 288 L1520 1210 L820 1370 L329 450 Q322 344 258 267Z",
+    blend(329,397,507,179,"#08080B","#1E1D24","#121119","#2D2C34","#101017"));
+  line("M267 273 Q350 244 385 145 M348 319 Q378 297 402 222", "#4D4A54", 2.5);
+  line("M311 280 Q395 364 438 530", "#09090D", 8);
+  line("M318 281 Q403 365 441 509", "#39363B", 2);
+  for (let i = 0; i < 3; i++) at(332+21*i, 302+29*i, 1, () => {
+    oval(2, 4, 14, 11, "#060508");
+    oval(0, 0, 13, 10, blend(0,-9,0,9,"#66636B","#24232A","#131018"), "#060609", 2);
+    oval(-4, 0, 2, 2, "#050405"); oval(4, 0, 2, 2, "#050405");
+  }, -.72);
+  c.shadowColor = "#46250F35";
+  shape("M208 214 C170 195 129 181 115 142 Q67 123 77 86 Q56 66 68 42 Q36 37 45 4 L101 -54 Q140 -93 182 -69 Q228 -44 260 -1 Q282 21 292 70 L327 115 Q302 189 208 214Z", skin, crease, 2.3);
+  c.shadowColor = "transparent";
+  shape("M49 11 Q44 33 71 44 Q56 69 80 86 Q69 122 146 152 L177 32Z", blend(58,69,143,44,"#D77D53","#712817","#B35534"));
+  shape("M68 43 Q105 54 143 30 Q130 82 87 90 Q55 76 68 43", blend(68,54,127,48,"#EBA37D","#AE4C2C","#70281B"));
+  line("M80 85 Q98 97 112 81 M70 43 Q90 53 105 42", "#923E28", 3);
+  line("M68 52 Q65 68 76 74 M80 95 Q78 110 95 122 M51 19 Q51 28 62 34", "#FFD4A6", 3);
+  at(0, 0, 1, () => {
+    shape("M0 0 L12 -7 L31 -8 L31 8 L11 6Z", "#151315");
+    shape("M15 -8 L43 -18 H340 Q366 -18 368 0 Q366 19 340 19 H43 L15 9Z",
+      blend(0,-18,0,19,"#171417","#55565B","#0D0B0C","#272327","#050507"), "#130F10", 2);
+    shape("M41 -17 H282 V18 H41Z", blend(0,-17,0,18,"#B9B8B9","#FFFFFF","#FDFEFE","#C5C6C8","#797B83"));
+    for (const i of [44, 51, 253, 264, 274]) line("M" + i + " -16 v33", ink, 4);
+    line("M289 -10 L351 -10", "#B3B2B5", 2);
+    line("M19 -5 L37 -12 M59 -13 H245", "#FFFFFFB3", 2);
+    for (let i = 0; i < 5; i++) line(`M${288+i*3} -14 v28`, "#05040A99", 1.5);
+    line("M282 -16 V17", "#030303", 5);
+  }, -.19);
+  shape("M237 -21 C208 -43 183 -80 149 -87 C111 -95 86 -73 62 -49 L38 -24 Q30 -9 48 -5 Q80 1 105 -28 Q127 -44 142 -34 L172 -5Z", skin);
+  shape("M40 -20 Q109 -64 157 -36 Q126 -49 94 -18 Q53 7 40 -20", blend(90,-41,96,-4,"#D8875F00","#D67A477F"));
+  line("M37 -21 C66 -58 104 -101 149 -87 Q180 -84 221 -37 M38 -20 Q37 10 88 -14 L116 -35", crease, 2.6);
+  line("M50 -31 Q103 -91 147 -80 M216 -37 Q270 4 285 63", "#FFF1D7B8", 5);
+  line("M86 -57 Q96 -56 102 -47 M94 -61 Q103 -56 105 -50 M173 -64 l11 8", "#97513366", 1.6);
+  shape("M89 0 C77 -25 109 -43 135 -26 Q151 -15 162 5 C176 26 219 32 230 73 L237 136 Q165 188 123 114 Q112 96 110 63Z",
+    blend(95,0,195,127,"#F7B697","#FCD0B0","#EAA67D","#B65B3910"));
+  line("M119 98 Q112 82 109 56 L88 1 C79 -30 113 -41 137 -24 Q151 -13 162 5 Q175 22 199 32", crease, 2.4);
+  shape("M94 -8 Q106 -25 123 -17 Q134 -13 137 6 Q127 21 104 17Z", "#F5B8A4", "#C37D63", 1.6);
+  line("M99 -7 Q112 -21 122 -13", "#FFE8D0", 3);
+  line("M121 51 Q135 56 149 43 M128 59 Q140 59 147 52 M198 144 Q214 151 231 145 M178 -47 l13 3", "#B95D3DB0", 2);
+  line("M204 199 Q275 177 316 111", "#FFEDD6", 5);
+  oval(270, 204, 11, 8, "#BDCCDF", "#657288", 2, -.6);
+  oval(269, 202, 8, 5, "#EEF4FF", null, 0, -.6);
+  line("M267 204 L272 201", "#71839C", 2);
+}
+
+function bead(x, y, r, light, mid, dark) {
+  const g = c.createRadialGradient(x - r*.33, y - r*.44, r*.04, x, y, r);
+  g.addColorStop(0, light); g.addColorStop(.5, mid); g.addColorStop(.94, dark); g.addColorStop(1, mid);
+  oval(x, y, r, r, g, dark, Math.max(1, r*.075));
+  oval(x - .34*r, y - .45*r, .23*r, .135*r, "#FFFFFFBD", null, 0, -.5);
+  if (r > 12) {
+    const rim = new Path2D();
+    rim.arc(x, y, r*.84, .22, 1.22);
+    paint(rim, null, "#FFFFFF60", r*.065);
+  }
+}
+const histamine = (x, y, r) => bead(x, y, r, "#FFFFD7", "#FFCA25", "#D57106");
+
+// Molecules of the story (beads)
+const ethanolMol = (x, y, r) => bead(x, y, r, "#D9F4FF", "#39B7F6", "#0876B5");
+const waterMol   = (x, y, r) => bead(x, y, r, "#EAF7FF", "#7FC9F0", "#2C77A8");
+const gabaMol    = (x, y, r) => bead(x, y, r, "#F0DFFF", "#8346B5", "#4B1E6E");
+const adhMol     = (x, y, r) => bead(x, y, r, "#FFFFD7", "#FFCA25", "#D57106");
+const sodium     = (x, y, r) => bead(x, y, r, "#FFF9D8", "#FFE06E", "#D6A72A");
+
+// Reused organ cutaway (stomach) from the demo
+const wall = "M323 0 C322 130 361 224 437 263 Q470 280 495 204 C549 33 804 81 804 309 C811 583 645 748 422 740 C298 737 249 653 209 585 Q172 527 146 592 Q132 628 158 705 L60 705 C7 526 104 419 209 467 C286 504 354 519 408 457 C445 414 466 323 411 302 C323 264 247 148 244 0Z";
+const lumen = "M302 0 Q302 214 436 279 Q489 299 516 216 C568 69 783 102 780 315 C782 564 633 717 423 715 C316 716 273 645 227 571 Q175 489 131 570 Q105 615 136 705 L84 705 C44 533 122 461 203 490 Q353 574 427 468 Q510 351 425 287 Q273 206 265 0Z";
+const surface = (t, level, s) => lerp(635, 446, level) + 9*sin(14*s + 2*t) + 5*sin(22*s - t);
+function stomach(t, level) {
+  const edge = "#A95258";
+  shape(wall, blend(0,0,400,700,"#FFDACC","#F3B4A7","#D06D70"), edge, 9);
+  shape(lumen, blend(350,80,550,712,"#FFECDD","#F8D5C6","#EFA49B"), "#CA726F", 4);
+  c.save();
+  c.clip(new Path2D(lumen));
+  at(0, 6, 1, () => line(lumen, "#B64D4529", 29));
+  at(0, 3, 1, () => line(lumen, "#BD514825", 12));
+  const folds = [
+    "M278 -10 Q287 208 426 283 M460 287 C565 275 524 128 657 148 Q736 161 739 245",
+    "M484 331 Q562 332 586 212 Q612 165 659 196 Q704 224 692 271",
+    "M477 402 C509 375 597 384 617 252",
+    "M422 503 C494 432 623 464 659 312",
+    "M300 550 Q365 580 468 526 C552 478 701 478 735 325",
+    "M99 697 Q68 511 167 513 Q222 512 279 556",
+    "M297 604 Q539 696 702 469 M355 654 Q470 714 595 618",
+  ];
+  for (const d of folds) {
+    line(d, "#DF867664", 15);
+    at(0, -6, 1, () => line(d, "#FFEBDB", 7));
+  }
+  const y = lerp(635, 446, level);
+  const wave = s => [s*850, surface(t, level, s)];
+  const far = s => [s*850, y - 11 + 6*sin(14*s - 1.7*t) + 3*sin(23*s + t)];
+  const water = new Path2D();
+  water.moveTo(0, 850);
+  for (let i = 0; i <= 100; i++) water.lineTo(...wave(i/100));
+  water.lineTo(850, 850);
+  trace(far, 1, "#F7B537B0", 12);
+  trace(far, 1, "#FFE986", 6);
+  paint(water, blend(0, y, 0, 727, "#FFDF72", "#FFAE2C", "#F67915"));
+  trace(wave, 1, "#CE6316", 5);
+  at(0, 5, 1, () => trace(wave, 1, "#FFF1AD", 5));
+  for (const start of [.16, .42, .60, .75]) {
+    const drift = .023*sin(2*t + 11*start);
+    at(0, 6, 1, () => trace(s => wave(start + drift + s*.056), 1, "#FFFDEA", 4));
+  }
+  c.clip(water);
+  line(lumen, "#DC5A1A38", 29);
+  for (let i = 0; i < 21; i++) {
+    const s = (i*.613 + t*.24) % 1;
+    const r = (5 + (i*13) % 12) * sin(PI*s)**.45;
+    const x = 333 + (i*71) % 385 + sin(t*3 + i)*6, v = 715 - (736 - y)*s;
+    c.save();
+    oval(x, v, r, r, "#FFEBA84D", "#FFF3BB", 2.5);
+    oval(x - r*.3, v - r*.36, r*.21, r*.21, white);
+    c.restore();
+  }
+  c.restore();
+}
+
+// Reused receptor + blocker from the demo (violet pocket, blue key)
+function receptor() {
+  shape("M-53 -16 L-32 -16 Q-30 -55 12 -59 L43 -59 Q60 -56 55 -39 Q54 -28 37 -27 L13 -26 C-20 -26 -20 26 13 26 L38 27 Q61 28 56 46 Q53 59 38 59 H12 Q-30 56 -32 16 H-53Z",
+    blend(-33,-50,23,51,"#DBADF9","#A565D1",purple,"#55207F"), "#4C206E", 4);
+  line("M45 -30 H15 C-27 -30 -26 34 15 31 H44", "#4F1D79AD", 4);
+  line("M-23 -26 Q-12 -48 30 -47 M-14 36 Q3 49 33 47", "#E3C3FF", 4.5);
+  line("M-49 -11 H-29 M35 -47 h5", "#F0D7FF", 3);
+}
+function blocker() {
+  shape("M0 -24 H29 V-42 Q29 -49 37 -49 H71 Q79 -49 79 -40 V40 Q79 49 71 49 H37 Q29 49 29 42 V24 H0 Q-16 24 -16 0 Q-16 -24 0 -24Z",
+    blend(10,-42,36,44,"#64DBFF","#178CD8","#0054A0"), "#054E8C", 4);
+  line("M-5 -14 Q-3 -15 6 -15 H38 V-35 Q38 -39 42 -39 H64", "#BDEFFF", 5);
+  line("M73 10 V38 Q73 43 68 43 H39 M21 18 H2", "#31B3ED", 3);
+}
+
+const ethanolAtoms = [[-44, 0, 0], [18, 0, 0], [74, 22, 24]];
+function ethanol3D() {
+  const rot = new Euler(.4*cos(t*1.5), .6*sin(t*1.2), .3*sin(t*1.1));
+  const pts = ethanolAtoms.map(([x, y, z], i) => {
+    const v = new Vector3(x, y, z).applyEuler(rot);
+    return { x: v.x, y: v.y, z: v.z, i };
+  });
+  for (const [a, b] of [[0,1],[1,2]]) {
+    const p = pts[a], q = pts[b], len = Math.hypot(q.x - p.x, q.y - p.y);
+    at(p.x, p.y, 1, () => {
+      line(`M0 0 h${len}`, "#343640", 11);
+      line(`M0 -4 h${len}`, "#FCFAF7", 7);
+    }, Math.atan2(q.y - p.y, q.x - p.x));
+  }
+  for (const { x, y, z, i } of pts.sort((a, b) => a.z - b.z)) {
+    const ox = i === 2;
+    bead(x, y, 20 + z*.06, ...(ox ? ["#D9F4FF", "#4E88E5", "#193B8C"] : ["#F8F8F8", "#666C74", "#252526"]));
+  }
+}
+
+// ---------- New simple icons ----------
+function beerGlass(t) {
+  shape("M-120 -160 L120 -160 L98 172 H-98Z", white, ink, 7);
+  c.save();
+  c.beginPath();
+  c.moveTo(-116, -36); c.lineTo(116, -36); c.lineTo(94, 164); c.lineTo(-92, 164); c.closePath();
+  c.fillStyle = blend(-116, -36, 116, 164, "#FFEF9A", "#FFCA25", "#EF9D12");
+  c.fill();
+  c.restore();
+  shape("M-120 -160 L120 -160 Q124 -204 96 -204 Q66 -204 56 -214 Q30 -224 12 -208 Q-6 -222 -30 -208 Q-48 -216 -66 -208 Q-100 -204 -120 -160Z", "#FFFDF2", ink, 5);
+  for (let i = 0; i < 6; i++) {
+    const b = (t*3 + i*.37) % 1;
+    oval(sin(i*7 + 6*t)*70, -40 + (1 - b)*190, 5 + 3*sin(i + 3*t), 5 + 3*sin(i + 3*t), "#FFE98A", null, 1);
+  }
+}
+function waterGlass(t) {
+  shape("M-92 -170 L92 -170 L74 170 H-74Z", white, ink, 6);
+  c.save();
+  c.beginPath();
+  c.moveTo(-78, -90); c.lineTo(78, -90); c.lineTo(70, 160); c.lineTo(-70, 160); c.closePath();
+  c.fillStyle = blend(-70, -90, 70, 160, "#EAF7FF", "#9BD8F7", "#5FAFE0"); c.fill();
+  c.restore();
+  for (let i = 0; i < 5; i++) { const b = (t*2 + i*.31) % 1; oval(sin(i*6 + t)*46, -90 + (1 - b)*240, 4, 4, "#FFFFFF"); }
+}
+function salt(x, y, rr) {
+  at(x, y, 1, () => {
+    shape("M0 -16 L14 0 L0 16 L-14 0Z", "#FFFFFF", "#7B7B7B", 2.5);
+    line("M0 -16 L0 16 M-14 0 L14 0", "#D8D8D8", 1.5);
+  });
+}
+function intestine(t) {
+  shape("M-90 -270 Q-110 -150 -60 -80 Q-30 -30 -20 60 Q-15 150 -60 220 Q-90 270 -40 300 L40 300 Q90 270 60 220 Q15 150 20 60 Q30 -30 60 -80 Q110 -150 90 -270Z",
+    blend(-90, -270, 90, 300, "#FBE0CF", "#EFB99C", "#DEA082"), "#B97A56", 7);
+  line("M-40 -230 L-20 -180 L5 -210 L24 -150 L48 -185", "#C88F68", 5);
+  line("M-45 10 L-18 40 L8 12 L26 50 L50 20", "#C88F68", 5);
+}
+function vessel(t, x, y) {
+  const x0 = x - 500, x1 = x + 500, r = 90;
+  const p = new Path2D();
+  p.moveTo(x0 + r, y - r); p.lineTo(x1 - r, y - r);
+  p.quadraticCurveTo(x1, y - r, x1, y); p.quadraticCurveTo(x1, y + r, x1 - r, y + r);
+  p.lineTo(x0 + r, y + r); p.quadraticCurveTo(x0, y + r, x0, y); p.quadraticCurveTo(x0, y - r, x0 + r, y - r);
+  paint(p, blend(x0, y - r, x1, y + r, "#FBDCD9", "#EFA6A2", "#D06B66"), "#8E3B38", 7);
+  line(`M${x0 + 40} ${y} H${x1 - 40}`, "#FFFFFFAA", 6);
+}
+function kidney(t) {
+  shape("M-130 -30 C-152 -118 -8 -140 54 -84 C96 -42 136 26 122 76 C108 130 18 138 -34 106 C-98 68 -116 20 -130 -30Z",
+    blend(-50, -110, 100, 120, "#EFA9A0", "#D3726A", "#AD4B48"), "#7C2E2B", 6);
+  line("M-10 -4 Q-72 -2 -80 38 Q-72 76 -6 74", "#F9E4C6", 6);
+  line("M-10 -4 Q-72 -2 -80 38 Q-72 76 -6 74", "#A34B42", 2.5);
+}
+function liver(t) {
+  shape("M26 -134 C156 -148 192 -30 126 62 C64 134 -44 126 -116 32 C-158 -22 -76 -122 26 -134Z",
+    blend(-60, -120, 130, 120, "#F0BC7E", "#D28A45", "#A76127"), "#6E3C16", 6);
+  line("M-66 -30 Q-24 -64 44 -52 M-34 24 Q42 4 86 24", "#B56E33", 4);
+}
+function brainSimple(t) {
+  shape("M-124 26 C-156 -62 -42 -94 0 -42 C42 -94 156 -62 124 26 C100 84 40 92 0 72 C-40 92 -100 84 -124 26Z",
+    blend(0, -88, 0, 88, "#FFD0AE", "#FF9C79", "#EF866F"), "#C15A45", 6);
+  line("M-70 -56 Q-30 -64 0 -44 Q30 -64 70 -56 M-84 6 Q-30 -8 2 4 Q40 -6 82 6 M-20 -18 Q0 4 20 -18 M-40 34 Q0 18 40 34", "#E8735B", 5);
+  line("M-70 -56 Q-30 -64 0 -44 Q30 -64 70 -56", "#FFE1C8", 2);
+}
+function clockFace(u) {
+  oval(0, 0, 150, 150, white, ink, 7);
+  for (let i = 0; i < 12; i++) {
+    const a = i/12*TAU;
+    line(`M${140*cos(a)} ${140*sin(a)} L${122*cos(a)} ${122*sin(a)}`, ink, 3);
+  }
+  const ang = -PI/2 + u*.15;
+  line(`M0 0 L${90*cos(ang)} ${90*sin(ang)}`, ink, 6);
+  line(`M0 0 L${55*cos(ang*.6)} ${55*sin(ang*.6)}`, ink, 4);
+}
+function along(fn, count, t, speed, beadFn, r) {
+  for (let i = 0; i < count; i++) {
+    const u = (t*speed + i/count) % 1;
+    const k = Math.sin(PI*u);
+    const [x, y] = fn(u);
+    beadFn(x, y, r*(0.5 + 0.6*k));
+  }
+}
+
+// ---------- Board / header helpers ----------
+function boardBox(st) {
+  const p = st.isPortrait, s = st.safe;
+  const top = p ? s.top + 250 : s.top + 150;
+  const left = s.left + 48;
+  const w = s.w - 96;
+  const h = s.bottom - top - 48;
+  return { x: left, y: top, w, h };
+}
+function place(st, draw, Wd, Hd) {
+  const b = boardBox(st);
+  const k = Math.min(b.w / Wd, b.h / Hd);
+  at(b.x + b.w/2, b.y + b.h/2, k, draw);
+}
+function header(st, num, title, sub, u0, color = ink) {
+  const p = st.isPortrait, s = st.safe;
+  const appear = ramp(u0, 0, .4);
+  const nm = String(num);
+  if (p) {
+    const y = s.top + 64;
+    label(nm, s.left + 62, y, 58, 70, color, pen, 1, "step");
+    trace(ring(s.left + 62, y, 44, 45), .18 + .82*appear, ink, 5);
+    label(title, s.left + s.w/2, y, 56, s.w - 150, color, round, 1, "title");
+    if (sub) label(sub, s.left + s.w/2, y + 56, 38, s.w - 150, ink, pen, 0, "title");
+  } else {
+    const y = s.top + 58;
+    label(nm, s.left + 82, y, 64, 80, color, pen, 1, "step");
+    trace(ring(s.left + 82, y, 48, 49), .18 + .82*appear, ink, 5);
+    label(title, s.left + 190, y, 62, s.w - 280, color, round, 1, "title");
+    if (sub) label(sub, s.left + 190, y + 58, 42, s.w - 280, ink, pen, 0, "title");
+  }
+}
+
+// ---------- Cena 1 — A pergunta ----------
+function s1(t, st) {
+  const p = st.isPortrait, s = st.safe;
+  at(0, 0, 1, () => {
+    shape(p ? "M-8 -8 H1088 V620 L937 634 V760 H148 V726 L-8 742Z"
+            : "M-8 -8 H946 L744 850 H931 V980 H713 L682 1090 H-8Z", cyan, ink, 8);
+    function word(text, x, y, size, width, color, w, delay) {
+      const k = 1 + .05*sin(PI*clamp((t - delay)/.35));
+      at(x, y, k, () => label(text, 0, 0, size, width, color, round, w, "title"));
+    }
+    if (p) {
+      word("POR QUE", st.W/2, s.top + 56, 86, 820, white, 4, 0);
+      word("beber cerveja", st.W/2, 290, 112, 860, ink, 5, .18);
+      word("faz você", st.W/2, 448, 84, 760, ink, 3, .36);
+      word("URINAR", st.W/2, 600, 140, 800, white, 6, .54);
+      word("mais do que bebeu?", st.W/2, 748, 72, 790, ink, 2, .72);
+      trace(ring(st.W/2, 600, 320, 74), ramp(t, 2.4, 1.1), red, 6);
+      at(st.W/2, 1060, 1.45*(1 + .02*sin(2*t)), () => beerGlass(t));
+    } else {
+      word("POR QUE", 470, s.top + 100, 118, 730, white, 5, 0);
+      word("beber cerveja", 460, 342, 148, 760, ink, 5, .18);
+      word("faz você", 452, 560, 96, 660, ink, 3, .36);
+      word("URINAR", 438, 776, 165, 600, white, 6, .54);
+      word("mais do que bebeu?", 500, 952, 82, 760, ink, 3, .72);
+      trace(ring(438, 776, 360, 82), ramp(t, 2.4, 1.1), red, 6);
+      at(1380, 560, 1.7*(1 + .02*sin(2*t)), () => beerGlass(t));
+    }
+  });
+}
+
+// ---------- Cena 2 — Estômago ----------
+function s2(t, st) {
+  const u = t - 4.30;
+  header(st, 1, "Estômago", "absorve parte do álcool", u, amber);
+  place(st, () => {
+    at(-470, -360, 1.0, () => stomach(t, .5 + .22*ramp(u, .4, 1.6)));
+    const into = curve(-60, -60, 60, -10, 140, -40, 200, -170);
+    trace(into, ramp(u, .7, 1.1), ink, 6, true);
+    along(into, 4, t, .3, ethanolMol, 16);
+    label("Cerveja", 470, -80, 50, 300, amber);
+    label("Álcool entra na parede", 470, 30, 44, 420, blue);
+    const drop = curve(470, 120, 470, 180, 470, 230, 470, 280);
+    along(drop, 3, t, .18, gabaMol, 0).toString;
+    label("(parte vai para o sangue)", 470, 170, 36, 430, ink, pen, 0);
+  }, 1500, 760);
+}
+
+// ---------- Cena 3 — Intestino → sangue ----------
+function s3(t, st) {
+  const u = t - 8.70;
+  header(st, 2, "Intestino", "o álcool entra no sangue", u, amber);
+  place(st, () => {
+    at(-560, -20, 1.0, () => intestine(t));
+    at(120, -10, 1.0, () => vessel(t, 120, -10));
+    const path = curve(-420, -40, -300, -40, -180, -40, -110, -40);
+    trace(path, ramp(u, .55, 1.15), ink, 6, true);
+    along(path, 5, t, .34, ethanolMol, 15);
+    label("Sangue", 120, -150, 52, 300, blue);
+    label("Por que tanta vontade de urinar?", 120, 175, 42, 620, red);
+  }, 1500, 760);
+}
+
+// ---------- Cena 4 — Rins / ADH ----------
+function s4(t, st) {
+  const u = t - 12.91;
+  header(st, 3, "Rins", "álcool inibe o ADH", u, green);
+  place(st, () => {
+    at(-400, -40, 1.0, () => kidney(t));
+    at(60, -40, 1.0, () => adhMol(0, 0, 42));
+    label("ADH", 60, 70, 46, 150, amber);
+    label('"segura água"', 300, -40, 38, 220, ink, pen, 0);
+    write(curve(-80, -140, 120, -140, 240, -80, 320, -20), u, 1.0, .8, red, 12, true, 1.0, 0);
+    const drop = curve(-400, 60, -360, 160, -320, 250, -280, 320);
+    along(drop, 4, t, .2, waterMol, 14);
+    label("elimina mais água", -220, 320, 48, 420, blue);
+  }, 1500, 760);
+}
+
+// ---------- Cena 5 — Barreira cerebral ----------
+function s5(t, st) {
+  const u = t - 17.32;
+  header(st, 4, "Cérebro", "o álcool cruza a barreira", u, purple);
+  place(st, () => {
+    at(-180, -60, 1.0, () => brainSimple(t));
+    const barrier = s => [-180 + 270*Math.cos(s*PI + PI*.15), -60 - 220*Math.sin(s*PI)];
+    c.save(); c.setLineDash([14, 16]);
+    trace(barrier, ramp(u, .3, .9), "#656565", 5);
+    c.restore();
+    const cross = curve(-360, 260, -220, 210, -90, 150, -40, 60);
+    trace(cross, ramp(u, .5, .9), ink, 5, true);
+    along(cross, 3, t, .3, ethanolMol, 15);
+    label("Barreira cerebral", -40, -300, 44, 360, ink);
+    label("circuitos do relaxamento", 60, 230, 44, 400, purple);
+  }, 1500, 760);
+}
+
+// ---------- Cena 6 — GABA ----------
+function s6(t, st) {
+  const u = t - 22.55;
+  header(st, 5, "GABA", "o freio natural é amplificado", u, purple);
+  place(st, () => {
+    at(-520, 0, 1.0, () => {
+      shape("M-120 -130 L120 -130 Q190 -130 190 -40 L190 40 Q190 130 120 130 L-120 130 Q-190 130 -190 30 Q-190 -60 -120 -130Z",
+        blend(-120, -120, 120, 120, "#F3E4FF", "#C99BE8", "#9A64C4"), "#6A3690", 6);
+      for (let i = 0; i < 5; i++) gabaMol(cos(i*1.3 + t)*70, sin(i*1.7 + t)*60, 14);
+      label("neurônio", 0, 190, 40, 180, purple, pen, 0);
+    });
+    const path = curve(-290, -30, -200, -40, -120, -10, -60, 0);
+    trace(path, ramp(u, .4, .8), ink, 5, true);
+    along(path, 4, t, .3, gabaMol, 13);
+    at(200, 0, 1.0, () => receptor());
+    at(260, 40, 1.0, () => at(0, 0, ramp(u, 1.2, .5), () => blocker()));
+    label("Receptor GABA", 200, 175, 44, 320, purple);
+    label("álcool amplifica", 90, -175, 44, 320, blue);
+    label("= mais relaxamento", 500, -40, 44, 340, ink);
+    trace(curve(320, 40, 420, 40, 520, 40, 610, 40), ramp(u, 1.5, .7), purple, 8, true);
+  }, 1500, 760);
+}
+
+// ---------- Cena 7 — Reflexos lentos ----------
+function s7(t, st) {
+  const u = t - 27.32;
+  header(st, 6, "Reflexos", "coordenação fica lenta", u, red);
+  place(st, () => {
+    line("M-640 0 H640", "#CBB3D1", 12);
+    line("M-640 0 H640", ink, 3);
+    for (let i = 0; i < 3; i++) {
+      const a = (u*.24 + i/3) % 1;
+      const x = -620 + a*1240;
+      bead(x, 0, 13*(0.4 + 0.6*Math.sin(PI*a)), "#F4FFF4", "#5AB632", "#246B3F");
+    }
+    at(640, 0, 1.0, () => {
+      const dash = "M0 -10 L0 10";
+      line(dash, red, 10);
+    });
+    label("lento", 0, -120, 54, 320, red, round, 1);
+    label("mesmo com a sensação de relaxamento", 0, 130, 44, 680, ink);
+    const grow = ramp(u, .6, 1.2);
+    at(0, 60, grow, () => trace(curve(-420, 0, -150, 6, 150, 6, 420, 0), 1, red, 5, true));
+  }, 1500, 760);
+}
+
+// ---------- Cena 8 — Fígado ----------
+function s8(t, st) {
+  const u = t - 32.19;
+  header(st, 7, "Fígado", "ritmo fixo: 1 drinque/hora", u, amber);
+  place(st, () => {
+    at(-360, -30, 1.0, () => liver(t));
+    at(320, -30, 1.0, () => clockFace(u));
+    label("Fígado", -360, 230, 46, 260, ink);
+    label("1 drinque por hora", 320, 230, 44, 320, red);
+    write(curve(120, 230, 300, 230, 420, 230, 500, 230), u, 1.1, .8, ink, 5, false, 1.0, 0);
+    label("E o resto?", -20, -280, 46, 300, blue);
+  }, 1500, 760);
+}
+
+// ---------- Cena 9 — Excedente ----------
+function s9(t, st) {
+  const u = t - 36.19;
+  header(st, 8, "Excedente", "continua no sangue", u, red);
+  place(st, () => {
+    vessel(t, -120, 60);
+    along(curve(-620, 60, -300, 40, 150, 80, 360, 60), 9, t, .5, ethanolMol, 14);
+    at(560, -60, 1.0, () => brainSimple(t));
+    const grow = ramp(u, .6, 1.2);
+    at(560, -60, 1 + grow*.18, () => {
+      shape("M-124 26 C-156 -62 -42 -94 0 -42 C42 -94 156 -62 124 26 C100 84 40 92 0 72 C-40 92 -100 84 -124 26Z", null, red, 5);
+    });
+    label("efeitos no cérebro aumentam", 0, -280, 48, 600, red);
+  }, 1500, 760);
+}
+
+// ---------- Cena 10 — Ressaca ----------
+function s10(t, st) {
+  const u = t - 41.04;
+  header(st, 9, "Ressaca", "desidratação + perda de sais", u, red);
+  place(st, () => {
+    at(-400, -60, 1.0, () => waterGlass(t));
+    label("perde água", -400, 190, 44, 280, blue);
+    along(curve(40, 120, 140, 100, 200, -80, 240, -180), 6, t, .3, sodium, 12);
+    at(260, 100, 1.0, () => salt(0, 0));
+    label("perde sais", 240, 210, 44, 260, amber);
+    label("RESSACA", 0, -300, 66, 520, red, round, 1, "title");
+  }, 1500, 760);
+}
+
+// ---------- Cena 11 — Em cadeia ----------
+function s11(t, st) {
+  const u = t - 45.04;
+  header(st, 10, "Em cadeia", "estômago → rins → cérebro → fígado", u, ink);
+  place(st, () => {
+    const nodes = [
+      ["Estômago", amber, "#F3B4A7"],
+      ["Rins", green, "#C96B60"],
+      ["Cérebro", purple, "#FF9C79"],
+      ["Fígado", "#A44C03", "#E8A96B"],
+    ];
+    for (let i = 0; i < nodes.length; i++) {
+      const x = -600 + i*400;
+      const k = ramp(u, i*.9, .45);
+      at(x, -40, k*(1 + .012*sin(2*t + i)), () => {
+        oval(0, 0, 96, 96, nodes[i][2], ink, 5);
+        label(nodes[i][0], 0, 175, 40, 190, nodes[i][1], round, 1);
+      });
+      if (i < nodes.length - 1) {
+        trace(curve(x + 100, -40, x + 170, -40, x + 230, -40, x + 300, -40),
+          ramp(u, i*.9 + .2, .4), ink, 5, true);
+      }
+    }
+    label("o corpo processa em série", 0, -265, 46, 620, ink);
+  }, 1500, 760);
+}
+
+// ---------- Cena 12 — Equilíbrio / CTA ----------
+function s12(t, st) {
+  const u = t - 49.57;
+  place(st, () => {
+    at(-400, -40, 1.0, () => beerGlass(t));
+    at(40, 80, 1.0, () => waterGlass(t));
+    trace(curve(-260, -60, -110, -80, 30, -20, 40, -40), ramp(u, .4, .6), ink, 6, true);
+    label("Você elimina MAIS água do que bebe", 0, -270, 62, 1200, red, round, 1, "title");
+    label("Só o tempo + hidratação devolvem o equilíbrio", 0, 270, 50, 1100, blue);
+    const pulse = 1 + .04*sin(3*u);
+    at(0, 340, pulse, () => label("Siga o Minuto Ciência", 0, 0, 48, 760, ink, round, 1, "title"));
+    at(0, 410, 1, () => shape("M-260 0 L260 0", cyan, 6));
+  }, 1500, 800);
+}
+
+// ---------- Dispatcher ----------
+stage.start((t, st) => {
+  c.save();
+  c.fillStyle = white;
+  c.fillRect(0, 0, st.W, st.H);
+  c.lineJoin = "round";
+  c.lineCap = "round";
+  writing = null;
+  if (t < 4.30) s1(t, st);
+  else if (t < 8.70) s2(t, st);
+  else if (t < 12.91) s3(t, st);
+  else if (t < 17.32) s4(t, st);
+  else if (t < 22.55) s5(t, st);
+  else if (t < 27.32) s6(t, st);
+  else if (t < 32.19) s7(t, st);
+  else if (t < 36.19) s8(t, st);
+  else if (t < 41.04) s9(t, st);
+  else if (t < 45.04) s10(t, st);
+  else if (t < 49.57) s11(t, st);
+  else s12(t, st);
+  if (writing) writing();
+  c.restore();
+});
+</script>
+</body>
+</html>

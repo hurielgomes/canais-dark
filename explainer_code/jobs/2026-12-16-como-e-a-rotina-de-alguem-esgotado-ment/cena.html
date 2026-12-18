@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rotina de alguém esgotado mentalmente</title>
+  <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import { ExplainerStage } from "/core/runtime/stage.js";
+import { clamp, lerp, createRng, smoothstep, Easing, TAU } from "/core/runtime/motion.js";
+import { resolveScene } from "/core/runtime/cinema.js";
+
+const fps = 30;
+const scenes = [
+  { start: 0.00, end: 3.96, title: "O despertador", draw: alarm },
+  { start: 3.96, end: 8.28, title: "Escolher roupa", draw: clothes },
+  { start: 8.28, end: 12.47, title: "Perder o fio", draw: taskPhone },
+  { start: 12.47, end: 18.04, title: "Retomar", draw: notifications },
+  { start: 18.04, end: 23.34, title: "Pendências", draw: puzzle },
+  { start: 23.34, end: 28.04, title: "Pausa breve", draw: pause },
+  { start: 28.04, end: 32.66, title: "No automático", draw: automatic },
+  { start: 32.66, end: 37.34, title: "O café", draw: coffee },
+  { start: 37.34, end: 42.49, title: "Fim do expediente", draw: laptop },
+  { start: 42.49, end: 47.21, title: "Necessidades adiadas", draw: needs },
+  { start: 47.21, end: 52.17, title: "Opções possíveis", draw: options },
+  { start: 52.17, end: 65.19, title: "Apoio e descanso", draw: close }
+];
+
+const events = [
+  { t: 0.45, sfx: "radar_ping", gain: 0.65 },
+  { t: 4.40, sfx: "paper_flip", gain: 0.55 },
+  { t: 8.85, sfx: "click", gain: 0.60 },
+  { t: 12.90, sfx: "radar_ping", gain: 0.62 },
+  { t: 18.60, sfx: "paper_flip", gain: 0.58 },
+  { t: 23.80, sfx: "whoosh", gain: 0.52 },
+  { t: 28.55, sfx: "keystroke", gain: 0.48 },
+  { t: 33.35, sfx: "impact", gain: 0.50 },
+  { t: 38.00, sfx: "shutter", gain: 0.54 },
+  { t: 43.05, sfx: "data_tick", gain: 0.52 },
+  { t: 47.80, sfx: "chime", gain: 0.50 },
+  { t: 54.80, sfx: "riser", gain: 0.42 }
+];
+
+const stage = new ExplainerStage({
+  id: "randomizando-rotina-esgotamento",
+  title: "Como é a rotina de alguém esgotado mentalmente",
+  fps,
+  duration: 65.19,
+  chapters: scenes.map(({ start, end, title }) => ({ start, end, title })),
+  events,
+  bg: "#D4D4D4"
+});
+stage.meta.bgm = "editorial_pulse";
+stage.meta.lang = "pt";
+
+const c = stage.ctx;
+const ink = "#050505";
+const paper = "#D4D4D4";
+const grey = "#B4B4B4";
+const slate = "#393F49";
+const blue = "#183998";
+const red = "#C21223";
+const green = "#087458";
+const gold = "#F9CE49";
+const white = "#FFFFFF";
+const { sin, cos, PI } = Math;
+
+const ramp = (t, start, len) => smoothstep(start, start + len, t);
+const pulse = (t, speed = 3, phase = 0) => sin(t * speed + phase);
+
+function at(x, y, scale, angle, draw) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.scale(scale, scale);
+  draw();
+  c.restore();
+}
+function paint(p, fill, stroke, width = 0) {
+  if (fill) { c.fillStyle = fill; c.fill(p); }
+  if (stroke && width) { c.strokeStyle = stroke; c.lineWidth = width; c.stroke(p); }
+}
+function path(d, fill = null, width = 4, stroke = ink) {
+  paint(new Path2D(d), fill, stroke, width);
+}
+function line(points, width = 8, color = ink) {
+  const p = new Path2D();
+  p.moveTo(points[0], points[1]);
+  for (let i = 2; i < points.length; i += 2) p.lineTo(points[i], points[i + 1]);
+  paint(p, null, color, width);
+}
+function oval(x, y, rx, ry, fill = ink, width = 0, stroke = ink) {
+  const p = new Path2D();
+  p.ellipse(x, y, rx, ry, 0, 0, TAU);
+  paint(p, fill, stroke, width);
+}
+function box(x, y, w, h, fill = paper, width = 0, radius = 0, stroke = ink) {
+  const p = new Path2D();
+  p.roundRect(x, y, w, h, radius);
+  paint(p, fill, stroke, width);
+}
+
+const grainTile = document.createElement("canvas");
+grainTile.width = grainTile.height = 256;
+const grainCtx = grainTile.getContext("2d");
+const grainData = grainCtx.createImageData(256, 256);
+const grainRng = createRng(82417);
+for (let i = 0; i < grainData.data.length; i += 4) {
+  const shade = grainRng() < 0.5 ? 0 : 255;
+  grainData.data.set([shade, shade, shade, Math.floor(grainRng() * 9)], i);
+}
+grainCtx.putImageData(grainData, 0, 0);
+const grain = c.createPattern(grainTile, "repeat");
+
+function layout(st) {
+  const p = st.isPortrait;
+  const safe = st.safe;
+  const w = p ? 500 : 1000;
+  const h = p ? 900 : 560;
+  const unit = Math.min(safe.w / w, safe.h / h);
+  return {
+    p, w, h, unit,
+    ox: safe.left + (safe.w - w * unit) / 2,
+    oy: safe.top + (safe.h - h * unit) / 2,
+    cx: w / 2,
+    floor: p ? 766 : 478,
+    subjectX: p ? 250 : 670,
+    subjectY: p ? 552 : 334,
+    leftX: p ? 115 : 290,
+    rightX: p ? 390 : 790
+  };
+}
+
+function backdrop(L, kind = "plain", t = 0) {
+  const cSky = kind === "work" ? "#D9E4E7" : "#E5E3DC";
+  box(0, 0, L.w, L.h, cSky);
+  if (kind === "work") {
+    box(0, L.floor, L.w, L.h - L.floor, "#6C8F59");
+    line([0, L.floor, L.w, L.floor], 4, "#487EA4");
+  } else {
+    box(0, L.floor, L.w, L.h - L.floor, "#B4B4B4");
+    for (let i = 0; i < 7; i++) {
+      const x = i * 170 - 30 + pulse(t, 0.35, i) * 5;
+      line([x, L.floor + 38, x + 115, L.floor + 38], 2, "#8D8D8D");
+    }
+  }
+}
+
+function person(x, y, s = 1, opts = {}) {
+  const {
+    lean = 0,
+    armL = [-39, 87, -55, 126],
+    armR = [39, 87, 59, 126],
+    mood = "flat",
+    shirt = slate,
+    seated = false,
+    headTilt = 0
+  } = opts;
+  at(x, y, s, 0, () => {
+    at(0, 0, 1, lean, () => {
+      const limb = pts => line(pts, 8.5, ink);
+      const bodyEnd = seated ? 80 : 88;
+      limb([0, 42, 0, bodyEnd]);
+      if (seated) {
+        limb([-5, bodyEnd, -17, 112, -48, 124]);
+        limb([5, bodyEnd, 17, 112, 48, 124]);
+      } else {
+        limb([-5, bodyEnd, -27, 137]);
+        limb([5, bodyEnd, 28, 137]);
+        line([-27, 137, -42, 139], 7, ink);
+        line([28, 137, 43, 139], 7, ink);
+      }
+      path(`M-20 43 L20 43 L17 ${bodyEnd} L-17 ${bodyEnd}Z`, shirt, 2, ink);
+      limb([-18, 50, armL[0], armL[1], armL[2], armL[3]]);
+      limb([18, 50, armR[0], armR[1], armR[2], armR[3]]);
+      oval(armL[2], armL[3], 5, 5, paper, 2);
+      oval(armR[2], armR[3], 5, 5, paper, 2);
+      at(0, 0, 1, headTilt, () => {
+        oval(0, 0, 28, 24, paper, 5);
+        path("M-26 -8 Q-18 -34 5 -28 Q27 -25 25 -5 L18 -14 Q2 -24 -14 -11Z", ink, 0);
+        oval(-7, -2, 3.2, 3.8, ink);
+        oval(7, -2, 3.2, 3.8, ink);
+        if (mood === "tired") {
+          line([-13, -8, -3, -10], 2.7);
+          line([3, -10, 13, -8], 2.7);
+          path("M-7 12 Q0 8 7 12", null, 3);
+        } else if (mood === "surprised") {
+          oval(0, 12, 3.6, 5, ink);
+        } else if (mood === "sad") {
+          path("M-7 13 Q0 6 7 13", null, 3);
+        } else if (mood === "talk") {
+          path("M-7 9 Q0 17 7 9Z", ink, 1);
+        } else {
+          line([-7, 11, 7, 11], 2.8);
+        }
+        path("M-24 -14 Q-12 -35 12 -26 Q24 -20 24 -9", null, 3, ink);
+      });
+    });
+  });
+}
+
+function clock(x, y, s = 1, t = 0) {
+  at(x, y, s, 0, () => {
+    oval(0, 0, 57, 57, paper, 6);
+    oval(0, 0, 4, 4, ink);
+    for (let i = 0; i < 12; i++) {
+      const a = i * TAU / 12;
+      line([42 * cos(a), 42 * sin(a), 48 * cos(a), 48 * sin(a)], 3);
+    }
+    const a = t * 1.9;
+    line([0, 0, 21 * cos(a - 1), 21 * sin(a - 1)], 4, red);
+    line([0, 0, 29 * cos(a), 29 * sin(a)], 3, ink);
+    line([-28, -52, -38, -70], 5);
+    line([28, -52, 38, -70], 5);
+    oval(-37, -69, 6, 6, red);
+    oval(37, -69, 6, 6, red);
+  });
+}
+
+function phone(x, y, s = 1, buzz = 0) {
+  at(x, y, s, pulse(buzz, 28) * 0.05, () => {
+    box(-23, -39, 46, 78, ink, 3, 7);
+    box(-17, -30, 34, 56, paper, 0, 3);
+    line([-8, 32, 8, 32], 3, paper);
+    line([-11, -17, 11, -17], 3, slate);
+    oval(0, -4, 8, 8, blue);
+    for (let i = 0; i < 3; i++) {
+      const r = 34 + i * 13 + ((buzz * 5) % 1) * 4;
+      c.globalAlpha = 0.72 - i * 0.19;
+      oval(0, 0, r, r, null, 2, blue);
+    }
+    c.globalAlpha = 1;
+  });
+}
+
+function paperList(x, y, s = 1, tilt = 0) {
+  at(x, y, s, tilt, () => {
+    box(-51, -65, 102, 130, white, 4, 3);
+    line([-29, -40, 30, -40], 4, slate);
+    for (let i = 0; i < 4; i++) {
+      box(-34, -21 + i * 23, 12, 12, i < 2 ? green : paper, 2, 2);
+      line([-13, -15 + i * 23, 31, -15 + i * 23], 3, slate);
+    }
+  });
+}
+
+function laptopShape(x, y, s = 1, open = 1) {
+  at(x, y, s, 0, () => {
+    at(0, -15, 1, 0, () => {
+      c.save();
+      c.translate(0, 24 * (1 - open));
+      c.rotate((1 - open) * 1.2);
+      box(-54, -64, 108, 75, slate, 5, 5);
+      box(-45, -55, 90, 56, "#D4D4D4", 0, 2);
+      line([-33, -36, 27, -36], 3, blue);
+      line([-33, -22, 13, -22], 3, slate);
+      line([-33, -8, 28, -8], 3, slate);
+      c.restore();
+    });
+    path("M-65 12 L65 12 L49 25 L-49 25Z", slate, 4);
+    line([-17, 18, 17, 18], 2, paper);
+  });
+}
+
+function bubble(x, y, w, h, tilt = 0, fill = white) {
+  at(x, y, 1, tilt, () => {
+    box(-w / 2, -h / 2, w, h, fill, 3, 10);
+    path(`M${w * .2} ${h / 2 - 1} l12 16 l2 -16Z`, fill, 2, ink);
+  });
+}
+function puzzlePiece(x, y, s, color, t = 0) {
+  at(x, y, s, pulse(t, 1.6, x * 0.01) * 0.08, () => {
+    path("M-30 -30 H-8 Q-14 -9 0 -9 Q15 -9 9 -30 H30 V-8 Q48 -13 48 0 Q48 13 30 8 V30 H8 Q14 10 0 10 Q-15 10 -9 30 H-30Z", color, 3);
+  });
+}
+function mug(x, y, s = 1, angle = 0) {
+  at(x, y, s, angle, () => {
+    path("M-25 -27 H24 L18 27 H-18Z", white, 4);
+    oval(0, -27, 24, 7, "#4C3024", 3);
+    path("M24 -17 Q52 -19 42 5 Q38 15 20 12", null, 5);
+    for (let i = 0; i < 3; i++) {
+      const drift = pulse(i + y, 1.8, 0.4) * 4;
+      path(`M${-12 + i * 12} -41 Q${-18 + i * 12 + drift} -52 ${-10 + i * 12} -61`, null, 2.5, "#777777");
+    }
+  });
+}
+function bottle(x, y, s = 1, alpha = 1) {
+  c.save();
+  c.globalAlpha = alpha;
+  at(x, y, s, 0, () => {
+    box(-20, -54, 40, 108, "#487EA4", 4, 9);
+    box(-11, -68, 22, 15, blue, 2, 3);
+    line([-12, -18, 12, -18], 2, paper);
+    line([-12, 4, 12, 4], 2, paper);
+  });
+  c.restore();
+}
+function plate(x, y, s = 1, alpha = 1) {
+  c.save();
+  c.globalAlpha = alpha;
+  at(x, y, s, 0, () => {
+    oval(0, 0, 45, 17, paper, 4);
+    oval(0, 0, 25, 8, null, 2, slate);
+    oval(0, -4, 9, 4, gold);
+  });
+  c.restore();
+}
+
+function drawText(st, text, y, size = 38, opts = {}) {
+  st.drawText(text, st.W / 2, y, {
+    size, weight: 700, family: '"Comic Sans MS", "Trebuchet MS", sans-serif',
+    align: "center", baseline: "middle", maxWidth: st.safe.w - 70,
+    color: ink, role: "caption", ...opts
+  });
+}
+
+function withScene(st, t, label, caption, draw) {
+  c.fillStyle = "#D4D4D4";
+  c.fillRect(0, 0, st.W, st.H);
+  const L = layout(st);
+  const topY = st.safe.top + (L.p ? 58 : 49);
+  drawText(st, label, topY, L.p ? 34 : 37);
+  if (caption) drawText(st, caption, st.safe.bottom - 28, L.p ? 25 : 27, { weight: 600, color: slate });
+  c.save();
+  c.translate(L.ox, L.oy);
+  c.scale(L.unit, L.unit);
+  const driftX = pulse(t, 0.65) * 1.5;
+  const driftY = pulse(t, 0.9, 1.1) * 1.2;
+  c.translate(driftX, driftY);
+  draw(L, t);
+  c.restore();
+}
+
+function alarm(t, st) {
+  withScene(st, t, "O alarme chega primeiro", null, (L, q) => {
+    backdrop(L, "plain", q);
+    const x = L.leftX, y = L.p ? 346 : 275;
+    clock(x, y, 1.05 + 0.03 * pulse(q, 5), q);
+    person(L.rightX, L.subjectY, 1.1, {
+      lean: -0.12 + 0.04 * pulse(q, 2),
+      armL: [-39, 65, -82, 43 + 4 * pulse(q, 4)],
+      armR: [39, 85, 60, 123],
+      mood: "tired", shirt: blue
+    });
+    for (let i = 0; i < 3; i++) {
+      const a = q * 2 + i * TAU / 3;
+      line([x + 73 * cos(a), y + 73 * sin(a), x + 88 * cos(a), y + 88 * sin(a)], 4, red);
+    }
+  });
+}
+
+function clothes(t, st) {
+  withScene(st, t, "Até escolher parece reunião", null, (L, q) => {
+    backdrop(L, "plain", q);
+    box(L.p ? 65 : 160, L.p ? 270 : 188, L.p ? 150 : 210, L.p ? 300 : 235, slate, 5, 5);
+    line([L.p ? 140 : 265, L.p ? 270 : 188, L.p ? 140 : 265, L.p ? 570 : 423], 4, paper);
+    for (let i = 0; i < 2; i++) {
+      const x = (L.p ? 105 : 215) + i * (L.p ? 75 : 105);
+      const col = i ? red : blue;
+      path(`M${x - 27} ${L.p ? 365 : 267} l15 -17 h24 l15 17 l-14 19 v74 h-27 v-74Z`, col, 3);
+      line([x - 6, L.p ? 360 : 262, x + 7, L.p ? 360 : 262], 2, white);
+    }
+    person(L.p ? 275 : 637, L.p ? 550 : 339, 1.04, {
+      lean: 0.05 * pulse(q, 2),
+      armL: [-37, 78, -90, 82],
+      armR: [38, 80, 62, 105],
+      mood: "tired", shirt: slate, headTilt: 0.05 * pulse(q, 2)
+    });
+    bubble(L.p ? 362 : 827, L.p ? 315 : 226, 80, 46, 0.03 * pulse(q, 3));
+    oval(L.p ? 347 : 812, L.p ? 315 : 226, 4, 4, red);
+    oval(L.p ? 362 : 827, L.p ? 315 : 226, 4, 4, blue);
+    oval(L.p ? 377 : 842, L.p ? 315 : 226, 4, 4, green);
+  });
+}
+
+function taskPhone(t, st) {
+  withScene(st, t, "Uma tarefa. Um desvio.", null, (L, q) => {
+    backdrop(L, "work", q);
+    laptopShape(L.p ? 160 : 352, L.p ? 499 : 350, 1.05, 1);
+    paperList(L.p ? 160 : 352, L.p ? 464 : 314, 0.5, 0);
+    phone(L.p ? 378 : 830, L.p ? 481 : 337, 0.95, q);
+    person(L.p ? 250 : 615, L.p ? 620 : 386, 0.93, {
+      lean: 0.13 * pulse(q, 2),
+      armL: [-39, 82, -75, 98],
+      armR: [39, 82, 82, 103],
+      mood: "surprised", shirt: slate
+    });
+    line([L.p ? 250 : 615, L.p ? 541 : 310, L.p ? 250 : 615, L.p ? 518 : 287], 3, red);
+  });
+}
+
+function notifications(t, st) {
+  withScene(st, t, "Retomar fica mais difícil", null, (L, q) => {
+    backdrop(L, "plain", q);
+    paperList(L.p ? 116 : 270, L.p ? 505 : 351, 0.9, pulse(q, 1.8) * 0.05);
+    person(L.p ? 265 : 645, L.p ? 574 : 363, 1.03, {
+      lean: pulse(q, 1.7) * 0.08,
+      armL: [-38, 82, -73, 108],
+      armR: [38, 80, 66, 110],
+      mood: "tired", shirt: blue
+    });
+    for (let i = 0; i < 4; i++) {
+      const a = q * 0.75 + i * TAU / 4;
+      const x = (L.p ? 255 : 642) + (L.p ? 123 : 220) * cos(a);
+      const y = (L.p ? 535 : 322) + (L.p ? 132 : 112) * sin(a);
+      bubble(x, y, 52, 36, pulse(q, 2, i) * 0.04, i % 2 ? white : "#E2E2E2");
+      oval(x, y, 4 + (i % 2), 4, i % 2 ? red : blue);
+    }
+    line([L.p ? 116 : 270, L.p ? 429 : 285, L.p ? 116 : 270, L.p ? 399 : 255], 3, red);
+  });
+}
+
+function puzzle(t, st) {
+  withScene(st, t, "Mais um pedido na fila", null, (L, q) => {
+    backdrop(L, "plain", q);
+    paperList(L.p ? 115 : 279, L.p ? 522 : 366, 0.8, -0.04);
+    const px = L.p ? [230, 310, 210, 330] : [510, 610, 532, 632];
+    const py = L.p ? [372, 421, 476, 524] : [251, 299, 350, 386];
+    const cols = [blue, red, green, slate];
+    for (let i = 0; i < 4; i++) {
+      puzzlePiece(px[i] + pulse(q, 1.6, i) * 5, py[i], 0.58, cols[i], q);
+    }
+    bubble(L.p ? 380 : 847, L.p ? 308 : 245, 94, 57, -0.08);
+    line([L.p ? 365 : 832, L.p ? 308 : 245, L.p ? 394 : 862, L.p ? 308 : 245], 3, red);
+    person(L.p ? 252 : 693, L.p ? 649 : 408, 0.87, {
+      lean: 0.1 * pulse(q, 2),
+      armL: [-38, 82, -78, 111],
+      armR: [38, 80, 58, 121],
+      mood: "tired", shirt: slate
+    });
+  });
+}
+
+function pause(t, st) {
+  withScene(st, t, "Sentar não apaga a lista", null, (L, q) => {
+    backdrop(L, "plain", q);
+    box(L.p ? 260 : 610, L.p ? 504 : 352, L.p ? 135 : 190, L.p ? 19 : 24, slate, 2, 4);
+    line([L.p ? 278 : 633, L.p ? 523 : 376, L.p ? 278 : 633, L.p ? 655 : 438], 7);
+    line([L.p ? 374 : 777, L.p ? 523 : 376, L.p ? 374 : 777, L.p ? 655 : 438], 7);
+    person(L.p ? 318 : 694, L.p ? 493 : 327, 0.88, {
+      seated: true, lean: -0.03, armL: [-37, 77, -59, 105], armR: [38, 76, 62, 104],
+      mood: "tired", shirt: blue
+    });
+    paperList(L.p ? 142 : 309, L.p ? 302 : 221, 0.68, pulse(q, 1.2) * 0.06);
+    for (let i = 0; i < 3; i++) {
+      line([L.p ? 172 : 345, L.p ? 250 + i * 20 : 185 + i * 15,
+            L.p ? 190 : 363, L.p ? 250 + i * 20 : 185 + i * 15], 2, red);
+    }
+    oval(L.p ? 142 : 309, L.p ? 210 : 158, 5, 5, blue);
+  });
+}
+
+function automatic(t, st) {
+  withScene(st, t, "Responder não é o mesmo que ouvir", null, (L, q) => {
+    backdrop(L, "work", q);
+    phone(L.p ? 369 : 827, L.p ? 500 : 360, 0.86, q);
+    person(L.p ? 250 : 634, L.p ? 612 : 389, 0.95, {
+      lean: 0.08 * pulse(q, 2),
+      armL: [-38, 82, -82, 101],
+      armR: [38, 80, 82, 101],
+      mood: "tired", shirt: slate
+    });
+    bubble(L.p ? 103 : 261, L.p ? 378 : 272, 108, 48, 0.02);
+    bubble(L.p ? 393 : 844, L.p ? 310 : 216, 88, 42, -0.04);
+    line([L.p ? 78 : 235, L.p ? 378 : 272, L.p ? 112 : 270, L.p ? 378 : 272], 3, blue);
+    line([L.p ? 380 : 831, L.p ? 310 : 216, L.p ? 406 : 857, L.p ? 310 : 216], 3, red);
+    oval(L.p ? 103 : 261, L.p ? 378 : 272, 4, 4, blue);
+    oval(L.p ? 393 : 844, L.p ? 310 : 216, 4, 4, red);
+  });
+}
+
+function coffee(t, st) {
+  withScene(st, t, "Um acidente. Um suspiro.", null, (L, q) => {
+    backdrop(L, "plain", q);
+    person(L.p ? 280 : 646, L.p ? 550 : 356, 1, {
+      lean: 0.07 * pulse(q, 1.8),
+      armL: [-38, 82, -65, 112],
+      armR: [38, 80, 78, 99],
+      mood: "tired", shirt: blue
+    });
+    const mx = L.p ? 115 : 304, my = L.p ? 604 : 404;
+    mug(mx, my, 1, 0.68 + 0.06 * pulse(q, 1.4));
+    for (let i = 0; i < 5; i++) {
+      const dx = i * 23;
+      oval(mx + 40 + dx, my + 40 + pulse(q, 1.3, i) * 4, 7 + i, 4, "#6D5A4D");
+    }
+    for (let i = 0; i < 3; i++) {
+      const a = q * 2 + i * 2.1;
+      line([L.p ? 330 : 785, L.p ? 497 : 300,
+            (L.p ? 330 : 785) + 16 * cos(a), (L.p ? 497 : 300) + 12 * sin(a)], 3, slate);
+    }
+    line([L.p ? 282 : 647, L.p ? 653 : 444, L.p ? 282 : 647, L.p ? 681 : 472], 3, red);
+  });
+}
+
+function laptop(t, st) {
+  withScene(st, t, "O computador fecha. A lista, não.", null, (L, q) => {
+    backdrop(L, "plain", q);
+    const open = 1 - ramp(q, 1.05, 1.25);
+    laptopShape(L.p ? 244 : 515, L.p ? 590 : 403, 1.25, open);
+    person(L.p ? 384 : 752, L.p ? 592 : 374, 0.91, {
+      lean: -0.05 - 0.06 * ramp(q, 1.3, 0.5),
+      armL: [-38, 82, -72, 103],
+      armR: [38, 80, 71, 101],
+      mood: "tired", shirt: slate
+    });
+    for (let i = 0; i < 3; i++) {
+      const x = (L.p ? 104 : 275) + i * (L.p ? 80 : 134);
+      const y = (L.p ? 291 : 220) + pulse(q, 1.3, i) * 6;
+      bubble(x, y, 65, 42, pulse(q, 1, i) * 0.04);
+      line([x - 15, y - 4, x + 15, y - 4], 2.5, i === 1 ? red : slate);
+      line([x - 15, y + 6, x + 8, y + 6], 2.5, slate);
+    }
+  });
+}
+
+function needs(t, st) {
+  withScene(st, t, "O essencial quase desaparece", null, (L, q) => {
+    backdrop(L, "work", q);
+    person(L.p ? 255 : 622, L.p ? 612 : 392, 0.94, {
+      lean: 0.06 * pulse(q, 1.7),
+      armL: [-38, 82, -72, 102],
+      armR: [38, 80, 67, 100],
+      mood: "tired", shirt: slate
+    });
+    const fade = 0.48 + 0.38 * (0.5 + 0.5 * pulse(q, 1.5));
+    bottle(L.p ? 108 : 260, L.p ? 478 : 335, 0.82, fade);
+    plate(L.p ? 390 : 838, L.p ? 548 : 378, 1, fade * 0.9);
+    box(L.p ? 164 : 388, L.p ? 665 : 446, L.p ? 176 : 330, 12, slate, 2, 3);
+    for (let i = 0; i < 4; i++) {
+      const x = (L.p ? 182 : 420) + i * (L.p ? 42 : 78);
+      box(x, L.p ? 624 : 407, 13, 13, i === 1 ? red : paper, 2, 2);
+      line([x + 20, L.p ? 630 : 413, x + 49, L.p ? 630 : 413], 2, slate);
+    }
+  });
+}
+
+function options(t, st) {
+  withScene(st, t, "Pequenos passos. Sem milagres.", null, (L, q) => {
+    backdrop(L, "plain", q);
+    const y = L.p ? 355 : 273;
+    const xs = L.p ? [110, 250, 390] : [320, 500, 680];
+    const cols = [blue, green, red];
+    for (let i = 0; i < 3; i++) {
+      const lift = i === Math.floor(q * 0.75) % 3 ? 8 * ramp(q, 0.4, 0.25) : 0;
+      box(xs[i] - 52, y - 45 - lift, 104, 94, white, 4, 10);
+      if (i === 0) {
+        line([xs[i] - 20, y - lift, xs[i] + 20, y - lift], 6, cols[i]);
+        line([xs[i], y - 20 - lift, xs[i], y + 20 - lift], 6, cols[i]);
+      } else if (i === 1) {
+        oval(xs[i], y - lift, 21, 21, null, 5, cols[i]);
+        line([xs[i] - 11, y - lift, xs[i] - 2, y + 9 - lift, xs[i] + 15, y - 13 - lift], 4, cols[i]);
+      } else {
+        path(`M${xs[i] - 22} ${y - 10 - lift} Q${xs[i]} ${y - 32 - lift} ${xs[i] + 22} ${y - 10 - lift} V${y + 10 - lift} Q${xs[i]} ${y + 30 - lift} ${xs[i] - 22} ${y + 10 - lift}Z`, cols[i], 3);
+      }
+      line([xs[i] - 22, y + 39, xs[i] + 22, y + 39], 3, slate);
+    }
+    person(L.p ? 250 : 500, L.p ? 602 : 400, 0.91, {
+      lean: 0.04 * pulse(q, 1.5),
+      armL: [-38, 80, -73, 91],
+      armR: [38, 80, 72, 90],
+      mood: "flat", shirt: blue
+    });
+  });
+}
+
+function close(t, st) {
+  withScene(st, t, "Pausa não resolve tudo", "Qual pendência você deixaria para amanhã?", (L, q) => {
+    backdrop(L, "plain", q);
+    const benchY = L.p ? 666 : 427;
+    line([L.p ? 110 : 303, benchY, L.p ? 390 : 697, benchY], 9, slate);
+    line([L.p ? 145 : 344, benchY, L.p ? 145 : 344, benchY + 50], 6, slate);
+    line([L.p ? 355 : 656, benchY, L.p ? 355 : 656, benchY + 50], 6, slate);
+    person(L.p ? 250 : 500, L.p ? 525 : 339, 1.02, {
+      seated: true, lean: 0.03 * pulse(q, 1.4),
+      armL: [-38, 77, -56, 105],
+      armR: [38, 77, 58, 105],
+      mood: "tired", shirt: blue
+    });
+    bubble(L.p ? 250 : 500, L.p ? 360 : 208, L.p ? 228 : 286, 76, pulse(q, 0.8) * 0.025);
+    line([L.p ? 195 : 438, L.p ? 356 : 205, L.p ? 218 : 461, L.p ? 356 : 205], 3, green);
+    line([L.p ? 227 : 470, L.p ? 356 : 205, L.p ? 271 : 514, L.p ? 356 : 205], 3, slate);
+    line([L.p ? 281 : 524, L.p ? 356 : 205, L.p ? 305 : 548, L.p ? 356 : 205], 3, blue);
+    if (q > 8.2) {
+      for (let i = 0; i < 3; i++) {
+        const r = 44 + i * 13 + pulse(q, 0.7, i) * 3;
+        oval(L.p ? 250 : 500, L.p ? 525 : 339, r, r * 0.56, null, 2, i === 1 ? blue : "#888888");
+      }
+    }
+  });
+}
+
+stage.start((t, st) => {
+  const { scene, localT } = resolveScene(t, scenes);
+  c.save();
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  scene.draw(localT, st);
+  c.globalAlpha = 0.32;
+  c.fillStyle = grain;
+  c.fillRect(0, 0, st.W, st.H);
+  c.restore();
+});
+</script>
+</body>
+</html>

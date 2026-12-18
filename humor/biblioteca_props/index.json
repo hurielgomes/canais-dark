@@ -819,5 +819,77 @@
   "alias": [],
   "m": 0.22,
   "descricao": "bola verde simples, redonda, com contorno preto grosso"
+ },
+ "manual_montagem": {
+  "tags": [
+   "manual_montagem",
+   "manual",
+   "pequeno",
+   "capa",
+   "azul"
+  ],
+  "alias": [],
+  "m": 0.3,
+  "descricao": "manual pequeno de capa azul-clara, com desenho simples de móvel na capa"
+ },
+ "lateral_movel": {
+  "tags": [
+   "lateral_movel",
+   "painel",
+   "retangular",
+   "madeira",
+   "clara"
+  ],
+  "alias": [],
+  "m": 1.7,
+  "descricao": "painel retangular de madeira clara com furos visíveis nas bordas"
+ },
+ "travessa_movel": {
+  "tags": [
+   "travessa_movel",
+   "peca",
+   "comprida",
+   "estreita",
+   "madeira"
+  ],
+  "alias": [],
+  "m": 1.2,
+  "descricao": "peça comprida e estreita de madeira clara com furos nas extremidades"
+ },
+ "cinta_improvisada": {
+  "tags": [
+   "cinta_improvisada",
+   "cinta",
+   "vermelha",
+   "larga",
+   "enrolada"
+  ],
+  "alias": [],
+  "m": 1.5,
+  "descricao": "cinta vermelha larga enrolada em volta de peças de madeira"
+ },
+ "ilustracao_caixa": {
+  "tags": [
+   "ilustracao_caixa",
+   "folha",
+   "papel",
+   "desenho",
+   "simples"
+  ],
+  "alias": [],
+  "m": 0.3,
+  "descricao": "folha de papel com desenho simples de uma estante e uma travessa entre as laterais"
+ },
+ "movel_montado": {
+  "tags": [
+   "movel_montado",
+   "estante",
+   "baixa",
+   "madeira",
+   "clara"
+  ],
+  "alias": [],
+  "m": 1.8,
+  "descricao": "estante baixa de madeira clara, com laterais e travessa encaixadas"
  }
 }
