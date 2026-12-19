@@ -7,6 +7,7 @@
 import { clamp, lerp, noise2D, withAlpha, Easing } from "./motion.js";
 import { mountPlayerHUD } from "./player.js";
 
+const FRAME_MARGIN = 16; // px minimos entre qualquer texto e a borda do quadro (readcheck exige 14)
 export const ASPECT_PRESETS = {
   "16:9": { width: 1920, height: 1080, safeX: 96, safeTop: 72, safeBottom: 92, isPortrait: false },
   "9:16": { width: 1080, height: 1920, safeX: 72, safeTop: 140, safeBottom: 220, isPortrait: true },
@@ -289,6 +290,71 @@ export class ExplainerStage {
       m = ctx.measureText(str);
     }
 
+    // Caixa local do texto (usada para o auto-ajuste e para o registro do readcheck)
+    const boxOf = () => {
+      const rawW = m.width;
+      const ascent = m.actualBoundingBoxAscent || effectiveSize * 0.78;
+      const descent = m.actualBoundingBoxDescent || effectiveSize * 0.22;
+      let lx0 = x;
+      if (align === "center") lx0 = x - rawW / 2;
+      else if (align === "right" || align === "end") lx0 = x - rawW;
+      const lx1 = lx0 + rawW;
+      let ly0 = y - ascent;
+      let ly1 = y + descent;
+      if (baseline === "top" || baseline === "hanging") {
+        ly0 = y;
+        ly1 = y + effectiveSize;
+      } else if (baseline === "middle") {
+        ly0 = y - (ascent + descent) * 0.5;
+        ly1 = y + (ascent + descent) * 0.5;
+      } else if (baseline === "bottom" || baseline === "ideographic") {
+        ly0 = y - effectiveSize;
+        ly1 = y;
+      }
+      return { rawW, ascent, descent, lx0, lx1, ly0, ly1 };
+    };
+    let box = boxOf();
+
+    // AUTO-AJUSTE: mantem o texto visivel dentro do quadro (margem FRAME_MARGIN). Desative com { clampToFrame: false }.
+    if (!decorative && opts.clampToFrame !== false && ctx.globalAlpha >= 0.25 && box.rawW > 2) {
+      const ctm = ctx.getTransform();
+      const det = ctm.a * ctm.d - ctm.b * ctm.c;
+      if (Math.abs(det) > 1e-6) {
+        const screen = (b) => {
+          const pts = [[b.lx0, b.ly0], [b.lx1, b.ly0], [b.lx1, b.ly1], [b.lx0, b.ly1]].map(([px, py]) => ({
+            x: ctm.a * px + ctm.c * py + ctm.e,
+            y: ctm.b * px + ctm.d * py + ctm.f,
+          }));
+          return {
+            x0: Math.min(...pts.map((p) => p.x)), x1: Math.max(...pts.map((p) => p.x)),
+            y0: Math.min(...pts.map((p) => p.y)), y1: Math.max(...pts.map((p) => p.y)),
+          };
+        };
+        const M = FRAME_MARGIN;
+        let s = screen(box);
+        const maxW = this.W - 2 * M;
+        if (s.x1 - s.x0 > maxW) {
+          const r = maxW / (s.x1 - s.x0);
+          effectiveSize = Math.max(11, effectiveSize * r);
+          ctx.font = `${style} ${weight} ${effectiveSize.toFixed(1)}px ${family}`;
+          m = ctx.measureText(str);
+          box = boxOf();
+          s = screen(box);
+        }
+        let sdx = 0;
+        let sdy = 0;
+        if (s.x0 < M) sdx = M - s.x0;
+        else if (s.x1 > this.W - M) sdx = this.W - M - s.x1;
+        if (s.y0 < M) sdy = M - s.y0;
+        else if (s.y1 > this.H - M) sdy = this.H - M - s.y1;
+        if (sdx || sdy) {
+          x += (ctm.d * sdx - ctm.c * sdy) / det;
+          y += (-ctm.b * sdx + ctm.a * sdy) / det;
+          box = boxOf();
+        }
+      }
+    }
+
     if (shadowBlur > 0) {
       ctx.shadowBlur = shadowBlur;
       ctx.shadowColor = shadowColor;
@@ -304,28 +370,8 @@ export class ExplainerStage {
     ctx.fillStyle = color;
     ctx.fillText(str, x, y);
 
-    // Measure local box & project through current CTM into canvas pixels
-    const rawW = m.width;
-    const ascent = m.actualBoundingBoxAscent || effectiveSize * 0.78;
-    const descent = m.actualBoundingBoxDescent || effectiveSize * 0.22;
-
-    let lx0 = x;
-    if (align === "center") lx0 = x - rawW / 2;
-    else if (align === "right" || align === "end") lx0 = x - rawW;
-    const lx1 = lx0 + rawW;
-
-    let ly0 = y - ascent;
-    let ly1 = y + descent;
-    if (baseline === "top" || baseline === "hanging") {
-      ly0 = y;
-      ly1 = y + effectiveSize;
-    } else if (baseline === "middle") {
-      ly0 = y - (ascent + descent) * 0.5;
-      ly1 = y + (ascent + descent) * 0.5;
-    } else if (baseline === "bottom" || baseline === "ideographic") {
-      ly0 = y - effectiveSize;
-      ly1 = y;
-    }
+    // Measure local box & project through current CTM into canvas pixels (caixa ja ajustada acima)
+    const { rawW, ascent, descent, lx0, lx1, ly0, ly1 } = box;
 
     const effectiveAlpha = ctx.globalAlpha;
     if (!decorative && effectiveAlpha >= 0.25 && rawW > 2) {

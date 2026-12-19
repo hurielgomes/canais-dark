@@ -73,7 +73,7 @@ def _final_instr(pergunta):
 
 
 def _campo_assinatura(on):
-    return ('\n"assinatura":{"pergunta":"pergunta falada, ligada ao dilema do vídeo, até 20 palavras","pergunta_card":"até 30 caracteres","opcoes":["Insônia","Soneca"]},'
+    return ('\n"assinatura":{"pergunta":"pergunta falada de ESCOLHA entre duas opções, ligada ao dilema do vídeo, até 20 palavras","pergunta_card":"até 30 caracteres","opcoes":["Meu tio","Minha vó"]},'
             if on else "")
 
 
@@ -88,10 +88,12 @@ def _blocos_novos(canal, longo, pergunta, assinatura, gancho_like, final_tese):
         extra = (' Peça também o Hype (recurso do YouTube que impulsiona vídeos de canais pequenos) na mesma piada: "dou um like e um Hype nesse vídeo".' if longo else "")
         b.append('- GANCHO DE ENGAJAMENTO (uma única vez, entre 35% e 65% do vídeo): o próprio personagem pede o like DENTRO da história, como piada ligada ao tema. '
                  'Nunca com cara de anúncio, nunca "deixa o like" nem "se inscreve". Modelo de FORMATO (escreva uma piada NOVA ligada ao tema; não copie): "Dia 5: aproveito para dar um like nesse vídeo pelo celular. '
-                 'Se você também está acordado, faz igual."' + extra + ' Use a palavra "like" literalmente.')
+                 'Se você também está acordado, faz igual."' + extra + ' Ligue o like à MECÂNICA do vídeo, não ao celular em geral (modelo de formato: "um like é igual defesa no meio: pouca gente faz, e funciona" num vídeo sobre goleiro). Use a palavra "like" literalmente.')
     if assinatura:
-        b.append('- ASSINATURA: depois da frase-tese, preencha o campo "assinatura" com uma pergunta ligada ao dilema do vídeo e DUAS opções de uma palavra (viram #Team...). '
-                 f'O sistema monta a fala final ("Comenta se você é Team A ou Team B. E aproveita para seguir o Canal {nome}."): NÃO escreva a assinatura nas cenas.')
+        b.append('- ASSINATURA: depois da frase-tese, preencha o campo "assinatura" com uma pergunta de ESCOLHA ligada ao dilema do vídeo e DUAS opções claras (1 a 3 palavras cada, escritas como o espectador vai comentar, '
+                 'ex.: "Meu tio" / "Minha vó" ou "Escolher um Lado" / "Ficar no Meio"). NÃO use "Team". '
+                 f'O sistema monta a fala final ("<pergunta> Comenta <A> ou <B>. E aproveita para seguir o Canal {nome}."): NÃO escreva a assinatura nas cenas. '
+                 'Opcional: "chamada" com a frase de comentar no seu jeito (ex.: "Comente se você prefere A ou B"), contendo as duas opções.')
     else:
         b.append("- " + _final_instr(pergunta))
     return "\n".join(b)
@@ -122,6 +124,9 @@ TIPO: {tipo_txt}
 REGRAS DE ESCRITA:
 - CADA frase precisa ser FILMÁVEL: um verbo que o personagem executa ou uma coisa que a câmera mostra. Sem abstração solta.
 - Presente. Humor observacional e específico (marcas, valores, horários), não piada genérica.
+- CLAREZA: toda piada, fato e final precisa ser entendido NA HORA por alguém de 12 anos, sem pesquisar e sem explicação. PROIBIDO: curiosidade solta que não ajuda a história
+  (origem do nome, da planta, do ingrediente), referência obscura e final que exige inferência (um silêncio, "o som de uma gaveta"). Teste: se você precisaria explicar a piada, troque por uma mais simples.
+- FINAL SIMPLES E DIRETO: uma consequência clara da virada, em uma ou duas frases. Modelo de FORMATO (não copie): "Vizinho, pode comemorar: aquele chiclete já saiu faz tempo."
 - Plante, na primeira metade, 1 ou 2 objetos/detalhes (um alarme, uma placa, um bicho) que VOLTAM no final com sentido novo.
 - O final NÃO pode repetir o início nem introduzir um objeto novo. Ele cobra algo plantado, inverte a situação ou escala o absurdo. Pense em 3 finais e escolha o mais forte.
 {_blocos_novos(canal, longo, pergunta, assinatura, gancho_like, final_tese)}
@@ -149,6 +154,7 @@ CHECKLIST (dê nota 0-2 em cada, some):
 8. As falas são curtas (até 12 palavras), naturais e dão para entender sem o nome de quem fala?
 9. A última frase da história é um pensamento/fala do herói em formato de frase-tese ("O problema de X é que agora Y"), sem o narrador explicar a lição?
 10. Existe UM gancho de like no meio (35%-65%), dito pelo personagem como piada do tema, sem cara de anúncio?
+11. Toda piada e todo fato é entendido na hora por alguém de 12 anos, sem explicação? Corte curiosidade solta e final que exija inferência; o final é simples e direto.
 Se o final tiver menos de 2 pontos, escreva 3 finais diferentes, escolha o mais forte e aplique.
 Preserve o campo "assinatura" (pode melhorar a pergunta). Mantenha o formato JSON exato do rascunho (trechos narracao/fala/pensamento, personagens, narrador), o tamanho aproximado{' e os capítulos' if longo else ''}, e não adicione pedido de like/inscrição.
 
@@ -175,19 +181,26 @@ SEGUIR_PADRAO = "E aproveita para seguir o Canal {canal}."
 
 
 def _tag(opcao):
+    return "#" + "".join(w.capitalize() for w in re.findall(r"\w+", str(opcao), re.U))
+
+
+def _sem_acento(t):
     import unicodedata
-    t = unicodedata.normalize("NFKD", str(opcao)).encode("ascii", "ignore").decode()
-    return "#Team" + re.sub(r"[^A-Za-z0-9]", "", t.title())
+    return unicodedata.normalize("NFKD", str(t).lower()).encode("ascii", "ignore").decode()
 
 
 def _compor_assinatura(ass, nome_canal, seguir):
     pergunta = re.sub(r"\s+", " ", str(ass.get("pergunta", ""))).strip().rstrip("?.! ")
-    ops = [re.sub(r"\s+", " ", str(o)).strip()[:18] for o in (ass.get("opcoes") or []) if str(o).strip()][:2]
-    if len(pergunta.split()) < 3 or len(ops) != 2:
-        raise ValueError('o campo "assinatura" precisa de "pergunta" (3 a 25 palavras) e "opcoes" com 2 palavras curtas')
-    falado = f"{pergunta}? Comenta se você é Team {ops[0]} ou Team {ops[1]}. " + (seguir or SEGUIR_PADRAO).format(canal=nome_canal or "do canal")
-    card = re.sub(r"\s+", " ", str(ass.get("pergunta_card") or "Qual é o seu time?")).strip()[:34]
-    return {"pergunta": pergunta + "?", "pergunta_card": card, "opcoes": ops, "hashtags": [_tag(o) for o in ops], "falado": falado}
+    ops = [re.sub(r"\s+", " ", str(o)).strip()[:26] for o in (ass.get("opcoes") or []) if str(o).strip()][:2]
+    if len(pergunta.split()) < 3 or len(ops) != 2 or ops[0].lower() == ops[1].lower():
+        raise ValueError('o campo "assinatura" precisa de "pergunta" (3 a 25 palavras) e "opcoes" com 2 escolhas diferentes e curtas (ex.: "Meu tio" / "Minha vó")')
+    chamada = re.sub(r"\s+", " ", str(ass.get("chamada") or "")).strip()
+    if not chamada or not all(_sem_acento(o) in _sem_acento(chamada) for o in ops):
+        chamada = f"Comenta {ops[0]} ou {ops[1]}."
+    if chamada[-1] not in ".!?": chamada += "."
+    falado = f"{pergunta}? {chamada} " + (seguir or SEGUIR_PADRAO).format(canal=nome_canal or "do canal")
+    card = re.sub(r"\s+", " ", str(ass.get("pergunta_card") or f"{ops[0]} ou {ops[1]}?")).strip()[:34]
+    return {"pergunta": pergunta + "?", "pergunta_card": card, "opcoes": ops, "chamada": chamada, "hashtags": [_tag(o) for o in ops], "falado": falado}
 
 
 def normalizar(r, longo, pergunta_ok=True, canal_nome="", assinatura=False, gancho_like=False, final_tese=False, seguir=None):

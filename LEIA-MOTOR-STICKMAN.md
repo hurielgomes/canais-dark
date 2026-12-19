@@ -94,10 +94,17 @@ O compilador confere cada plano antes da câmera:
 - **Frase-tese:** a última frase da história é um pensamento do herói que dá a "moral" em forma de piada (ex.: "O problema de não dormir é que agora tenho tempo até para as coisas que eu não gosto de fazer"). O código recusa roteiro em que o narrador explica a lição. Desliga com `"stickman_frase_final": false`.
 - **Like no meio (35% a 65%):** o próprio personagem pede o like como piada do tema ("Dia 5: aproveito para dar um like nesse vídeo..."). No vídeo longo (150 s ou mais) pede também o Hype. A palavra LIKE (e HYPE) aparece na tela na hora exata. Desliga com `"stickman_gancho_like": false`.
 - **Assinatura:** o MyHub só escreve a pergunta e 2 opções (ex.: Insônia / Soneca). O código monta a fala final: "<pergunta>? Comenta se você é Team Insônia ou Team Soneca. E aproveita para seguir o Canal <nome>." (`"stickman_assinatura_seguir"` muda a última frase; `"stickman_assinatura": false` desliga.)
-- **Encerramento visual:** durante a assinatura, a câmera abre e baixa os personagens, e entra um cartão de comentário com as 2 hashtags (#TeamInsonia, #TeamSoneca) e, embaixo, a logo do canal com "Siga o <nome>". O nome e a logo vêm da identidade do canal (`identidade.nome_exibicao` e `logo_arquivo`).
+- **Encerramento visual:** durante a assinatura, a câmera abre e baixa os personagens, e entra um cartão de comentário com as 2 opções em hashtags (ex.: #MeuTio, #MinhaVó) e, embaixo, a logo do canal com "Siga o <nome>". O nome e a logo vêm da identidade do canal (`identidade.nome_exibicao` e `logo_arquivo`).
 - **Marca d'água** (anti-cópia): usa a mesma configuração `identidade.marca_dagua` do canal e some só durante o encerramento. `"stickman_marca_dagua": false` desliga.
 - Deixe `stickman_branding` desligado: ele aplica o encerramento padrão da Fábrica (logo + SEGUIR) por cima deste.
 
 ## Se aparecer um erro inesperado
 Erros que não são de validação agora mostram onde aconteceram (arquivo, linha e função). Mande essa linha junto com a mensagem.
 Se a direção já foi salva (`direcao.json`), basta rodar de novo o mesmo projeto: roteiro, voz e direção são reaproveitados.
+
+## Novidades desta versão
+- **Clareza:** o roteiro não pode ter curiosidade solta nem piada que precise de explicação, e o final é simples e direto. O editor (2ª chamada do MyHub) confere com o teste "alguém de 12 anos entende na hora?".
+- **Estádio/pênalti:** `terreno: "campo"` (o MyHub usa em futebol) monta gramado listrado com linhas, gol com rede e arquibancada com torcida pulando; prédio, casa e montanha são removidos. Esse cenário é "amplo": a câmera fica aberta e só se aproxima nas falas.
+- **Ações de corpo:** `acao` nas "mudancas": `pular_cima`, `pular_esq`, `pular_dir`, `mergulho_esq`, `mergulho_dir`, `cair`. O personagem se desloca em arco e gira (o desenho é girado dentro do cartão); no mergulho e na queda ele fica deitado até o fim do plano.
+- **Macro de verdade:** objeto pequeno em macro é ampliado (até 2,2x) e a câmera fecha nele.
+- **Efeitos sonoros:** pop em cada rótulo, ding no LIKE/HYPE, whoosh nos mergulhos e na entrada do cartão final (veja `sfx/LEIA.txt` e rode `python conferir_sfx.py CANAL`).

@@ -54,6 +54,8 @@ else:                                               # (a) origem em outra pasta
     (RAIZ / "tests").mkdir(exist_ok=True)
     shutil.copy(AQUI / "tests" / "test_stickman_v2.py", RAIZ / "tests" / "test_stickman_v2.py")
     shutil.copy(AQUI / "LEIA-MOTOR-STICKMAN.md", RAIZ / "LEIA-MOTOR-STICKMAN.md")
+    shutil.copy(AQUI / "conferir_sfx.py", RAIZ / "conferir_sfx.py")
+    (RAIZ / "sfx").mkdir(exist_ok=True); shutil.copy(AQUI / "sfx" / "LEIA.txt", RAIZ / "sfx" / "LEIA.txt")
 
 for nome in ("REPARAR_E_RETOMAR_STICKMAN.py", "STICKMAN_RICKS_TESTE_FINAL.txt"): move(RAIZ / nome, bk)
 for t in (RAIZ / "tests").glob("test_stickman_ricks_*.py"): move(t, bk)

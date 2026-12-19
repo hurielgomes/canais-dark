@@ -1,0 +1,22 @@
+EFEITOS SONOROS DO STICKMAN
+===========================
+Coloque arquivos de som REAIS (wav, mp3, ogg ou m4a) em  canais/<canal>/sfx/  (ou nesta pasta sfx/, valendo para todos os canais).
+O motor escolhe pelo COMEÇO do nome do arquivo:
+
+  whoosh*   passagem/transição, mergulho do goleiro, entrada do cartão final      (3 variações)
+  pop*      rótulos na tela (MITO 2, PÊNALTI 3...), exclamação                    (3 variações)
+  ding*     rótulos LIKE e HYPE (se não houver, usa um pop)                       (2 variações)
+  impacto*  batida, queda, tremor                                                  (2 variações)
+  moeda*    moedas e notas                                                         (1)
+  brilho*   faíscas                                                                (1)
+
+Exemplos de nomes:  whoosh1.wav  whoosh2.wav  pop1.wav  ding1.wav  impacto1.wav
+Pacote mínimo que já faz diferença: 3 whoosh, 3 pop, 2 ding, 2 impacto.
+Dicas: efeitos curtos (até 1 s), sem música nem voz no arquivo, volume parecido entre eles. Rode  python conferir_sfx.py CANAL  para conferir.
+
+ONDE BAIXAR (sempre confirme a licença na página de cada arquivo antes de usar em canal monetizado):
+  - Pixabay > Sound Effects: licença própria, uso comercial permitido, sem atribuição.
+  - Mixkit > Sound Effects: licença gratuita própria que cobre vídeos em redes sociais e YouTube.
+  - YouTube Studio > Biblioteca de áudio > aba "Efeitos sonoros".
+  - Freesound: a licença muda arquivo a arquivo; prefira CC0 e evite "NonCommercial".
+O kit pede som real: não use som gerado por computador/IA nos efeitos.

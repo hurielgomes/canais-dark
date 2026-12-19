@@ -84,6 +84,16 @@ def montar_pedido(estilo: dict[str, Any], roteiro: dict[str, Any], duracoes: lis
                   canal: dict[str, Any], tema: str, idioma: str = "pt-BR") -> str:
     total = sum(duracoes)
     arquivos = "\n".join(f"- {Path(x).name}" for x in estilo.get("reference_files", []))
+    try:
+        reserva = max(0.0, min(float(canal.get("assinatura_final_segundos", 2.5)), total / 2))
+    except (TypeError, ValueError):
+        reserva = 2.5
+    bloco_assinatura = (
+        f"\nASSINATURA FINAL DO CANAL\nNos ultimos {reserva:.1f} s do video ({max(total - reserva, 0):.2f}s -> {total:.2f}s) a Fabrica "
+        f"SOBREPOE um cartao de assinatura que cobre e escurece o quadro. Termine a ideia principal e todo texto importante "
+        f"(inclusive a chamada final) antes de {max(total - reserva, 0):.2f}s; depois desse instante mantenha apenas movimento leve de fundo, "
+        f"sem texto, chamada ou desenho importante.\n"
+    ) if reserva > 0 else ""
     return f"""Voce e um AGENTE DE CODIGO especializado em motion design programatico.
 
 TAREFA
@@ -123,6 +133,9 @@ REGRAS ANTI-ERRO (o QA automatico reprova o video inteiro por qualquer uma desta
 17. TEXTO SEMPRE VISIVEL: todo texto fica DENTRO da area segura (`st.safe`: left, right, top, bottom), com maxWidth menor que `st.safe.w` e centro calculado a partir de st.safe (nunca coordenadas fixas coladas na borda). O QA reprova qualquer texto a menos de 14 px da borda do quadro em qualquer instante, inclusive durante a respiracao de camera e as animacoes de entrada (pop/escala). Teste mentalmente o texto mais largo de cada cena em 9:16 (1080 px) e quebre frases longas em linhas.
 18. COORDENADAS LOCAIS: se o demo posiciona o quadro com translate/scale, desenhe em coordenadas locais desse quadro e nao acrescente translate negativo para o centro depois.
 19. ANTES DE ENTREGAR, releia o arquivo procurando erros de digitacao, simule mentalmente t=0, o meio e o fim de cada cena nos dois formatos e confira todos os itens acima.
+20. COMPOSICAO NATIVA EM 9:16: em `st.isPortrait` recomponha a cena (empilhe os elementos na vertical, centralize, use pelo menos 60% da altura da area segura); nunca reaproveite as coordenadas do 16:9. Nenhum orgao, objeto ou desenho pode ser cortado pela borda do quadro: tudo inteiro dentro de `st.safe`, sem grandes areas vazias.
+21. SEM SOBREPOSICAO: rotulos ficam em area livre (ao lado ou abaixo do desenho), nunca sobre orgaos, maos, setas ou outro texto; dois textos grandes nunca ocupam o mesmo lugar ao mesmo tempo (alterne no tempo).
+22. PROFUNDIDADE: cada cena mostra UMA ideia em 2 ou 3 passos visuais encadeados (origem, trajeto, efeito) com um traco/seta/marcador percorrendo o desenho, e cenas seguidas do mesmo assunto continuam o mesmo desenho em vez de reiniciar um icone parado com legenda.
 
 BRIEF DO VIDEO
 Canal: {canal.get('nome') or canal.get('id') or ''}
@@ -130,7 +143,7 @@ Tema: {tema}
 Idioma dos textos na tela: {idioma}
 Duracao total: {total:.2f} segundos
 BGM sugerida: {estilo['bgm']}
-
+{bloco_assinatura}
 ROTEIRO E TIMING (nao altere os intervalos)
 {_fmt_cenas(roteiro, duracoes)}
 

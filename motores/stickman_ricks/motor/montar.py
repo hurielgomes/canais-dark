@@ -141,16 +141,32 @@ def legendas(palavras, work, log, rotulos=()):
         log(f"   {len(rotulos)} rótulos na tela")
 
 
-def _sfx(plano, pastas):
-    """Efeitos sonoros REAIS (regra do kit): arquivos whoosh*/pop*/impacto*/moeda*/brilho* de uma pasta sfx."""
-    arquivos = [p for d in pastas if d.is_dir() for p in sorted(d.iterdir()) if p.suffix.lower() in (".wav", ".mp3", ".ogg", ".m4a")]
-    def pega(prefixo, n):
-        cand = [a for a in arquivos if a.stem.lower().startswith(prefixo)]
-        return cand[n % len(cand)] if cand else None
+CATEGORIAS_SFX = {"whoosh": "transição, mergulho, cartão final", "pop": "rótulos e exclamação", "ding": "LIKE / HYPE (cai para pop se faltar)",
+                  "impacto": "batida, queda, tremor", "moeda": "moedas e notas", "brilho": "faíscas"}
+
+
+def _arquivos_sfx(pastas):
+    return [p for d in pastas if Path(d).is_dir() for p in sorted(Path(d).iterdir()) if p.suffix.lower() in (".wav", ".mp3", ".ogg", ".m4a")]
+
+
+def _sfx(plano, pastas, extras=None):
+    """Efeitos sonoros REAIS (regra do kit): arquivos whoosh*/pop*/ding*/impacto*/moeda*/brilho* de uma pasta sfx. Sem arquivos, sem efeito."""
+    arquivos = _arquivos_sfx(pastas)
+    def pega(prefixos, n):
+        for pref in prefixos:
+            cand = [a for a in arquivos if a.stem.lower().startswith(pref)]
+            if cand: return cand[n % len(cand)]
+        return None
     mapa = {"moedas": "moeda", "notas": "moeda", "impacto": "impacto", "tremor": "impacto", "exclamacao": "pop", "faiscas": "brilho", "fumaca": "whoosh", "suor": "pop"}
-    cues = [(s["a"] / FPS, pega("whoosh", i), .22) for i, s in enumerate(plano["shots"]) if i % 3 == 1]
-    cues += [(e["f0"] / FPS, pega(mapa[e["tipo"]], i), .3) for i, l in enumerate(plano["efeitos"].values()) for e in l]
-    return [c for c in cues if c[1]][:60]
+    cues = [(s["a"] / FPS, pega(("whoosh",), i), .2) for i, s in enumerate(plano["shots"]) if i % 3 == 1]
+    cues += [(e["f0"] / FPS, pega((mapa[e["tipo"]],), i), .3) for i, l in enumerate(plano["efeitos"].values()) for e in l]
+    for i, r in enumerate(plano.get("rotulos", [])):
+        cues.append((r["t0"], pega(("ding", "pop") if r["texto"] in ("LIKE", "HYPE") else ("pop",), i), .3))
+    for i, a in enumerate(plano.get("acoes", [])):
+        cues.append((a["t0"], pega(("impacto",) if a["tipo"] == "cair" else ("whoosh",), i), .32))
+    if (extras or {}).get("cartao"):
+        cues.append((extras["cartao"]["t0"], pega(("whoosh", "pop"), 0), .26))
+    return sorted([c for c in cues if c[1]], key=lambda c: c[0])[:120]
 
 
 def finalizar(plano, work, narracao, musica, pastas_sfx, destino, log, extras=None):
@@ -166,12 +182,13 @@ def finalizar(plano, work, narracao, musica, pastas_sfx, destino, log, extras=No
     if musica:
         cmd += ["-stream_loop", "-1", "-i", Path(musica).resolve()]
         audio.append(f"[{n}:a]loudnorm=I=-34:TP=-6[m]"); nomes.append("[m]"); n += 1
-    cues = _sfx(plano, pastas_sfx)
+    cues = _sfx(plano, pastas_sfx, extras)
     for i, (t, arq, vol) in enumerate(cues):
         cmd += ["-i", arq.resolve()]
         ms = int(t * 1000); audio.append(f"[{n}:a]volume={vol},adelay={ms}|{ms}[x{i}]"); nomes.append(f"[x{i}]"); n += 1
     audio.append("".join(nomes) + f"amix=inputs={len(nomes)}:duration=longest:normalize=0,loudnorm=I=-14:TP=-2:LRA=7,aresample=48000[a]")
-    if not cues: log("   sem pasta de efeitos sonoros (sfx): vídeo sai só com voz e música.")
+    if not cues: log("   sem efeitos sonoros: coloque arquivos em canais/<canal>/sfx (veja sfx/LEIA.txt); o vídeo sai só com voz e música.")
+    else: log(f"   {len(cues)} efeitos sonoros aplicados")
     video = f"[0:v]{GLOW},ass=captions.ass:fontsdir=fonts[b0]"; ultimo = "b0"; fim_marca = None
     cartao = extras.get("cartao")
     for i, (nome, e) in enumerate(imagens):

@@ -23,6 +23,8 @@ NARRAÇÃO: {texto}
 ELENCO: cada personagem com silhueta inconfundível (roupa + cor + chapéu/cabelo diferentes). Cores bem diferentes entre si.
  roupa: {V.ROUPAS} | chapeu (opcional): {V.CHAPEUS} | cabelo (opcional): {V.CABELOS} | oculos (opcional): {V.OCULOS}
 CENARIOS: um para cada lugar da história (2 a 6). tipo "interior" ou "exterior"; ceu: {V.CEUS}.
+ Futebol/pênalti/estádio: use "terreno":"campo" (gramado listrado com linhas, gol com rede e torcida na arquibancada aparecem sozinhos; NÃO coloque prédio, casa nem montanha).
+ Cenário de esporte, ação ou espaço grande pode ter "enquadramento":"amplo" (a câmera fica mais aberta; só se aproxima nas falas).
  Use a luz como emoção: "dia" = seguro/comum, "entardecer" = tensão leve, "noite" = perigo ou intimidade.
  pecas disponíveis: {V.PECAS}
  Porta, janela, quadro e relógio ficam na parede (o motor cola na parede mais próxima). Cada cenário precisa ter as peças que a história usa (uma porta se alguém vai até a porta; uma mesa se há notebook ou papéis).
@@ -85,6 +87,8 @@ braços esq/dir: {V.BRACOS}
 na_mao (opcional): {V.NA_MAO}
 anim de objeto: {V.ANIMS}
 efeitos: {V.EFEITOS}
+AÇÕES DE CORPO ("acao" dentro de "mudancas", na palavra exata): {V.ACOES}. Goleiro que pula = mergulho_esq / mergulho_dir (esq/dir como o espectador vê); susto ou comemoração = pular_cima; tombo = cair.
+Pênalti/campo: o goleiro fica perto do gol (z de -3.5 a -2.5), o cobrador perto da câmera (z de 0.3 a 1.2) e a bola é um objeto no chão perto dele; use planos abertos e só aproxime a câmera nas falas.
 ATUAÇÃO: em plano close/medio dê 2 ou 3 "mudancas" de expressão (a cara muda a cada 0,3 a 0,8 s conforme o sentido). Piada ou virada => plano de reação de outro personagem.
 LUGAR (o cenário é 3D de verdade; nada flutua):
 - Todo objeto é APOIADO: em uma peça do cenário ("sobre":"peca:mesa"), na mão ("segurado_por") ou no chão ("sobre":"chao"). O motor encosta o objeto na peça mais próxima, então diga qual.
@@ -102,7 +106,7 @@ Responda SOMENTE JSON:
 "atores":[{{"id":"..","x":-0.3,"z":0,"expr":"shock","esq":"up","dir":"point","na_mao":null,"anda_para":null,"perto":null,"entra":null,"sentado":false}}],
 "objetos":[{{"id":"..","x":0.4,"y":0,"z":0.2,"escala":1,"anim":"cair","na_palavra":{ini},"para":null,"segurado_por":null,"sobre":"peca:mesa"}}],
 "efeitos":[{{"tipo":"exclamacao","na_palavra":{ini},"em":"id"}}],
-"mudancas":[{{"na_palavra":{ini + 2},"ator":"..","expr":"laugh","esq":"hip","dir":"up"}}]}}]}}"""
+"mudancas":[{{"na_palavra":{ini + 2},"ator":"..","expr":"laugh","esq":"hip","dir":"up","acao":null}}]}}]}}"""
 
 
 def _json(llm, prompt, validar, parse, log, nome):
@@ -184,9 +188,15 @@ def validar_biblia(b, obrigatorios=None):
                     if w == "fundo": p["z"], p["giro"] = -4.94, 0.0
                     elif w == "esq": p["x"], p["giro"], p["z"] = -4.94, 90.0, max(-4.0, min(2.0, p["z"]))
                     else: p["x"], p["giro"], p["z"] = 4.94, 270.0, max(-4.0, min(2.0, p["z"]))
-        if len(pecas) < 5:
-            raise ValueError(f"cenário {c.get('id')} precisa de pelo menos 5 peças da lista")
-        cenarios.append({"id": _id(c["id"]), "tipo": _um(c.get("tipo"), ["interior", "exterior"], "exterior"), "ceu": _um(c.get("ceu"), V.CEUS, "dia"),
+        campo = c.get("terreno") == "campo" or any(p["peca"] == "gol" for p in pecas)
+        if len(pecas) < (3 if campo else 5):
+            raise ValueError(f"cenário {c.get('id')} precisa de pelo menos {3 if campo else 5} peças da lista")
+        if campo:                                                                # estádio: gol e torcida sempre; nada de prédio/casa/montanha
+            pecas = [p for p in pecas if p["peca"] not in ("predio", "casa", "montanha", "carro")]
+            if not any(p["peca"] == "gol" for p in pecas): pecas.append({"peca": "gol", "x": 0.0, "z": -5.3, "escala": 1.0, "cor": None, "giro": 0.0})
+            if not any(p["peca"] == "arquibancada" for p in pecas): pecas.append({"peca": "arquibancada", "x": 0.0, "z": -9.5, "escala": 1.0, "cor": None, "giro": 0.0})
+        cenarios.append({"id": _id(c["id"]), "terreno": "campo" if campo else None, "amplo": bool(campo or c.get("enquadramento") == "amplo"),
+                         "tipo": _um(c.get("tipo"), ["interior", "exterior"], "exterior"), "ceu": _um(c.get("ceu"), V.CEUS, "dia"),
                          "cor_parede": _cor(c.get("cor_parede"), "#d7bfa2"), "cor_chao": _cor(c.get("cor_chao"), "#8a7a64"), "pecas": pecas,
                          "placas": [{"texto": _curto(p.get("texto", "")), "x": _num(p.get("x"), -3, 3), "y": _num(p.get("y"), 1, 3.8, 2.6),
                                      "z": -4.85 if _num(p.get("z"), -4.8, -2.6, -3) < -3.8 else _num(p.get("z"), -4.8, -2.6, -3), "cor": _cor(p.get("cor"), "#b8282b")}
@@ -226,9 +236,9 @@ def validar_planos(r, biblia, ini, fim, lacunas):
                 continue
             alvo = a.get("anda_para")
             ref = _peca_ref(alvo) if isinstance(alvo, str) else None
-            A.append({"id": i, "perto": _peca_ref(a.get("perto")), "x": _num(a.get("x"), -1.1, 1.1), "z": _num(a.get("z"), -2, .8), "expr": _um(a.get("expr"), V.EXPR, "neutral"),
+            A.append({"id": i, "perto": _peca_ref(a.get("perto")), "x": _num(a.get("x"), -1.8, 1.8), "z": _num(a.get("z"), -4.0, 1.5), "expr": _um(a.get("expr"), V.EXPR, "neutral"),
                       "esq": _um(a.get("esq"), V.BRACOS, "hang"), "dir": _um(a.get("dir"), V.BRACOS, "hang"), "na_mao": _um(a.get("na_mao"), V.NA_MAO, None),
-                      "anda_para": ref or ([_num(alvo[0], -1.1, 1.1), _num(alvo[1], -2, .8)] if isinstance(alvo, list) and len(alvo) == 2 else None),
+                      "anda_para": ref or ([_num(alvo[0], -1.8, 1.8), _num(alvo[1], -4.0, 1.5)] if isinstance(alvo, list) and len(alvo) == 2 else None),
                       "entra": _um(a.get("entra"), ["esquerda", "direita"], None), "sentado": ("chao" if a.get("sentado") == "chao" else bool(a.get("sentado")))})
         for o in p.get("objetos") or []:
             i = _id(o.get("id"))
@@ -247,7 +257,8 @@ def validar_planos(r, biblia, ini, fim, lacunas):
         for m in p.get("mudancas") or []:
             if _id(m.get("ator")) in atores:
                 M.append({"na_palavra": int(_num(m.get("na_palavra"), ini, fim - 1, w)), "ator": _id(m["ator"]),
-                          "expr": _um(m.get("expr"), V.EXPR, None), "esq": _um(m.get("esq"), V.BRACOS, None), "dir": _um(m.get("dir"), V.BRACOS, None)})
+                          "expr": _um(m.get("expr"), V.EXPR, None), "esq": _um(m.get("esq"), V.BRACOS, None), "dir": _um(m.get("dir"), V.BRACOS, None),
+                          "acao": _um(m.get("acao"), V.ACOES, None)})
         rot = p.get("rotulo")
         R = {"texto": str(rot.get("texto", ""))[:22], "na_palavra": int(_num(rot.get("na_palavra"), ini, fim - 1, w)),
              "estilo": _um(rot.get("estilo"), ["numero", "regra", "errado", "certo"], "numero")} if isinstance(rot, dict) and rot.get("texto") else None

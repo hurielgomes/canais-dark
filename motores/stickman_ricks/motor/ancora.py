@@ -144,7 +144,9 @@ def preparar(p, cen, biblia):
         macro = p["camera"] == "macro" and o["id"] == p["foco"]
         teto = 1.5 if macro else .7
         if tam > teto: o["escala"] = round(o["escala"] * teto / tam, 3)
-        o["escala"] = min(o["escala"], 1.5 if macro else 1.2)
+        pequeno = macro and tam < .3
+        if pequeno: o["escala"] = round(min(o["escala"] * .3 / max(tam, .05), o["escala"] * 2.2), 3)           # objeto pequeno em macro precisa ser legível
+        o["escala"] = min(o["escala"], 2.2 if pequeno else (1.5 if macro else 1.2))
     for o in p["objetos"]:                                              # objeto no ar não pode tapar rosto
         if o.get("segurado_por") or o["id"] == p["foco"] or p["camera"] == "macro": continue
         tam = _tam(biblia, o["id"]) * o["escala"]

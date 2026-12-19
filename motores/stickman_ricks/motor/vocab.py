@@ -12,5 +12,6 @@ EFEITOS = "moedas notas fumaca exclamacao faiscas suor impacto tremor".split()
 FORMAS = "caixa esfera cilindro cone toro".split()
 PECAS = ("casa predio arvore pinheiro poste carro banco cerca arbusto pedra montanha barraca fonte lixeira "
          "mesa cadeira estante balcao sofa cama armario caixote barril planta tapete quadro janela porta "
-         "relogio luminaria coluna computador lousa bandeira cofre").split()
+         "relogio luminaria coluna computador lousa bandeira cofre gol arquibancada").split()
 CEUS = "dia entardecer noite".split()
+ACOES = "pular_cima pular_esq pular_dir mergulho_esq mergulho_dir cair".split()

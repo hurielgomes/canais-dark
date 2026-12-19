@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from motores.adapters.stickman_ricks import StickmanRicksEngine
-from motores.stickman_ricks.motor import ancora as ANC, cartao as CT, direcao as D, plano as P, temas as TM, viral as VI, voz as VZ
+from motores.stickman_ricks.motor import ancora as ANC, cartao as CT, montar as MT, direcao as D, plano as P, temas as TM, viral as VI, voz as VZ
 
 EX = ROOT / "motores" / "stickman_ricks" / "exemplo"
 T = lambda t, x, q=None, p="nenhuma": {"t": t, "quem": q, "texto": x, "pausa": p}
@@ -152,8 +152,8 @@ class StickmanV2(unittest.TestCase):
     def test_assinatura_like_e_frase_tese(self):
         r = VI.normalizar(self._rot_completo(), False, True, "Randomizando", True, True, True)
         a = r["assinatura"]
-        self.assertEqual(a["hashtags"], ["#TeamInsonia", "#TeamSoneca"])
-        self.assertIn("Comenta se você é Team Insônia ou Team Soneca.", a["falado"]); self.assertTrue(a["falado"].endswith("seguir o Canal Randomizando."))
+        self.assertEqual(a["hashtags"], ["#Insônia", "#Soneca"])
+        self.assertIn("Comenta Insônia ou Soneca.", a["falado"]); self.assertTrue(a["falado"].endswith("seguir o Canal Randomizando."))
         self.assertEqual(r["cenas"][-1]["trechos"][0]["t"], "assinatura")
         self.assertTrue(any(t.get("engaja") == "like" for c in r["cenas"] for t in c["trechos"]))
         r2 = VI.normalizar(r, False, True, "Randomizando", True, True, True)              # refazer não duplica a assinatura
@@ -203,6 +203,75 @@ class StickmanV2(unittest.TestCase):
         vazio = dict(plano_macro, objetos=[], atores=[])                                  # plano sem nada: o herói assume
         cen = next(c for c in b["cenarios"] if c["id"] == "padaria")
         self.assertTrue(ANC.preparar(dict(vazio, yaw_base=0.0), cen, b)["atores"])
+
+    def test_assinatura_livre_sem_team(self):
+        r = self._rot_completo(); r["assinatura"] = {"pergunta": "Na sua família, quem inventa mais mito: o tio ou a vó?", "opcoes": ["Meu tio", "Minha vó"]}
+        a = VI.normalizar(r, False, True, "Randomizando", True, True, True)["assinatura"]
+        self.assertEqual(a["hashtags"], ["#MeuTio", "#MinhaVó"]); self.assertNotIn("Team", a["falado"])
+        self.assertIn("Comenta Meu tio ou Minha vó.", a["falado"])
+        r["assinatura"] = {"pergunta": "No pênalti, você prefere que o goleiro escolha um lado ou fique no meio?", "opcoes": ["Escolher um Lado", "Ficar no Meio"],
+                           "chamada": "Comente se você prefere Escolher um Lado ou Ficar no Meio"}
+        a = VI.normalizar(r, False, True, "Randomizando", True, True, True)["assinatura"]
+        self.assertIn("Comente se você prefere Escolher um Lado ou Ficar no Meio.", a["falado"]); self.assertEqual(a["hashtags"], ["#EscolherUmLado", "#FicarNoMeio"])
+        r["assinatura"]["chamada"] = "Comente aí embaixo"                                   # chamada sem as opções: volta ao padrão
+        self.assertIn("Comenta Escolher um Lado ou Ficar no Meio.", VI.normalizar(r, False, True, "X", True, True, True)["assinatura"]["falado"])
+
+    def test_prompt_exige_clareza_e_final_simples(self):
+        p = VI.prompt_roteiro({"nome": "X"}, "t", 60, False, None, [], True, "", True, True, True)
+        self.assertIn("CLAREZA", p); self.assertIn("FINAL SIMPLES", p); self.assertNotIn("Team", p.split("ASSINATURA")[1][:200])
+        self.assertIn("MECÂNICA do vídeo", p); self.assertIn("12 anos", VI.prompt_refinar("{}", False))
+
+    def _estadio(self):
+        pc = lambda p, x, z: {"peca": p, "x": x, "z": z}
+        b = {"elenco": [{"id": "goleiro", "roupa": "tee"}, {"id": "cobrador", "roupa": "tee"}],
+             "cenarios": [{"id": "e", "tipo": "exterior", "ceu": "dia", "terreno": "campo", "pecas": [pc("predio", 3, -6), pc("arvore", -3, -4), pc("poste", 4, -3)], "placas": []}], "objetos": []}
+        return D.validar_biblia(b)
+
+    def test_estadio_tem_gol_torcida_e_sem_predio(self):
+        c = self._estadio()["cenarios"][0]; nomes = [p["peca"] for p in c["pecas"]]
+        self.assertIn("gol", nomes); self.assertIn("arquibancada", nomes); self.assertNotIn("predio", nomes); self.assertTrue(c["amplo"])
+
+    def test_mergulho_gira_e_desloca_so_quem_age_e_plano_amplo(self):
+        b = self._estadio()
+        at = lambda i, x, z: {"id": i, "x": x, "z": z, "expr": "neutral"}
+        base = {"cenario": "e", "foco": "goleiro", "efeitos": [], "rotulo": None, "objetos": []}
+        planos = [dict(base, palavra=0, camera="close", atores=[at("goleiro", 0, -3), at("cobrador", .5, .9)], mudancas=[]),
+                  dict(base, palavra=10, camera="medio", atores=[at("goleiro", 0, -3)], mudancas=[{"na_palavra": 12, "ator": "goleiro", "expr": None, "esq": None, "dir": None, "acao": "mergulho_esq"}])]
+        pl = D.validar_planos({"planos": planos}, b, 0, 20, [])
+        pal = [{"p": "x", "t0": i * .25, "t1": i * .25 + .2} for i in range(20)]
+        plano = P.compilar({"biblia": b, "planos": pl}, pal, 5.2, "suave", [])
+        self.assertEqual(plano["acoes"][0]["tipo"], "mergulho_esq")
+        q = plano["quadros"][plano["shots"][-1]["id"]]; f_fim = max(int(f) for f in q)
+        g = next(a for a in q[f_fim]["actors"] if a["who"] == "goleiro")
+        self.assertLess(g["rot"], -60)                                                        # deitado para a esquerda
+        self.assertTrue(all("rot" not in a for fr in q.values() for a in fr["actors"] if a["who"] == "cobrador"))
+        cam_p = plano["quadros"][plano["shots"][0]["id"]][plano["shots"][0]["a"] + 10]["cam"]
+        self.assertGreater(cam_p["fov"], 0)                                                   # compilou o close como plano mais aberto
+
+    def test_macro_fecha_no_objeto_pequeno(self):
+        dr = json.loads((EX / "direcao.json").read_text(encoding="utf-8")); dr["biblia"]["objetos"].append(
+            {"id": "copo", "partes": [{"forma": "cilindro", "tam": [.08, .12, .08], "pos": [0, .06, 0], "rot": [0, 0, 0], "cor": "#ffffff", "brilho": False}]})
+        b = D.validar_biblia(dr["biblia"]); pal = [{"p": "x", "t0": i * .3, "t1": i * .3 + .25} for i in range(20)]
+        o = {"id": "copo", "x": 0, "y": .8, "z": 0, "escala": 1, "anim": "nenhum", "na_palavra": 0, "para": None, "segurado_por": None, "sobre": None}
+        base = {"palavra": 0, "cenario": "padaria", "camera": "macro", "foco": "copo", "atores": [], "objetos": [o], "efeitos": [], "mudancas": [], "rotulo": None}
+        plano = P.compilar({"biblia": b, "planos": [base, dict(base, palavra=10)]}, pal, 6.0, "suave", [])
+        obj = plano["objetos"][plano["shots"][0]["id"]][0]
+        self.assertGreaterEqual(obj["escala"], 2.0)                                           # objeto de 12 cm ganha tamanho legível
+        c = plano["quadros"][plano["shots"][0]["id"]][plano["shots"][0]["a"] + 20]["cam"]
+        import math; larg = math.dist(c["pos"], c["look"]) * math.tan(math.radians(c["fov"] / 2)) * .5625
+        self.assertLess(larg, .8)                                                              # o quadro mostra menos de 1,6 m de largura: o copo enche a tela
+
+    def test_sfx_escolhe_por_prefixo_e_cai_para_pop(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            for n in ("whoosh1.wav", "pop1.wav", "impacto1.wav"): (Path(d) / n).write_bytes(b"x")
+            plano = {"shots": [{"a": 0}, {"a": 40}, {"a": 80}], "efeitos": {}, "rotulos": [{"texto": "LIKE", "t0": 2.0}, {"texto": "MITO 2", "t0": 5.0}],
+                     "acoes": [{"t0": 3.0, "tipo": "mergulho_dir"}, {"t0": 4.0, "tipo": "cair"}]}
+            cues = MT._sfx(plano, [d], {"cartao": {"t0": 9.0}})
+            nomes = {round(t, 1): a.stem for t, a, _ in cues}
+            self.assertEqual(nomes[2.0], "pop1")                                              # sem ding, LIKE usa pop
+            self.assertEqual(nomes[3.0], "whoosh1"); self.assertEqual(nomes[4.0], "impacto1"); self.assertEqual(nomes[9.0], "whoosh1")
+            self.assertEqual(MT._sfx(plano, [Path(d) / "vazio"], None), [])                    # sem pasta, sem efeito
 
 
 if __name__ == "__main__":

@@ -14,6 +14,30 @@ def sp(g, r, c, p, ink=0.01):
     return obj('s', g_sphere(r, 16, 12), T(c), p, parent=g, ink=ink, smooth=True)
 
 # ---------- peças: cada uma desenhada em torno de (0,0,0) no chão ----------
+def pc_gol(g, c, life):
+    # trave: dois postes + travessão + rede translúcida atrás (largura 4,8 m; altura 2,1 m)
+    for x in (-2.4, 2.4): cy(g, 0.06, 0.06, 2.1, '#f4f4ee', (x, 1.05, 0), 0.01)
+    cy(g, 0.06, 0.06, 4.86, '#f4f4ee', (0, 2.1, 0), 0.01, rot=(0, 0, P2))
+    for x in (-2.4, 2.4): cy(g, 0.035, 0.035, 1.3, '#d9d9d2', (x, 1.9, -0.65), 0.004, rot=(P2, 0, 0))           # varões do teto
+    for x in (-2.4, 2.4): cy(g, 0.04, 0.04, 1.4, '#d9d9d2', (x, 0.7, -1.3), 0.004)
+    cy(g, 0.035, 0.035, 4.8, '#d9d9d2', (0, 1.4, -1.3), 0.004, rot=(0, 0, P2))
+    rede = mat_fade('#ffffff'); set_alpha(rede, 0.18)
+    obj('rede', g_plane(4.8, 1.4), rede, (0, 0.7, -1.3), parent=g, ink=0, shadow=False)
+    for sx in (-2.4, 2.4): obj('rede', g_plane(1.3, 1.9), rede, (sx, 0.95, -0.65), (0, P2, 0), g, ink=0, shadow=False)
+    for k in range(-11, 12): bx(g, 0.012, 1.4, 0.012, '#ffffff', (k * 0.2, 0.7, -1.29), 0, 0.004)
+    for y in (0.35, 0.7, 1.05): bx(g, 4.8, 0.012, 0.012, '#ffffff', (0, y, -1.29), 0, 0.004)
+def pc_arquibancada(g, c, life):
+    rnd = random.Random(int(abs(hash(('arq', c or 'x'))) % 9973)).uniform
+    cores = ['#e2453c', '#f2c14e', '#2f7bd9', '#ffffff', '#3fa35a', '#8a3fd1', '#f08a24']
+    for t in range(4):
+        topo = 0.7 + t * 0.75; z = -t * 1.15
+        bx(g, 17, topo, 1.2, '#b9b3a6' if t % 2 else '#aaa498', (0, topo / 2, z), 0.012, 0.02)
+        for k in range(21):
+            x = -8 + k * 0.8 + rnd(-0.12, 0.12)
+            tor = grp('torcedor', (x, topo, z + 0.1), parent=g); tor['y0'] = topo; life.append(('torcida', tor, rnd(0, 6.28)))
+            cor = cores[(k + t * 3) % len(cores)]
+            sp(tor, 0.27, cor, (0, 0.3, 0), 0.008); sp(tor, 0.19, '#f4e6d8', (0, 0.7, 0.02), 0.008)
+    for k in range(-4, 5): bx(g, 1.8, 0.7, 0.08, cores[k % len(cores)], (k * 1.95, 0.35, 1.0), 0.008)               # painéis de publicidade
 def pc_casa(g, c, life):
     c = c or '#d9776a'; bx(g, 2.4, 2.4, 1.8, c, (0, 1.2, 0), 0.016)
     obj('roof', g_rbox(2.8, 0.9, 2.1, 0.05, 2, 0.15, 1.0), T('#7a3b2e'), (0, 2.85, 0), parent=g, ink=0.014)
@@ -153,19 +177,31 @@ def build_set(i, c):
         for x in (-4.7, 4.7): bx(g, 0.28, 4.4, 0.28, sk_shade(wall, 0.65), (x, 2.2, -4.82))
         for x in (-2.6, 2.6): lamp(g, x, 3.6, -0.5, energy=110).data.use_shadow = False
     else:
-        obj('chao', g_plane(60, 50), T(floor, 0.9), (0, 0, -8), (-P2, 0, 0), g, ink=0)
-        for k in range(90):                                                                                       # sujeira/tufos no chão
-            x, z = rnd(-7, 7), rnd(-7, 3.5)
-            if k % 3: obj('pb', g_sphere(rnd(0.02, 0.07), 6, 4), T(sk_shade(floor, rnd(0.7, 1.3))), (x, 0.01, z), parent=g, ink=0.003)
-            else: obj('tf', g_cone(0.04, rnd(0.1, 0.22), 5), T('#5d9a45'), (x, 0.08, z), parent=g, ink=0.003)
-        for k in range(9):                                                                                       # horizonte
-            sp(g, rnd(1.8, 3.2), '#6fa86a' if c['ceu'] != 'noite' else '#2f4f6a', (-24 + k * 6 + rnd(-1, 1), -0.6, -19 + rnd(-2, 2)), 0.02)
-        for k in range(5):
-            cl = grp('nuvem', (-12 + k * 6, rnd(6, 9), -17), parent=g); life.append(('nuvem', cl, -12 + k * 6))
-            for j in range(3): sp(cl, 0.8 - j * 0.15, '#ffffff' if c['ceu'] != 'noite' else '#7f93c8', (j * 0.8 - 0.8, 0.15 * (j % 2), 0))
-        for k in range(3):
-            bird = grp('ave', parent=g); life.append(('ave', bird, k))
-            for s_ in (-1, 1): bx(bird, 0.22, 0.02, 0.08, '#2a2430', (s_ * 0.11, 0, 0), 0.003)
+        if c.get('terreno') == 'campo':                                                              # gramado listrado com linhas
+            obj('chao', g_plane(70, 60), T('#3b9638', 0.9), (0, 0, -10), (-P2, 0, 0), g, ink=0)
+            for k in range(-9, 10, 2): bx(g, 2.0, 0.004, 46, '#49a944', (k * 2.0, 0.003, -9), 0, 0.001)
+            L = '#f4f4ee'
+            bx(g, 14, 0.006, 0.14, L, (0, 0.006, -5.2), 0, 0.002)                                            # linha de fundo
+            bx(g, 12, 0.006, 0.14, L, (0, 0.006, -0.2), 0, 0.002)                                            # grande área
+            for sx in (-6, 6): bx(g, 0.14, 0.006, 5.0, L, (sx, 0.006, -2.7), 0, 0.002)
+            bx(g, 4.5, 0.006, 0.14, L, (0, 0.006, -3.2), 0, 0.002); cy(g, 0.12, 0.12, 0.006, L, (0, 0.006, 0.9), 0, 12)   # pequena área e marca do pênalti
+            for k in range(5):
+                cl = grp('nuvem', (-12 + k * 6, rnd(6, 9), -17), parent=g); life.append(('nuvem', cl, -12 + k * 6))
+                for j in range(3): sp(cl, 0.8 - j * 0.15, '#ffffff', (j * 0.8 - 0.8, 0.15 * (j % 2), 0))
+        else:
+            obj('chao', g_plane(60, 50), T(floor, 0.9), (0, 0, -8), (-P2, 0, 0), g, ink=0)
+            for k in range(90):                                                                                       # sujeira/tufos no chão
+                x, z = rnd(-7, 7), rnd(-7, 3.5)
+                if k % 3: obj('pb', g_sphere(rnd(0.02, 0.07), 6, 4), T(sk_shade(floor, rnd(0.7, 1.3))), (x, 0.01, z), parent=g, ink=0.003)
+                else: obj('tf', g_cone(0.04, rnd(0.1, 0.22), 5), T('#5d9a45'), (x, 0.08, z), parent=g, ink=0.003)
+            for k in range(9):                                                                                       # horizonte
+                sp(g, rnd(1.8, 3.2), '#6fa86a' if c['ceu'] != 'noite' else '#2f4f6a', (-24 + k * 6 + rnd(-1, 1), -0.6, -19 + rnd(-2, 2)), 0.02)
+            for k in range(5):
+                cl = grp('nuvem', (-12 + k * 6, rnd(6, 9), -17), parent=g); life.append(('nuvem', cl, -12 + k * 6))
+                for j in range(3): sp(cl, 0.8 - j * 0.15, '#ffffff' if c['ceu'] != 'noite' else '#7f93c8', (j * 0.8 - 0.8, 0.15 * (j % 2), 0))
+            for k in range(3):
+                bird = grp('ave', parent=g); life.append(('ave', bird, k))
+                for s_ in (-1, 1): bx(bird, 0.22, 0.02, 0.08, '#2a2430', (s_ * 0.11, 0, 0), 0.003)
         if c['ceu'] == 'noite':
             for k in range(40): obj('st', g_octa(rnd(0.03, 0.07)), mat_emit('#fff4d4', 2.5), (rnd(-14, 14), rnd(4, 14), -22), parent=g, ink=0, shadow=False)
             for x in (-3, 3): lamp(g, x, 3, 1, energy=160, col=(1.0, 0.8, 0.55)).data.use_shadow = False
@@ -215,6 +251,7 @@ def animate_sets(f, sid):
     for kind, o, k in SK_LIFE[cid]:
         if kind == 'nuvem': o.location.x = k + f * 0.008
         elif kind == 'balanca': o.rotation_euler = (0, 0, 0.045 * math.sin(t * 1.9 + k + o.location.x))
+        elif kind == 'torcida': o.location.y = o.get('y0', o.location.y) + 0.07 * abs(math.sin(t * 5 + k))
         elif kind == 'ponteiro': o.rotation_euler = (0, 0, -f * k * 0.2)
         elif kind == 'onda': o.location.z = 0.09 * math.sin(t * 6 - k * 0.9) * (k + 1) / 6
         elif kind == 'jorro':

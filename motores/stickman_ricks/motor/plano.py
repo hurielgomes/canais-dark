@@ -18,6 +18,9 @@ PERFIS = {
 }
 
 
+ACOES = {"pular_cima": (18, 0), "pular_esq": (20, -1), "pular_dir": (20, 1), "mergulho_esq": (26, -1), "mergulho_dir": (26, 1), "cair": (18, 0)}   # (quadros, sentido)
+
+
 def clamp(x, a=0.0, b=1.0): return max(a, min(b, x))
 def smooth(t): t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10)
 def easeout(t): return 1 - (1 - clamp(t)) ** 3
@@ -151,6 +154,10 @@ def compilar(direcao, palavras, duracao_s, camera_perfil="suave", trechos=None):
         sid, a, b = p["sid"], p["a"], p["b"]
         ic, cen = cens[p["cenario"]]
         p = ANC.preparar(p, cen, biblia)
+        if cen.get("amplo") and not (ass_f0 is not None and p["a"] >= ass_f0 - 3):
+            fala_ov = any(max(0, min(p["b"], int(t["t1"] * FPS)) - max(p["a"], int(t["t0"] * FPS))) > 12 for t in trechos if t["tipo"] in ("fala", "pensamento"))
+            if not fala_ov and p["camera"] in ("close", "medio"): p["camera"] = {"close": "medio", "medio": "aberto"}[p["camera"]]
+            p["largo"] = not fala_ov                                                # fala: a câmera pode se aproximar
         if ass_f0 is not None and p["a"] >= ass_f0 - 3:
             p["camera"] = "conjunto" if len(p["atores"]) > 1 else "aberto"; p["baixo"] = True
             if p["atores"]: p["foco"] = p["atores"][0]["id"]
@@ -187,6 +194,16 @@ def compilar(direcao, palavras, duracao_s, camera_perfil="suave", trechos=None):
                     val = novo if t >= 1 or novo == ant else {"a": ant, "b": novo, "t": t}
                     if lado == "esq": esq = val
                     else: dire = val
+            dx_a = dy_a = rot_a = 0.0
+            for m in p["mudancas"]:
+                if m.get("acao") and m["ator"] == at["id"] and f >= fw(m["na_palavra"]):
+                    dur, sentido = ACOES[m["acao"]]; sentido = sentido or (1 if sem % 2 else -1)
+                    u = (f - fw(m["na_palavra"])) / dur; uc = min(1.0, u); arco = 4 * uc * (1 - uc) if u < 1 else 0.0
+                    tipo = m["acao"].split("_")[0]
+                    if tipo == "pular": dx_a, dy_a = sentido * (1.1 * smooth(uc) if m["acao"] != "pular_cima" else 0), .75 * arco
+                    elif tipo == "mergulho": dx_a, dy_a, rot_a = sentido * 1.7 * smooth(uc), 1.0 * arco + (.04 if u >= 1 else 0), sentido * 82 * smooth(min(1, uc * 1.3))
+                    else: dx_a, dy_a, rot_a = sentido * .35 * smooth(uc), 0.0, sentido * 85 * smooth(uc)
+                    if u < 1 and tipo != "cair": esq, dire = "up", "up"
             per = 38 + (sem * 17) % 31; ph = (f + sem * 13) % per
             olhar = [0, 0, .5, -.4, 0, .25][((f + sem) // 23) % 6]
             op = {"expr": expr, "L": esq, "R": dire, "look": olhar, "blink": 1 if ph < 4 else 0,
@@ -198,7 +215,9 @@ def compilar(direcao, palavras, duracao_s, camera_perfil="suave", trechos=None):
                 k = f - t["f0"]
                 if 0 <= k < len(t["env"]): op["talk"] = [0, .3, .65, 1][t["env"][k]]; break
             y = (.36 if at["sentado"] == "chao" else .55 if at["sentado"] else 0) + pulo + .006 * math.sin((f + sem % 50) * .11)
-            return {"who": at["id"], "o": aparencia(e), "op": op, "x": round(sx + x, 3), "y": round(y, 3), "z": round(z, 3), "s": 1}
+            op["L"], op["R"] = esq, dire
+            return {"who": at["id"], "o": aparencia(e), "op": op, "x": round(sx + x + dx_a, 3), "y": round(y + dy_a, 3), "z": round(z, 3), "s": 1,
+                    **({"rot": round(rot_a / 3) * 3} if rot_a else {})}
 
         def altura_rosto(at):
             if at["sentado"]: return 1.2 if at["sentado"] == "chao" else 1.4
@@ -224,14 +243,16 @@ def compilar(direcao, palavras, duracao_s, camera_perfil="suave", trechos=None):
             hw = max(hw, (max(xs) - min(xs)) / 2 + .5)
             alvo = [cx, 1.3, sum(x["z"] for x in atores) / len(atores)]
         elif foco_ob and not (foco_at and p["foco"] == foco_at["id"]):
-            alvo = [foco_ob["x"], max(.35, foco_ob["y"] + .35 * foco_ob["escala"]), foco_ob["z"]]
-            hw = max(hw, .5 * foco_ob["escala"])
+            tam_o = objeto_tam(biblia, foco_ob["id"]) * foco_ob["escala"]
+            alvo = [foco_ob["x"], max(.2, foco_ob["y"] + (tam_o / 2 if cam == "macro" else .35 * foco_ob["escala"])), foco_ob["z"]]
+            hw = max(.28, min(1.2, 1.7 * tam_o)) if cam == "macro" else max(hw, .5 * foco_ob["escala"])
         else:
             h = altura_rosto(foco_at)
             alvo = [foco_at["x"], h - (0 if cam == "close" else .22), foco_at["z"]]
             if cam == "medio" and len(atores) > 1:
                 alvo[0] = lerp(alvo[0], sum(x["x"] for x in atores) / len(atores), .5); hw = 1.05
         if p.get("baixo"): alvo[1] += .9; hw = max(hw, 1.5)
+        if p.get("largo") and cam != "macro": hw = max(hw, {"close": 1.3, "medio": 1.7}.get(cam, 2.4))
         lado = 1 if n % 2 else -1
         dist = hw / (math.tan(math.radians(fov) / 2) * ASPECTO)
         tremores = [fw(e["na_palavra"]) for e in p["efeitos"] if e["tipo"] in ("impacto", "tremor")]
@@ -280,6 +301,10 @@ def compilar(direcao, palavras, duracao_s, camera_perfil="suave", trechos=None):
             ob = next((x for x in p["objetos"] if x["id"] == e["em"]), None)
             em = [at["x"], altura_rosto(at), at["z"]] if at else [ob["x"], ob["y"] + .3, ob["z"]] if ob else [alvo[0], 1.5, alvo[2]]
             efeitos[sid].append({"tipo": e["tipo"], "f0": fw(e["na_palavra"]), "em": em})
+    acoes = []
+    for p in planos:
+        for m in p.get("mudancas", []):
+            if m.get("acao") and not p.get("continuacao"): acoes.append({"t0": round(palavras[min(m["na_palavra"], len(palavras) - 1)]["t0"], 2), "tipo": m["acao"]})
     rotulos = []
     for p in planos:
         r = p.get("rotulo")
@@ -297,5 +322,5 @@ def compilar(direcao, palavras, duracao_s, camera_perfil="suave", trechos=None):
             rotulos = [r for r in rotulos if abs(r["t0"] - t0) > 1.8] + [{"texto": nome, "estilo": estilo, "t0": round(t0, 2), "t1": round(t0 + 1.3, 2)}]
             fim_like = t0 + 1.3
     rotulos.sort(key=lambda r: r["t0"])
-    return {"total": total, "xf": XF, "rotulos": rotulos, "shots": shots, "quadros": quadros, "objetos": objetos, "efeitos": efeitos,
+    return {"total": total, "xf": XF, "rotulos": rotulos, "acoes": acoes, "shots": shots, "quadros": quadros, "objetos": objetos, "efeitos": efeitos,
             "cenario_de": {p["sid"]: p["cenario"] for p in planos}, "biblia": biblia}
