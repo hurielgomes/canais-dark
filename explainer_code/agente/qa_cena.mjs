@@ -143,9 +143,14 @@ try {
     let rc = null;
     if (!probs.length) {
       try {
-        rc = await runReadcheck({ target: absHtml, aspects: [aspect], samples: 8, browserInstance: browser });
+        // 6 amostras = as MESMAS do render final (build-film); 24 = varredura mais densa para nao deixar passar nada
+        const todos = [];
+        for (const n of [6, 24]) {
+          rc = await runReadcheck({ target: absHtml, aspects: [aspect], samples: n, browserInstance: browser });
+          todos.push(...rc.aspects[aspect].issues);
+        }
         const grupos = new Map();
-        for (const m of rc.aspects[aspect].issues) {
+        for (const m of todos) {
           const chave = m.replace(/\[t=[\d.]+s [\d:]+\]\s*/, "").replace(/\(\d+%\)/, "");
           const g = grupos.get(chave) || { n: 0, ex: m };
           g.n++; grupos.set(chave, g);

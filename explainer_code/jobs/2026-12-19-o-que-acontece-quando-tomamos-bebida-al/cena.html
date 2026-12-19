@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minuto Ciência · O que acontece quando você bebe?</title>
+</head>
+<body>
+<script type="module">
+import { ExplainerStage } from "/core/runtime/stage.js";
+import { TAU, clamp, lerp, smoothstep, Easing, withAlpha } from "/core/runtime/motion.js";
+
+
+const stage = new ExplainerStage({
+  id: "alcohol-moa-whiteboard", title: "O que acontece quando você bebe?",
+  duration: 60.2, fps: 30, bg: "#FFFFFF",
+  chapters: [
+    { start: 0, end: 4.21, title: "Abertura" },
+    { start: 4.21, end: 11.85, title: "Absorção" },
+    { start: 11.85, end: 24.18, title: "Cérebro" },
+    { start: 24.18, end: 41.00, title: "Fígado" },
+    { start: 41.00, end: 48.70, title: "Saturação" },
+    { start: 48.70, end: 60.20, title: "Recuperação" },
+  ],
+  events: [
+    { t: .4, sfx: "whoosh", gain: .22 }, { t: 2.3, sfx: "marker", gain: .28 },
+    { t: 4.6, sfx: "pop", gain: .26 }, { t: 7.9, sfx: "marker", gain: .3 },
+    { t: 11.9, sfx: "click", gain: .3 }, { t: 15.3, sfx: "chime", gain: .22 },
+    { t: 18.6, sfx: "riser", gain: .24 }, { t: 22, sfx: "marker", gain: .26 },
+    { t: 24.3, sfx: "pop", gain: .24 }, { t: 29, sfx: "marker", gain: .28 },
+    { t: 35, sfx: "click", gain: .3 }, { t: 41.1, sfx: "sub_drop", gain: .3 },
+    { t: 44.9, sfx: "glitch", gain: .22 }, { t: 48.8, sfx: "whoosh", gain: .2 },
+    { t: 56, sfx: "chime", gain: .28 },
+  ],
+});
+stage.meta.bgm = "editorial_pulse";
+stage.meta.lang = "pt";
+
+
+const c = stage.ctx;
+const ink="#131315", white="#FFFFFF", blue="#0876B5", cyan="#39B7F6", red="#C82B39";
+const green="#247E55", purple="#8346B5", gold="#FFCA25", salmon="#F3B4A7", brown="#6E4226";
+const round='"Arial Rounded MT Bold","Arial Black",Arial,sans-serif';
+const pen='"Chalkboard SE","Comic Sans MS","Trebuchet MS",sans-serif';
+const { sin, cos, PI, hypot, atan2 } = Math;
+const ramp = (t,start,d) => smoothstep(start, start+d, t);
+
+
+// ---------- kit copiado do demo (nao mudar) ----------
+function at(x,y,k,fn,angle=0,alpha=1) {
+  if (alpha<=0 || k<=0) return;
+  c.save(); c.translate(x,y); c.rotate(angle); c.scale(k,k);
+  c.globalAlpha*=clamp(alpha); fn(); c.restore();
+}
+function label(text,x,y,size,maxWidth,color=ink,family=pen,stroke=0,role="label") {
+  stage.drawText(text,x,y,{ size, maxWidth, family, weight:700, color, role,
+    strokeColor:color, strokeWidth:stroke, align:"center", baseline:"middle" });
+}
+function blend(x,y,u,v,...colors) {
+  const g=c.createLinearGradient(x,y,u,v);
+  colors.forEach((col,i)=>g.addColorStop(i/(colors.length-1),col));
+  return g;
+}
+function paint(p,fill,edge,w=4) {
+  if (fill){ c.fillStyle=fill; c.fill(p); }
+  if (edge){ c.strokeStyle=edge; c.lineWidth=Math.max(.3,w); c.stroke(p); }
+}
+const shape=(d,...args)=>paint(new Path2D(d),...args);
+const line=(d,col=ink,w=5)=>shape(d,null,col,w);
+function oval(x,y,rx,ry,fill,edge,w,rot=0) {
+  const p=new Path2D(); p.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),rot,0,TAU);
+  paint(p,fill,edge,w);
+}
+function curve(x,y,a,b,h,k,u,v) {
+  return s=>{ const r=1-s;
+    return [r**3*x+3*r*r*s*a+3*r*s*s*h+s**3*u, r**3*y+3*r*r*s*b+3*r*s*s*k+s**3*v]; };
+}
+const ring=(x,y,w,h)=>s=>{ const a=TAU*(s*1.045-.19);
+  return [x+w*cos(a)+3*sin(3*a), y+h*sin(a)-5*cos(a)+4*s]; };
+function trace(fn,p,col=ink,w=5,arrow=false) {
+  if(p<=0) return;
+  const path=new Path2D(); path.moveTo(...fn(0));
+  const n=Math.ceil(100*clamp(p));
+  for(let i=1;i<=n;i++) path.lineTo(...fn(i*clamp(p)/n));
+  paint(path,null,col,w);
+  if(arrow && p>.92) {
+    const [x,y]=fn(clamp(p)),[a,b]=fn(clamp(p)-.02);
+    at(x,y,clamp((p-.92)/.08),()=>line("M-22 -12 Q-13 -4 0 0 L-21 13",col,w),atan2(y-b,x-a));
+  }
+}
+function bead(x,y,r,light,mid,dark) {
+  r=Math.max(.6,r);
+  const g=c.createRadialGradient(x-r*.33,y-r*.44,Math.max(.1,r*.04),x,y,r);
+  g.addColorStop(0,light); g.addColorStop(.5,mid); g.addColorStop(.94,dark); g.addColorStop(1,mid);
+  oval(x,y,r,r,g,dark,Math.max(1,r*.08));
+  oval(x-.34*r,y-.45*r,.23*r,.135*r,"#FFFFFFBD",null,0,-.5);
+}
+const alcoholBead=(x,y,r)=>bead(x,y,r,"#D9F2FF",cyan,blue);
+const ntBead=(x,y,r)=>bead(x,y,r,"#FFFFD7",gold,"#D57106");
+
+
+let writing;
+function write(fn,t,start,d,col=ink,w=5,arrow=false,size=1,angle=0,below=false) {
+  const p=ramp(t,start,d);
+  trace(fn,p,col,w,arrow);
+  if(t<start-.28 || t>start+d+.32) return;
+  const [x,y]=fn(p);
+  const tip=c.getTransform().transformPoint(new DOMPoint(x,y));
+  const lift=1-ramp(t,start-.28,.28)+ramp(t,start+d,.32);
+  const offX=below ? tip.x+110 : stage.W+36;
+  const offY=below ? stage.H+120 : tip.y+26;
+  writing=()=>at(lerp(tip.x,offX,lift),lerp(tip.y,offY,lift),size*(stage.isPortrait?.84:1),
+    markerHand,angle+.03*sin(10*t)+.08*lift);
+}
+function markerHand() {
+  const skin=blend(90,-70,210,150,"#FFE7CF","#F7C39F","#E1966F","#BD6846");
+  c.shadowOffsetY=9; c.shadowOffsetX=2; c.shadowBlur=14; c.shadowColor="#46250F30";
+  shape("M170 180 Q250 150 288 95 L365 142 L284 262Z",blend(228,135,300,215,"#6C81A5","#D9E8FE","#FFFFFF"),"#8896AD",2);
+  c.shadowColor="transparent";
+  shape("M235 243 Q315 220 342 125 Q435 170 508 260 L1380 1100 L745 1245 L298 410 Q291 312 235 243Z",
+    blend(298,360,460,163,"#0A0A0D","#1E1D24","#121119"));
+  shape("M190 195 C155 177 117 164 104 129 Q60 111 70 78 Q50 60 62 38 L95 -48 Q131 -84 165 -63 Q207 -40 236 -1 Q257 19 266 64 L298 105 Q275 172 190 195Z",skin,"#A65639",2.2);
+  at(0,0,1,()=>{
+    shape("M0 0 L11 -6 L28 -7 L28 7 L10 5Z","#151315");
+    shape("M14 -7 L39 -16 H310 Q335 -16 336 0 Q335 17 310 17 H39 L14 8Z",
+      blend(0,-16,0,17,"#171417","#55565B","#0D0B0C"),"#130F10",2);
+    shape("M37 -15 H257 V16 H37Z",blend(0,-15,0,16,"#B9B8B9","#FFFFFF","#C5C6C8"));
+    for(const i of [40,46,230,241,250]) line("M"+i+" -14 v29",ink,4);
+  },-.19);
+  shape("M80 0 C70 -23 99 -39 123 -24 Q138 -14 148 4 C161 24 199 29 209 66 L216 124 Q150 171 112 104 Q102 88 100 57Z",
+    blend(86,0,178,116,"#F7B697","#FCD0B0","#EAA67D"));
+  shape("M85 -7 Q96 -23 112 -15 Q122 -12 125 5 Q116 19 95 16Z","#F5B8A4","#C37D63",1.6);
+  oval(246,185,10,7,"#BDCCDF","#657288",2,-.6);
+}
+
+
+// ---------- organo estomago (reaproveitado do demo) ----------
+const wall="M323 0 C322 130 361 224 437 263 Q470 280 495 204 C549 33 804 81 804 309 C811 583 645 748 422 740 C298 737 249 653 209 585 Q172 527 146 592 Q132 628 158 705 L60 705 C7 526 104 419 209 467 C286 504 354 519 408 457 C445 414 466 323 411 302 C323 264 247 148 244 0Z";
+const lumen="M302 0 Q302 214 436 279 Q489 299 516 216 C568 69 783 102 780 315 C782 564 633 717 423 715 C316 716 273 645 227 571 Q175 489 131 570 Q105 615 136 705 L84 705 C44 533 122 461 203 490 Q353 574 427 468 Q510 351 425 287 Q273 206 265 0Z";
+function stomach(t,level) {
+  shape(wall,blend(0,0,400,700,"#FFDACC",salmon,"#D06D70"),"#A95258",9);
+  shape(lumen,blend(350,80,550,712,"#FFECDD","#F8D5C6","#EFA49B"),"#CA726F",4);
+  c.save(); c.clip(new Path2D(lumen));
+  const y=lerp(635,446,level);
+  const wave=s=>[s*850, y+9*sin(14*s+2*t)+5*sin(22*s-t)];
+  const water=new Path2D(); water.moveTo(0,850);
+  for(let i=0;i<=100;i++) water.lineTo(...wave(i/100));
+  water.lineTo(850,850);
+  paint(water,blend(0,y,0,727,"#D9F2FF",cyan,blue));
+  trace(wave,1,"#0876B5",5);
+  at(0,5,1,()=>trace(wave,1,"#CFEFFF",4));
+  c.clip(water);
+  line(lumen,"#1D6EA038",29);
+  for(let i=0;i<14;i++) {
+    const s=(i*.613+t*.24)%1;
+    const r=(4+(i*13)%9)*sin(PI*s)**.45;
+    const x=333+(i*71)%385+sin(t*3+i)*6, v=715-(736-y)*s;
+    oval(x,v,r,r,"#FFFFFF66","#FFFFFFB0",2);
+  }
+  c.restore(); c.restore();
+}
+
+
+// ---------- brainShape, liverShape, personFigure, gauge: conceitos novos ----------
+function brainShape(hlX,hlY,hlR,hlColor,hlPulse) {
+  shape("M60 180 Q10 90 110 40 Q180 -10 300 10 Q420 -20 480 50 Q560 20 600 100 Q650 160 600 220 Q640 280 580 320 Q600 390 520 400 Q480 450 400 420 Q320 460 240 420 Q140 440 100 370 Q20 350 40 280 Q0 230 60 180Z",
+    blend(0,0,600,400,"#FFD9CB",salmon,"#D98A82"),"#A9524F",6);
+  const folds="M100 150 Q160 110 230 140 M260 70 Q330 40 400 70 M420 130 Q480 100 540 140 M150 260 Q220 230 290 270 M330 300 Q400 270 470 300 M200 350 Q280 330 350 360";
+  line(folds,"#C57A74",5);
+  if(hlColor) oval(hlX,hlY,hlR,hlR*.68,withAlpha(hlColor,.3+.25*hlPulse),hlColor,3);
+}
+function liverShape() {
+  shape("M20 140 Q40 40 160 20 Q280 -20 400 30 Q520 10 560 100 Q610 150 560 220 Q580 300 480 310 Q420 360 320 330 Q220 360 140 310 Q40 320 20 240 Q-20 190 20 140Z",
+    blend(0,0,560,330,"#9A6442",brown,"#4A2A18"),"#3A1E10",6);
+  line("M80 150 Q150 130 220 160 M260 110 Q330 90 400 130 M150 230 Q230 210 300 240","#C08A5F",5);
+}
+function personFigure(wobble,speed=1) {
+  at(0,0,1,()=>{
+    c.rotate(wobble);
+    oval(0,-118,26,26,salmon,"#A9524F",4);
+    line("M0 -90 L0 42",ink,9);
+    line(`M0 -38 L${-55*speed} ${-4*speed} M0 -38 L${55*speed} ${-12*speed}`,ink,7);
+    line(`M0 42 L${-38} 136 M0 42 L${40} 128`,ink,7);
+  });
+}
+function gauge(angle,col=red) {
+  oval(0,0,86,86,white,ink,5);
+  for(let i=0;i<12;i++){ const a=i*TAU/12; line(`M${76*cos(a)} ${76*sin(a)} L${86*cos(a)} ${86*sin(a)}`,ink,3); }
+  line(`M0 0 L${66*cos(angle)} ${66*sin(angle)}`,col,7);
+  oval(0,0,8,8,ink);
+}
+function glass(level,wobble=0) {
+  at(0,0,1,()=>{
+    c.rotate(wobble);
+    shape("M-60 -90 L60 -90 L42 110 Q0 128 -42 110Z",blend(0,-90,0,110,"#EAF7FF","#CFEBFA","#AEDDF2"),"#8CB9CC",5);
+    c.save(); c.clip(new Path2D("M-60 -90 L60 -90 L42 110 Q0 128 -42 110Z"));
+    const y=lerp(100,-70,level);
+    oval(0,y+60,70,30,blend(0,y,0,120,"#FFE8A8","#F6A11A","#C9680D"));
+    c.fillStyle=blend(0,y,0,120,"#FFE8A8","#F6A11A","#C9680D");
+    c.fillRect(-60,y,120,140);
+    c.restore();
+    line("M-60 -90 L60 -90 L42 110 Q0 128 -42 110Z",ink,5);
+  });
+}
+
+
+// ---------- composicao de cena generica ----------
+function sceneFrame(st,t,title,sub,titleColor,drawLocal) {
+  const p=st.isPortrait, s=st.safe;
+  const breathe=1+.014*sin(t*1.7);
+  label(title, s.left+s.w/2, s.top+(p?62:54), p?48:54, s.w-30, titleColor, round, 1, "title");
+  if(sub) label(sub, s.left+s.w/2, s.top+(p?118:104), p?30:30, s.w-50, ink, pen, 0, "label");
+  const top=s.top+(p?158:144);
+  const areaH=Math.max(60,s.bottom-top);
+  const LW=1000, LH=620;
+  const scale=Math.min(s.w/LW, areaH/LH)*breathe;
+  const offX=s.left+(s.w-LW*scale)/2 + 6*sin(t*1.1);
+  const offY=top+(areaH-LH*scale)/2 + 4*cos(t*1.3);
+  c.save(); c.translate(offX,offY); c.scale(scale,scale);
+  drawLocal();
+  c.restore();
+}
+
+
+// ---------- CENA 1 · abertura [0 - 4.21] ----------
+function scene1(t,st) {
+  const p=st.isPortrait, s=st.safe;
+  const push=ramp(t,0,3.8);
+  shape(p?"M-8 -8 H1088 V560 L937 575 V700 H148 V660 L-8 676Z":
+    "M-8 -8 H900 L700 560 H880 V780 H660 L630 920 H-8Z", cyan, ink, 8);
+  function word(text,x,y,size,width,color,delay) {
+    const k=1+.04*sin(PI*clamp((t-delay)/.35));
+    at(x,y,k,()=>label(text,0,0,size,width,color,round,4,"title"));
+  }
+  if(p) {
+    word("O QUE ACONTECE",540,s.top+120,70,980,white,0);
+    word("QUANDO VOCÊ",540,310,80,980,ink,.15);
+    word("BEBE?",540,460,130,760,red,.3);
+    word("Do 1º gole à ressaca",540,620,46,820,ink,.5);
+  } else {
+    word("O QUE ACONTECE",960,s.top+100,74,1500,white,0);
+    word("QUANDO VOCÊ BEBE?",960,300,86,1700,ink,.18);
+    word("Do primeiro gole à ressaca",960,470,50,1200,red,.4);
+  }
+  at(p?130-20*push:1700-20*push, p?830-10*push:900-10*push, (p?.6:.52)+.05*push, ()=>glass(.55+.08*sin(t*2)));
+}
+
+
+// ---------- CENA 2 · absorção [4.21 - 7.81] ----------
+function scene2(t,st) {
+  const u=t-4.21;
+  sceneFrame(st,t,"Absorção rápida",'No estômago e no intestino',blue,()=>{
+    at(230,70,1,()=>stomach(t,.55+.1*sin(u*2)));
+    write(curve(560,420,700,380,780,300,900,260),u,.3,1.3,blue,6,true);
+    for(let i=0;i<4;i++) {
+      const v=(u*.5+i/4)%1;
+      if(v<.9) alcoholBead(lerp(560,900,v), lerp(420,260,v)+6*sin(v*8+t), 16*sin(v*PI));
+    }
+    label("Álcool na corrente",900,220,38,320,blue,round,0,"label");
+  });
+}
+
+
+// ---------- CENA 3 · corrente sanguínea [7.81 - 11.85] ----------
+function scene3(t,st) {
+  const u=t-7.81;
+  sceneFrame(st,t,"Para onde ele vai?",'Direto para a corrente sanguínea',blue,()=>{
+    const path=curve(60,450,300,520,560,120,920,170);
+    trace(path,1,"#A9524F",10);
+    at(60,450,.9,()=>oval(0,0,70,70,salmon,"#A9524F",5));
+    label("Sangue",60,390,32,160,"#A9524F",round,0,"label");
+    at(920,170,.9,()=>oval(0,0,70,70,"#D9F2FF",blue,5));
+    label("Cérebro?",960,110,34,220,blue,round,0,"label");
+    for(let i=0;i<3;i++) {
+      const v=(u*.42+i/3)%1;
+      alcoholBead(...path(v),16*sin(v*PI)+4);
+    }
+  });
+}
+
+
+// ---------- CENA 4 · neurotransmissores [11.85 - 15.18] ----------
+function scene4(t,st) {
+  const u=t-11.85;
+  sceneFrame(st,t,"Mexe nos neurotransmissores",null,purple,()=>{
+    at(430,300,1,()=>brainShape(430,250,120,purple,.5+.5*sin(u*3)));
+    for(let i=0;i<6;i++) {
+      const a=i*TAU/6+u*.6;
+      const x=430+170*cos(a), y=300+110*sin(a);
+      ntBead(x,y,14+4*sin(u*2+i));
+    }
+    write(curve(700,160,780,140,840,160,880,200),u,.4,1.2,purple,6,true);
+    label("Sinapses alteradas",880,250,34,280,purple,round,0,"label");
+  });
+}
+
+
+// ---------- CENA 5 · relaxamento [15.18 - 18.52] ----------
+function scene5(t,st) {
+  const u=t-15.18;
+  sceneFrame(st,t,"Relaxamento e desinibição",null,green,()=>{
+    const pulse=.5+.5*sin(u*1.4);
+    at(430,300,1,()=>brainShape(430,250,130,green,pulse));
+    oval(430,470,120,14,withAlpha(green,.25+.1*pulse));
+    at(780,330,.9+.05*pulse,()=>{
+      oval(0,0,90,90,"#FFE8A8",ink,5);
+      line("M-28 -10 Q0 15 28 -10",ink,6);
+      oval(-28,-20,8,8,ink); oval(28,-20,8,8,ink);
+    });
+    label("Mais calmo",780,450,34,240,green,round,0,"label");
+  });
+}
+
+
+// ---------- CENA 6 · coordenação [18.52 - 24.18] ----------
+function scene6(t,st) {
+  const u=t-18.52;
+  const wob=.22*sin(u*3.2);
+  sceneFrame(st,t,"O equilíbrio começa a falhar",'Por que a coordenação piora?',red,()=>{
+    at(260,380,1.15,()=>personFigure(wob,1+.6*ramp(u,1,4)));
+    line("M60 500 H520",ink,4);
+    trace(ring(260,420,170,24),ramp(u,.3,1),withAlpha(red,.5),6);
+    for(let i=0;i<3;i++) {
+      const v=(u*.5+i/3)%1;
+      oval(260+220*cos(v*TAU),420+36*sin(v*TAU),10,10,withAlpha(red,.6));
+    }
+    label("Reflexos lentos",260,610,32,280,red,round,0,"label");
+    at(760,320,1,()=>brainShape(0,0,70,red,.5+.5*sin(u*3)));
+    label("Área motora",760,470,30,260,purple,round,0,"label");
+  });
+}
+
+
+// ---------- CENA 7 · área motora afetada [24.18 - 28.33] ----------
+function scene7(t,st) {
+  const u=t-24.18;
+  sceneFrame(st,t,"Área do movimento afetada",null,purple,()=>{
+    at(430,260,1.3,()=>brainShape(380,330,95,red,.5+.5*sin(u*3)));
+    write(curve(560,340,660,330,740,360,820,380),u,.4,1.6,"#526E59",5,true);
+    c.save(); c.setLineDash([9,13]);
+    trace(curve(560,340,660,330,740,360,820,380),ramp(u,2,1.8),"#526E59",5);
+    c.restore();
+    label("Sinal mais lento",830,430,32,260,"#526E59",round,0,"label");
+  });
+}
+
+
+// ---------- CENA 8 · fígado entra em ação [28.33 - 34.91] ----------
+function scene8(t,st) {
+  const u=t-28.33;
+  sceneFrame(st,t,"O fígado entra em ação",'Mas num ritmo limitado',green,()=>{
+    at(450,300,1.2,liverShape);
+    const path=curve(60,520,250,470,380,380,600,340);
+    trace(path,1,ink,5,true);
+    for(let i=0;i<4;i++) {
+      const v=(u*.4+i/4)%1;
+      if(v<.85) alcoholBead(...path(v),14*sin(v*PI)+4);
+    }
+    label("Processa aos poucos",450,540,32,320,green,round,0,"label");
+  });
+}
+
+
+// ---------- CENA 9 · taxa fixa [34.91 - 41.00] ----------
+function scene9(t,st) {
+  const u=t-34.91;
+  sceneFrame(st,t,"Taxa fixa por hora",'Sem pressa possível',green,()=>{
+    at(300,300,1.15,liverShape);
+    at(780,300,1,()=>gauge(u*.5,green));
+    label("~1 dose / hora",780,420,30,240,green,round,0,"label");
+    const path=curve(360,330,460,320,560,300,660,300);
+    trace(path,1,ink,4,true);
+    const v=(u*.3)%1;
+    alcoholBead(...path(v),14*sin(v*PI)+4);
+  });
+}
+
+
+// ---------- CENA 10 · saturação [41.00 - 44.78] ----------
+function scene10(t,st) {
+  const u=t-41.00;
+  sceneFrame(st,t,"O fígado satura",'A fala fica arrastada',red,()=>{
+    at(300,340,1.15,liverShape);
+    for(let i=0;i<6;i++) {
+      const jam=clamp(u/2.5);
+      alcoholBead(640+(i%3)*40, 220+Math.floor(i/3)*60 - jam*10*sin(i+u*2), 15);
+    }
+    at(780,340,1,()=>{
+      oval(0,0,95,95,"#FFE8A8",ink,5);
+      const wob=.5*sin(u*6);
+      line(`M-30 10 Q0 ${30+10*wob} 30 10`,ink,6);
+      oval(-30,-18,8,8,ink); oval(30,-18,8,8,ink);
+    });
+    label("Fala arrastada",780,470,32,250,red,round,0,"label");
+  });
+}
+
+
+// ---------- CENA 11 · ressaca [44.78 - 48.70] ----------
+function scene11(t,st) {
+  const u=t-44.78;
+  sceneFrame(st,t,"A sobrecarga vira ressaca",'Desidratação e mal-estar',red,()=>{
+    const pulse=.5+.5*sin(u*4);
+    at(430,290,1.2,()=>brainShape(430,250,150,red,pulse));
+    at(780,180,.8,()=>{
+      shape("M0 -40 Q30 -10 10 20 Q0 40 -10 20 Q-30 -10 0 -40Z",blend(0,-40,0,40,"#D9F2FF",cyan,blue),blue,4);
+    });
+    trace(curve(780,190,790,240,775,280,780,330),ramp(u,.5,1.5),blue,5,true);
+    label("Desidratação",780,380,30,250,blue,round,0,"label");
+  });
+}
+
+
+// ---------- CENA 12 · recuperação / CTA [48.70 - 60.20] ----------
+function scene12(t,st) {
+  const u=t-48.70;
+  const p=st.isPortrait, s=st.safe;
+  const ctaIn=ramp(u,7.2,2.4);
+  sceneFrame(st,t,ctaIn<.5?"O corpo se recupera aos poucos":"Siga o Minuto Ciência",
+    ctaIn<.5?'Mas o fígado precisa de tempo':'Aprenda ciência em 1 minuto',
+    ctaIn<.5?green:blue, ()=>{
+    at(260,310,1,liverShape);
+    at(680,290,1,()=>brainShape(0,0,90,green,.5+.5*sin(u*2)));
+    const clear=clamp(u/9);
+    for(let i=0;i<4;i++) {
+      const v=(1-clear)*(.2+i*.2);
+      if(v>.03) alcoholBead(420+i*20,260-i*10,14*v*3);
+    }
+    at(260,420,1,()=>gauge(u*.35,green));
+    const show=clamp((u-7.2)/2.4);
+    if(show>0) {
+      at(470,500,.7+.3*show,()=>{
+        oval(0,0,90,46,blue);
+        label("ASSISTA MAIS",0,0,26,160,white,round,1,"title");
+      });
+    }
+  });
+}
+
+
+stage.start((t,st)=>{
+  c.save();
+  c.fillStyle=white; c.fillRect(0,0,st.W,st.H);
+  c.lineJoin="round"; c.lineCap="round";
+  writing=null;
+  if(t<4.21) scene1(t,st);
+  else if(t<7.81) scene2(t,st);
+  else if(t<11.85) scene3(t,st);
+  else if(t<15.18) scene4(t,st);
+  else if(t<18.52) scene5(t,st);
+  else if(t<24.18) scene6(t,st);
+  else if(t<28.33) scene7(t,st);
+  else if(t<34.91) scene8(t,st);
+  else if(t<41.00) scene9(t,st);
+  else if(t<44.78) scene10(t,st);
+  else if(t<48.70) scene11(t,st);
+  else scene12(t,st);
+  if(writing) writing();
+  c.restore();
+});
+</script>
+</body>
+</html>

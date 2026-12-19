@@ -114,6 +114,16 @@ REGRAS DE PRODUCAO
 10. A entrega pode ser um bloco ```html completo OU um artefato HTML nativo do MyHub/Canvas com o nome `cena.html`. Se criar o cartão/artefato, o conteúdo dele deve ser o HTML final real, não uma página que apenas descreve ou incorpora a interface do Canvas.
 11. Se precisar simplificar para caber na resposta, simplifique os desenhos, nunca corte o arquivo.
 
+REGRAS ANTI-ERRO (o QA automatico reprova o video inteiro por qualquer uma destas falhas)
+12. ENTREGUE O ARQUIVO NESTA MESMA MENSAGEM. Nao responda apenas "vou ler os arquivos", nao entregue em etapas e nao termine sem o HTML final. Leia os anexos, escreva o codigo e entregue de uma vez.
+13. NENHUMA EXCECAO DE EXECUCAO em nenhum instante t, em 16:9 ou 9:16: nao deixe expressao solta (ex.: `fn(...).toString;`), nao use funcao ou variavel que nao esteja definida no arquivo, nao chame metodo em valor que pode ser undefined (confira o que cada funcao do demo realmente retorna) e importe apenas o que o runtime oferece.
+14. O CANVAS NAO ACEITA VALORES INVALIDOS: raios de arc/ellipse/roundRect/createRadialGradient sempre >= 0 (use Math.max(0, r)); addColorStop com offset entre 0 e 1 e cor CSS valida; nenhum NaN/Infinity (limite as rampas com clamp e nunca divida por zero).
+15. ESTRUTURA IDENTICA AO DEMO: `const stage = new ExplainerStage({...})` e `stage.start((t, st) => {...})`. NAO defina window.seekTo, window.READY nem window.EXPLAINER_META (o runtime ja cria). NAO use stage.clear()/stage.finish() (nao existem) e nao coloque a narracao no HTML.
+16. MOVIMENTO CONTINUO: nenhum trecho de 1,5 s pode ficar visualmente parado. Dentro do `stage.start`, envolva toda a cena em uma "respiracao" de camera (ex.: translate ao centro, scale(1.008 + .006*Math.sin(t*1.7)), deslocamento de no maximo 4 px com seno/cosseno, translate de volta; nunca ultrapasse 1.02 de zoom, pois o zoom empurra o texto para fora) e, alem disso, mantenha cada cena animando ate o ultimo instante (pulso, flutuacao, desenho progressivo), mesmo depois de a revelacao terminar.
+17. TEXTO SEMPRE VISIVEL: todo texto fica DENTRO da area segura (`st.safe`: left, right, top, bottom), com maxWidth menor que `st.safe.w` e centro calculado a partir de st.safe (nunca coordenadas fixas coladas na borda). O QA reprova qualquer texto a menos de 14 px da borda do quadro em qualquer instante, inclusive durante a respiracao de camera e as animacoes de entrada (pop/escala). Teste mentalmente o texto mais largo de cada cena em 9:16 (1080 px) e quebre frases longas em linhas.
+18. COORDENADAS LOCAIS: se o demo posiciona o quadro com translate/scale, desenhe em coordenadas locais desse quadro e nao acrescente translate negativo para o centro depois.
+19. ANTES DE ENTREGAR, releia o arquivo procurando erros de digitacao, simule mentalmente t=0, o meio e o fim de cada cena nos dois formatos e confira todos os itens acima.
+
 BRIEF DO VIDEO
 Canal: {canal.get('nome') or canal.get('id') or ''}
 Tema: {tema}
@@ -135,7 +145,8 @@ Entregue o arquivo `cena.html` COMPLETO: preferencialmente em um único bloco ``
 def montar_reparo(problemas: list[str], rodada: int, html_anterior: str | None = None) -> str:
     lista = "\n".join(f"{i}. {p}" for i, p in enumerate(problemas, 1))
     base = (f"O QA automatico REPROVOU o HTML (tentativa {rodada}). Corrija TODOS os problemas abaixo, sem mudar o que ja esta bom:\n\n"
-            f"{lista}\n\nDevolva o HTML COMPLETO corrigido em um unico bloco ```html (arquivo inteiro, sem omitir nada).")
+            f"{lista}\n\nAo corrigir, releia o arquivo inteiro procurando outros erros de digitacao, expressoes soltas e valores invalidos no canvas (raio negativo, NaN). "
+            "Devolva o HTML COMPLETO corrigido, nesta mesma mensagem, em um unico bloco ```html (arquivo inteiro, sem omitir nada).")
     if html_anterior is not None:
         base += f"\n\nHTML anterior (para voce corrigir):\n```html\n{html_anterior}\n```"
     return base
@@ -145,14 +156,23 @@ def montar_reparo(problemas: list[str], rodada: int, html_anterior: str | None =
 _CERCA = re.compile(r"```(?:html|HTML)?\s*\n(.*?)(?:```|\Z)", re.S)
 
 
+def limpar_canvas(html: str) -> str:
+    """Remove o que o preview/Canvas do MyHub injeta no HTML (Tailwind remoto e bootstrap do iframe)."""
+    html = re.sub(r"<script\b[^>]*src=[\"']https?://myhub\.ia\.br/canvas-vendor/[^\"']*[\"'][^>]*>\s*</script>\s*", "", html or "", flags=re.I)
+    def _bootstrap(m):
+        b = m.group(0)
+        return "" if any(k in b for k in ("canvasSyncFormState", "canvas-frame-ready", "canvas-request-dom")) else b
+    return re.sub(r"<script\b[^>]*>[\s\S]*?</script\s*>", _bootstrap, html, flags=re.I)
+
+
 def extrair_html(resposta: str) -> str | None:
     """Extrai o maior bloco que parece HTML (aceita bloco sem fechar, comum em resposta cortada)."""
     candidatos = [m.group(1) for m in _CERCA.finditer(resposta or "")]
     candidatos = [c for c in candidatos if re.search(r"<html|<!doctype|<script", c, re.I)]
     if not candidatos:
         i = (resposta or "").lower().find("<!doctype html")
-        return resposta[i:].strip() if i >= 0 else None
-    return max(candidatos, key=len).strip()
+        return limpar_canvas(resposta[i:].strip()) if i >= 0 else None
+    return limpar_canvas(max(candidatos, key=len).strip())
 
 
 def esta_completo(html: str) -> bool:
@@ -193,6 +213,12 @@ def checagem_estatica(html: str) -> list[str]:
         p.append("Rede e armazenamento sao proibidos (fetch/XMLHttpRequest/localStorage).")
     if re.search(r"(?:src|href)\s*=\s*[\"']https?://|@import\s+url|url\(\s*[\"']?https?://", html):
         p.append("Nao use recursos externos (scripts, fontes web ou imagens por URL).")
+    if re.search(r"\.(?:toString|valueOf)\s*;", sem_comentarios):
+        p.append("Ha uma expressao solta (ex.: `algo(...).toString;`) que lanca erro em execucao. Provavel erro de digitacao: remova ou complete a linha.")
+    if re.search(r"window\s*\.\s*(?:seekTo|READY|EXPLAINER_META|render)\s*=", sem_comentarios):
+        p.append("Nao defina window.seekTo/READY/EXPLAINER_META: o ExplainerStage ja cria. Remova essas linhas.")
+    if instancia and re.search(rf"\b{re.escape(instancia.group(1))}\s*\.\s*(?:clear|finish)\s*\(", sem_comentarios):
+        p.append("stage.clear()/stage.finish() nao existem no runtime. Desenhe apenas dentro de stage.start((t, st) => ...).")
     if re.search(r"stage\.meta\.narration\s*=", sem_comentarios):
         p.append("Remova `stage.meta.narration`: a voz vem de fora.")
     if re.search(r"^\s*\.\.\.\s*$|//\s*\.\.\.|\(omitido\)|restante igual|resto do c[oó]digo", html, re.M | re.I):
@@ -201,6 +227,15 @@ def checagem_estatica(html: str) -> list[str]:
 
 
 # ───────────────────────── QA (Node) ─────────────────────────
+def _resumo_erro(texto: str, limite: int = 700) -> str:
+    """Pega a MENSAGEM do erro (ReferenceError/TypeError...) e as primeiras linhas do stack, nao so o rabo."""
+    linhas = (texto or "").splitlines()
+    for i, ln in enumerate(linhas):
+        if re.search(r"\b\w*Error\b|Uncaught|is not defined|is not a function", ln):
+            return "\n".join(l.strip() for l in linhas[i:i + 6])[:limite]
+    return (texto or "")[-limite:]
+
+
 def rodar_qa(rel_html: str, duracao: float, node: str, env: dict[str, str], aspects: str = "16:9,9:16",
              saida_json: Path | None = None) -> dict[str, Any]:
     cmd = [node, "agente/qa_cena.mjs", rel_html, "--duracao", f"{duracao:.2f}", "--aspects", aspects]
@@ -210,9 +245,9 @@ def rodar_qa(rel_html: str, duracao: float, node: str, env: dict[str, str], aspe
     out = r.stdout or ""
     i = out.find("{")
     try:
-        return json.loads(out[i:]) if i >= 0 else {"passou": False, "problemas": [f"QA nao devolveu relatorio: {(r.stderr or out)[-300:]}"]}
+        return json.loads(out[i:]) if i >= 0 else {"passou": False, "problemas": [f"A cena lancou erro ao ser executada (corrija o JavaScript): {_resumo_erro(r.stderr or out)}"]}
     except ValueError:
-        return {"passou": False, "problemas": [f"QA devolveu saida invalida: {(r.stderr or out)[-300:]}"]}
+        return {"passou": False, "problemas": [f"QA devolveu saida invalida: {_resumo_erro(r.stderr or out)}"]}
 
 
 # ───────────────────────── orquestracao ─────────────────────────
@@ -315,6 +350,7 @@ def criar_llm_simulado(estilo: dict[str, Any], total: float, quebrar_primeira: b
 
 def validar_html_manual(html: str, job_id: str, total: float, pasta_log: Path, node: str, env: dict[str, str]) -> list[str]:
     """Valida um HTML obtido a mao (colado do chat do MyHub). Devolve a lista de problemas (vazia = aprovado)."""
+    html = limpar_canvas(html)
     job_dir = NODE_DIR / "jobs" / job_id
     job_dir.mkdir(parents=True, exist_ok=True)
     pasta_log.mkdir(parents=True, exist_ok=True)
