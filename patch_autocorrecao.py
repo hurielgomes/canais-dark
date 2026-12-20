@@ -11,6 +11,8 @@ O que faz (idempotente: pode rodar varias vezes; cria backup *.bak antes da prim
                                               e aviso da assinatura final (cartao do canal cobre os ultimos 2,5 s; ajuste com
                                               "assinatura_final_segundos" no canal.json, 0 desliga).
   3. myhub_llm.py                          -> a Fabrica espera pelo menos response_seconds do Bridge + 240 s (evita "timed out").
+  4. composicao: explainer_code/agente/composicao.mjs (novo) + qa_cena.mjs -> reprova desenhos pequenos/quadro vazio (mede a ocupacao do quadro;
+     na ultima rodada vira so aviso) e regras 23-25 no pedido (escala, riqueza por cena, biblioteca propria do tema).
 Nada e sobrescrito por inteiro: so os trechos abaixo sao editados.
 """
 import sys
@@ -221,8 +223,70 @@ TIMEOUT_B_NOVO = """    timeout = max(180, int(cfg.get(timeout_key, cfg.get("m1_
     bridge = _BridgeClient(bridge_root, python, cfg, log, timeout)"""
 timeout_edicoes = [("def _piso_timeout_bridge", TIMEOUT_A, TIMEOUT_A_NOVO), ("max(timeout, _piso_timeout_bridge", TIMEOUT_B, TIMEOUT_B_NOVO)]
 
+# ----------------------------- 5) composicao: desenhos grandes e ricos (QA + regras do pedido)
+COMPOSICAO_MJS = '// QA de composicao: mede quanto do quadro os desenhos ocupam (desenhos pequenos = muito branco).\n// Calibrado com o demo oficial do estilo pharma-moa-whiteboard: mediana de "ocupacao" 29% em 9:16 e 44% em 16:9.\n\n/** Fracao de pixels de "tinta" (diferentes do fundo) na area central do quadro, sem a faixa do titulo e da marca d\'agua. */\nexport function composicaoQuadro(data, w, h, aspect = "9:16") {\n  const hist = new Map();\n  for (let i = 0; i < data.length; i += 4) {\n    const k = ((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4);\n    hist.set(k, (hist.get(k) || 0) + 1);\n  }\n  let bgK = 0, best = -1;\n  for (const [k, n] of hist) if (n > best) { best = n; bgK = k; }\n  const bg = [((bgK >> 8) & 15) * 16 + 8, ((bgK >> 4) & 15) * 16 + 8, (bgK & 15) * 16 + 8];\n  const top = Math.round(h * (aspect === "9:16" ? 0.15 : 0.20)), bot = Math.round(h * 0.90);\n  let ink = 0, area = 0;\n  for (let y = top; y < bot; y++) for (let x = 0; x < w; x++) {\n    const i = (y * w + x) * 4; area++;\n    if (Math.max(Math.abs(data[i] - bg[0]), Math.abs(data[i + 1] - bg[1]), Math.abs(data[i + 2] - bg[2])) > 48) ink++;\n  }\n  return area ? ink / area : 0;\n}\n\nconst REF = { "9:16": 29, "16:9": 44 };\nconst MIN_CENA = { "9:16": 0.09, "16:9": 0.13 };\n\n/** ocupacoes: uma por cena (amostra no fim da revelacao). Devolve o texto do problema ou null. */\nexport function avaliarComposicao(ocupacoes, aspect) {\n  if (!ocupacoes.length) return null;\n  const min = MIN_CENA[aspect] ?? 0.09;\n  const ord = [...ocupacoes].sort((a, b) => a - b);\n  const mediana = ord[Math.floor(ord.length / 2)];\n  const fracas = ocupacoes.map((o, i) => (o < min ? i + 1 : 0)).filter(Boolean);\n  if (fracas.length <= ocupacoes.length * 0.25 && mediana >= min * 1.35) return null;\n  return `Composicao fraca: os desenhos ocupam so ${(mediana * 100).toFixed(0)}% do quadro (o demo do estilo ocupa ~${REF[aspect] ?? 29}%) ` +\n    `e as cenas ${fracas.slice(0, 8).join(", ") || "-"} estao quase vazias. Aumente a ESCALA do desenho principal ` +\n    `(em 9:16 use cerca de 1.8x a 2.6x sobre o tamanho do kit), desenhe o contexto inteiro (corpo/orgao grande e detalhado), ` +\n    `e some 3 ou mais elementos animados por cena (particulas, setas que se desenham, marcadores) distribuidos na area segura.`;\n}\n'
+
+def criar_arquivo(rel, conteudo):
+    p = ROOT / rel
+    if p.exists() and p.read_text(encoding="utf-8").replace("\r\n", "\n") == conteudo:
+        print(f"[OK]  {rel}: ja estava criado.")
+        return True
+    if not p.parent.exists():
+        print(f"[ERRO] {rel}: pasta {p.parent} nao existe em {ROOT}")
+        return False
+    p.write_text(conteudo, encoding="utf-8")
+    print(f"[OK]  {rel}: criado/atualizado.")
+    return True
+
+QA_EDICOES = [
+    ("composicaoQuadro, avaliarComposicao", "const diffMax = (a, b) =>",
+     'import { composicaoQuadro, avaliarComposicao } from "./composicao.mjs";\nconst diffMax = (a, b) =>'),
+    ("let compProb = null;", """    const probs = [];
+    try {
+      await page.goto""", """    const probs = [];
+    let compProb = null;
+    try {
+      await page.goto"""),
+    ("compProb = avaliarComposicao", """desenho progressivo).");
+    }
+    await ctx.close();""", """desenho progressivo).");
+
+      // composicao: desenhos pequenos / quadro vazio (amostra no fim da revelacao de cada cena)
+      const cap = (Array.isArray(meta.m.chapters) && meta.m.chapters.length)
+        ? meta.m.chapters.map(c0 => [c0.start, c0.end]) : Array.from({ length: 8 }, (_, i) => [dur * i / 8, dur * (i + 1) / 8]);
+      const ocup = [];
+      for (const [a, b] of cap) {
+        await page.evaluate(x => window.seekTo(x), a + (b - a) * 0.8);
+        const dat = await amostra(page);
+        ocup.push(composicaoQuadro(dat, 128, dat.length / 4 / 128, aspect));
+      }
+      compProb = avaliarComposicao(ocup, aspect);
+    }
+    await ctx.close();"""),
+    ("if (compProb) probs.push(compProb);", "    relatorio.aspectos[aspect] = { passou: probs.length === 0, problemas: probs };",
+     "    if (compProb) probs.push(compProb);\n    relatorio.aspectos[aspect] = { passou: probs.length === 0, problemas: probs };"),
+]
+
+REGRA22_FIM = "em vez de reiniciar um icone parado com legenda.\n"
+REGRAS_23_25 = REGRA22_FIM + """23. ESCALA E OCUPACAO DO QUADRO: o desenho principal de cada cena deve ser GRANDE: em 9:16 ocupe cerca de 75% da largura e 35% da altura da area segura (multiplique o tamanho do kit por 1.8x a 2.6x; 16:9 ~55% da largura). Meta: os desenhos cobrem pelo menos 20% do quadro em 9:16 (o demo do estilo cobre ~29%). O QA mede isso e reprova cena com muito espaco branco.
+24. RIQUEZA POR CENA: cada cena tem no minimo 4 camadas animadas: (a) CONTEXTO grande e detalhado (corpo, membro ou orgao inteiro, com gradiente, contorno e brilho); (b) o MECANISMO acontecendo (particulas, celulas ou moleculas entrando, saindo, se transformando); (c) setas ou tracos que se DESENHAM ate o alvo; (d) marcador ou rotulo curto. Nunca deixe uma cena com apenas 1 ou 2 objetos pequenos soltos.
+25. BIBLIOTECA PROPRIA DO TEMA: antes das cenas, crie funcoes de desenho reutilizaveis e detalhadas para os objetos do assunto (ex.: braco com musculo, fibra, vaso, celula, prato de comida), no mesmo estilo do kit do demo (gradiente, contorno grosso, brilho), e reuse-as em escalas e poses diferentes ao longo das cenas, em vez de linhas simples.
+"""
+pedido_edicoes.append(("23. ESCALA E OCUPACAO DO QUADRO", REGRA22_FIM, REGRAS_23_25))
+
+SOFT_A = """            problemas = list(rel_qa.get("problemas") or []) if not rel_qa.get("passou") else []
+"""
+SOFT_NOVO = SOFT_A + """            if problemas and rodada == max_rodadas and all("Composicao fraca" in p for p in problemas):
+                log("   AVISO: composicao ainda fraca na ultima rodada; cena aceita (revise o video).")
+                problemas = []
+"""
+soft_edicoes = [("composicao ainda fraca na ultima rodada", SOFT_A, SOFT_NOVO)]
+
 ok = True
 ok &= aplicar("explainer_code/core/runtime/stage.js", "texto sempre dentro do quadro", stage_edicoes)
 ok &= aplicar("agente_explainer.py", "regras 20-22 do pedido", pedido_edicoes)
 ok &= aplicar("myhub_llm.py", "timeout da Fabrica >= timeout do Bridge", timeout_edicoes)
+ok &= aplicar("agente_explainer.py", "QA de composicao (aceita na ultima rodada)", soft_edicoes)
+ok &= criar_arquivo("explainer_code/agente/composicao.mjs", COMPOSICAO_MJS)
+ok &= aplicar("explainer_code/agente/qa_cena.mjs", "QA de composicao", QA_EDICOES)
 print("\nConcluido." if ok else "\nConcluido com avisos: veja as linhas [AVISO]/[ERRO] acima.")

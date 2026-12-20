@@ -108,6 +108,7 @@ label.campo+input,label.campo+textarea{width:100%}
 .secao-config .submini{color:var(--suave);font-size:12.5px;margin:0 0 12px}
 .config-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 #explainer-style-wrap[hidden]{display:none}
+#fern-options-wrap[hidden]{display:none}
 .config-grid label{display:grid;gap:5px;font-size:13px;font-weight:650}
 .config-grid select{width:100%;min-width:0}
 .motor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -203,6 +204,9 @@ label.campo+input,label.campo+textarea{width:100%}
       </details>
       <div class="config-grid" id="explainer-style-wrap" hidden>
         <label>Estilo visual Explainer Code<select id="explainer-style" aria-label="Estilo visual Explainer Code"><option value="magnates-corkboard">Magnates Corkboard</option></select></label>
+      </div>
+      <div class="config-grid" id="fern-options-wrap" hidden>
+        <label>Ambiente 3D (Fern)<select id="fern-ambiente" aria-label="Ambiente 3D do Fern"><option value="auto">Automático (a IA escolhe pelo tema)</option><option value="cofre">Cofre / banco / joalheria</option><option value="servidores">Servidores / ciberataque</option><option value="industrial">Usina / fábrica / reator</option><option value="museu">Museu / galeria de arte</option><option value="armazem">Armazém / carga / aeroporto</option><option value="prisao">Prisão / fuga</option><option value="bunker">Bunker / guerra / história militar</option></select></label>
       </div>
       <div id="motor-alerta" class="motor-alerta">Carregando disponibilidade dos motores...</div>
       <div class="draft-actions"><button class="btn" id="btn-rascunho" type="button" hidden>Salvar tema como projeto do motor</button></div>
@@ -324,9 +328,9 @@ $('#ideias').addEventListener('click',e=>{if(e.target.dataset.x!==undefined){ide
 function opcoes(){
   const f=[];if($('#f169').checked)f.push('16x9');if($('#f916').checked)f.push('9x16');
   const longa=Math.round(Number($('#duracao-16x9').value||7)*60),curta=Math.round(Number($('#duracao-9x16').value||1.5)*60);
-  return{canal,motor:motorSelecionado,categoria:categoriaSelecionada,estilo:motorSelecionado==='explainer_code'?($('#explainer-style')?.value||'magnates-corkboard'):undefined,diretor:motorSelecionado==='explainer_code'?'agente':undefined,formatos:f.join(',')||'16x9',duracao_longa:longa,duracao_curta:curta,revisar:$('#revisar').checked,simular:$('#simular').checked};
+  return{canal,motor:motorSelecionado,categoria:categoriaSelecionada,estilo:motorSelecionado==='explainer_code'?($('#explainer-style')?.value||'magnates-corkboard'):undefined,diretor:motorSelecionado==='explainer_code'?'agente':undefined,ambiente:motorSelecionado==='fern_3d'?($('#fern-ambiente')?.value||'auto'):undefined,formatos:f.join(',')||'16x9',duracao_longa:longa,duracao_curta:curta,revisar:$('#revisar').checked,simular:$('#simular').checked};
 }
-const ICONES_MOTOR={classico:'🎞️',broadcast_news:'📰',broadcast_motion:'📊',isometric:'🏙️',blueprint:'📐',stickman:'🧍',character_2_5d:'🎭'};
+const ICONES_MOTOR={classico:'🎞️',broadcast_news:'📰',broadcast_motion:'📊',isometric:'🏙️',blueprint:'📐',stickman:'🧍',fern_3d:'🕵️',character_2_5d:'🎭'};
 function motorAtual(){return motores.find(x=>x.id===motorSelecionado)||motores.find(x=>x.id==='classico')||null}
 function renderMotores(){
   const grid=$('#motores-grid');if(!grid)return;
@@ -342,7 +346,7 @@ function renderMotores(){
   }).join('');
   grid.querySelectorAll('[data-motor]').forEach(b=>b.addEventListener('click',()=>selecionarMotor(b.dataset.motor)));
   const atual=motorAtual(), disponivel=atual&&atual.status==='active';
-  const styleWrap=$('#explainer-style-wrap');if(styleWrap)styleWrap.hidden=atual?.id!=='explainer_code';
+  const styleWrap=$('#explainer-style-wrap');if(styleWrap)styleWrap.hidden=atual?.id!=='explainer_code';const fernWrap=$('#fern-options-wrap');if(fernWrap)fernWrap.hidden=atual?.id!=='fern_3d';
   $('#motor-picker-icon').textContent=ICONES_MOTOR[atual?.id]||'🎬';
   $('#motor-picker-name').textContent=atual?.name||'Clássico';
   const alerta=$('#motor-alerta');

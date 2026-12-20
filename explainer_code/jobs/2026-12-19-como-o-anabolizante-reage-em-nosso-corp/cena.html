@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Como o Anabolizante reage em nosso corpo</title>
+</head>
+<body>
+<script type="module">
+import { ExplainerStage } from "/core/runtime/stage.js";
+import { TAU, clamp, lerp, smoothstep, Easing, createRng } from "/core/runtime/motion.js";
+
+
+const stage = new ExplainerStage({
+  id: "anabolizante-moa-whiteboard", title: "Como o anabolizante reage no corpo",
+  duration: 80.73, fps: 30, bg: "#FFFFFF",
+  chapters: [
+    { start: 0, end: 12.41, title: "A droga" },
+    { start: 12.41, end: 27.91, title: "No músculo" },
+    { start: 27.91, end: 47.03, title: "No corpo todo" },
+    { start: 47.03, end: 65.51, title: "O custo" },
+    { start: 65.51, end: 80.73, title: "Balanço" },
+  ],
+  events: [
+    { t: .5, sfx: "whoosh", gain: .22 }, { t: 3.2, sfx: "marker", gain: .28 },
+    { t: 8.1, sfx: "pop", gain: .26 }, { t: 13.2, sfx: "marker", gain: .3 },
+    { t: 17.6, sfx: "click", gain: .3 }, { t: 21.0, sfx: "pop", gain: .3 },
+    { t: 25.4, sfx: "riser", gain: .24 }, { t: 30.5, sfx: "marker", gain: .27 },
+    { t: 36.3, sfx: "whoosh", gain: .22 }, { t: 41.5, sfx: "impact", gain: .3 },
+    { t: 49.5, sfx: "marker", gain: .26 }, { t: 56.2, sfx: "impact", gain: .28 },
+    { t: 62.0, sfx: "riser", gain: .24 }, { t: 70.0, sfx: "pop", gain: .22 },
+    { t: 76.0, sfx: "chime", gain: .3 },
+  ],
+});
+stage.meta.bgm = "editorial_pulse";
+stage.meta.lang = "pt";
+
+
+const c = stage.ctx;
+const ink="#131315", white="#FFFFFF", cyan="#39B7F6", blue="#0876B5",
+  salmon="#F3B4A7", green="#247E55", violet="#8346B5", gold="#FFCA25", red="#C82B39";
+const round='"Arial Rounded MT Bold","Arial Black",Arial,sans-serif';
+const pen='"Chalkboard SE","Comic Sans MS","Trebuchet MS",sans-serif';
+const { sin, cos, PI } = Math;
+const ramp = (t,s,d)=> d<=0 ? (t>=s?1:0) : smoothstep(s,s+d,t);
+const windowA = (u,inS,inD,outS,outD)=> clamp(ramp(u,inS,inD)*(1-ramp(u,outS,outD)));
+
+
+function at(x,y,k,fn,angle=0,alpha=1){
+  if (alpha<=0 || k<=0) return;
+  c.save(); c.translate(x,y); c.rotate(angle); c.scale(k,k);
+  c.globalAlpha*=clamp(alpha); fn(); c.restore();
+}
+function label(text,x,y,size,maxWidth,color=ink,family=pen,stroke=0,role="label"){
+  stage.drawText(text,x,y,{size,maxWidth,family,weight:700,color,role,
+    strokeColor:color,strokeWidth:stroke,align:"center",baseline:"middle"});
+}
+function para(text,x,y,maxWidth,lh,size,color=ink,family=round){
+  stage.drawParagraph(text,x,y,maxWidth,lh,{size,family,weight:700,color,align:"center"});
+}
+function blend(x,y,u,v,...cols){
+  const g=c.createLinearGradient(x,y,u,v);
+  cols.forEach((col,i)=>g.addColorStop(i/Math.max(1,cols.length-1),col));
+  return g;
+}
+function paint(p,fill,edge,w=4){
+  if(fill){ c.fillStyle=fill; c.fill(p); }
+  if(edge){ c.strokeStyle=edge; c.lineWidth=Math.max(.1,w); c.stroke(p); }
+}
+const shape=(d,...a)=>paint(new Path2D(d),...a);
+const line=(d,col=ink,w=5)=>shape(d,null,col,w);
+function oval(x,y,rx,ry,fill,edge,w,rot=0){
+  const p=new Path2D(); p.ellipse(x,y,Math.max(.01,rx),Math.max(.01,ry),rot,0,TAU); paint(p,fill,edge,w);
+}
+function bead(x,y,r,light,mid,dark){
+  r=Math.max(.5,r);
+  const g=c.createRadialGradient(x-r*.33,y-r*.44,Math.max(.01,r*.04),x,y,r);
+  g.addColorStop(0,light); g.addColorStop(.5,mid); g.addColorStop(.94,dark); g.addColorStop(1,mid);
+  oval(x,y,r,r,g,dark,Math.max(1,r*.08));
+  oval(x-.34*r,y-.45*r,.23*r,.135*r,"#FFFFFFBD",null,0,-.5);
+}
+function curve(x,y,a,b,h,k,u,v){ return s=>{ const r=1-s;
+  return [r**3*x+3*r*r*s*a+3*r*s*s*h+s**3*u, r**3*y+3*r*r*s*b+3*r*s*s*k+s**3*v]; }; }
+function trace(fn,p,col=ink,w=5,arrow=false){
+  if(p<=0) return;
+  const path=new Path2D(); path.moveTo(...fn(0));
+  const n=Math.ceil(90*clamp(p));
+  for(let i=1;i<=n;i++) path.lineTo(...fn(i*clamp(p)/n));
+  paint(path,null,col,w);
+  if(arrow && p>.9){
+    const [x,y]=fn(p),[a,b]=fn(Math.max(0,p-.02));
+    at(x,y,clamp((p-.9)/.1),()=>line("M-22 -12 Q-12 -4 0 0 L-21 13",col,w),Math.atan2(y-b,x-a));
+  }
+}
+function dotAlong(fn,s,r,col){
+  s=clamp(s); const [x,y]=fn(s);
+  bead(x,y,Math.max(.5,r),"#FFFFFF",col,col);
+}
+
+
+// ---------- biblioteca do tema: anabolizante ----------
+
+
+const ringPts=[[-74,-18],[-34,-40],[6,-20],[46,-42],[86,-20],[58,10],[18,30],[-22,10],[-74,-18]];
+function molecule(t,synthetic=false){
+  const rot=.1*sin(t*1.2);
+  at(0,0,1,()=>{ c.rotate(rot);
+    for(let i=0;i<ringPts.length-1;i++){
+      const [x1,y1]=ringPts[i],[x2,y2]=ringPts[i+1];
+      line(`M${x1} ${y1} L${x2} ${y2}`, synthetic?blue:"#A44C03", 7);
+    }
+    for(let i=0;i<ringPts.length-1;i++){
+      const [x,y]=ringPts[i];
+      bead(x,y,15, synthetic?"#CDEBFF":"#FFF2BE", synthetic?blue:gold, synthetic?"#043A63":"#8C4A02");
+    }
+    if(synthetic){ line("M86 -20 L116 -34",blue,6); bead(120,-37,12,"#CDEBFF",blue,"#043A63"); }
+  });
+}
+
+
+function receptorPocket(x,y,s=1,occupied=false){
+  at(x,y,s,()=>{
+    shape("M-53 -16 L-32 -16 Q-30 -55 12 -59 L43 -59 Q60 -56 55 -39 Q54 -28 37 -27 L13 -26 C-20 -26 -20 26 13 26 L38 27 Q61 28 56 46 Q53 59 38 59 H12 Q-30 56 -32 16 H-53Z",
+      blend(-33,-50,23,51,"#DBADF9","#A565D1",violet,"#4C206E"),"#3A1A54",4);
+    if(occupied) at(4,-12,.42,()=>molecule(0,true));
+  });
+}
+
+
+function bodyFigure(x,y,s,glow){
+  glow = glow || {muscle:0,liver:0,heart:0,brain:0};
+  at(x,y,s,()=>{
+    oval(0,-238,22,19, blend(0,-250,0,-222,"#D6EEFF",cyan),"#0876B5", 3+5*glow.brain);
+    oval(0,-234,48,52,"#FFE0C8","#C98F63",4);
+    shape("M-80 -168 Q-98 -38 -72 112 Q-40 152 0 152 Q40 152 72 112 Q98 -38 80 -168 Q40 -196 0 -196 Q-40 -196 -80 -168Z",
+      blend(0,-196,0,152,"#F6D8CE",salmon,"#D49483"),"#B3695D",5);
+    at(-16,-66,.85+.3*glow.heart,()=>{
+      shape("M0 8 C-30 -22 -58 3 -40 33 C-25 53 0 63 0 78 C0 63 25 53 40 33 C58 3 30 -22 0 8Z",
+        glow.heart>.05?blend(0,0,0,70,"#FF9A91",red):blend(0,0,0,70,"#F3C9C3","#C97E73"),red,3.5);
+    });
+    at(42,-28,.9+.25*glow.liver,()=>{
+      shape("M-52 -18 Q8 -45 56 -8 Q66 22 30 36 Q-22 46 -52 10 Q-62 -6 -52 -18Z",
+        glow.liver>.05?blend(0,0,0,40,"#E0C2F4",violet):blend(0,0,0,40,"#E6D4C8","#C9AC8E"),"#5A3179",3.5);
+    });
+    for(const side of [-1,1]) at(side*98,-108,1,()=>{
+      oval(0,0,30,48, glow.muscle>.05?blend(0,-42,0,42,"#A9E9B8",green):blend(0,-42,0,42,"#E3D7C8","#C9B796"),"#145C3F",3.5+7*glow.muscle);
+    });
+    line("M-34 148 L-46 300",salmon,20); line("M34 148 L46 300",salmon,20);
+    line("M-34 148 L-46 300","#B3695D",3); line("M34 148 L46 300","#B3695D",3);
+  });
+}
+
+
+function muscleBundle(x,y,s,grow,t){
+  at(x,y,s*(1+.55*grow),()=>{
+    for(let i=-2;i<=2;i++) oval(i*27,10*sin(i+(t||0)),23,74,
+      blend(0,-64,0,64,"#C4F3D0","#8FD9A4",green),"#145C3F",4);
+    line("M-74 -72 Q0 -94 74 -72","#145C3F",3);
+  });
+}
+function proteinChain(x,y,s,progress){
+  at(x,y,s,()=>{
+    const n=Math.floor(9*clamp(progress));
+    for(let i=0;i<n;i++){
+      const px=i*24-100, py=12*sin(i*.75);
+      if(i>0){ const ppy=12*sin((i-1)*.75); line(`M${px-24} ${ppy} L${px} ${py}`,"#A44C03",4); }
+      bead(px,py,11,"#FFEFC8",gold,"#A44C03");
+    }
+  });
+}
+function stressBar(x,y,h,fillAmt,color){
+  shape(`M${x-20} ${y} h40 v${-h} h-40 Z`,"#F1EEEA",ink,3);
+  const fh=Math.max(0,h*clamp(fillAmt));
+  if(fh>0) shape(`M${x-20} ${y} h40 v${-fh} h-40 Z`,color);
+}
+function balanceIcon(x,y,s,tilt){
+  at(x,y,s,()=>{
+    c.rotate(tilt*.28);
+    line("M-150 0 H150",ink,9);
+    line("M0 0 V-70",ink,9);
+    oval(0,-74,14,10,"#CFCFCF",ink,3);
+    for(const side of [-1,1]){
+      const dy=side===1? -tilt*26 : tilt*26;
+      line(`M${side*150} 0 L${side*150} ${40+dy}`,ink,5);
+      oval(side*150,56+dy,46,30,side===1?blend(0,30,0,80,"#9FE3B2",green):blend(0,30,0,80,"#F3C9C3",red),ink,4);
+    }
+  });
+}
+
+
+function heading(st,n,top,bottom,localT,color){
+  const p=st.isPortrait, s=st.safe;
+  const y=s.top+(p?58:48);
+  const k=1+.03*sin(PI*clamp(localT/.4));
+  at(s.left+s.w/2,y,k,()=>{
+    para(top,0,-22,s.w-40,1.04, p?36:34, color||ink, round);
+  });
+  at(s.left+s.w/2,y+(p?44:38),1,()=>{
+    para(bottom,0,0,s.w-60,1.06, p?22:20, ink, pen);
+  });
+}
+
+
+function anchor(st){
+  const p=st.isPortrait, s=st.safe;
+  return { cx: s.left+s.w/2, cy: p? s.top+s.h*.62 : s.top+s.h*.58, scale: p? 3.0 : 2.1 };
+}
+
+
+// ---------- CENAS ----------
+
+
+function scene1(t,st){ // 0-7.41 abertura
+  const p=st.isPortrait, s=st.safe;
+  const push=ramp(t,.2,3.5);
+  const wedgeOut=ramp(t,5.4,1.6);
+  const {cx,cy,scale}=anchor(st);
+  const bigScale=scale*(0.95+.12*push);
+  at(cx,cy+24*(1-push),bigScale,()=>{
+    bodyFigure(0,0,1,{muscle:.5+.3*sin(t*2),liver:.5+.3*sin(t*2+1),heart:.5+.3*sin(t*2+2),brain:.3});
+  });
+  const targets=[[-98,-108,green],[42,-96,violet],[-16,-134,red]];
+  if(wedgeOut<1) targets.forEach(([tx,ty,col],i)=>{
+    const prog=ramp(t,1.0+i*.35,1.6)*(1-wedgeOut);
+    const fn=curve(cx,cy-170*bigScale,cx+tx*.4*bigScale,cy-170*bigScale,cx+tx*.7*bigScale,cy+ty*bigScale,cx+tx*bigScale,cy+ty*bigScale);
+    trace(fn,prog,col,5,true);
+    if(prog>0.02) dotAlong(fn, (t*.4+i*.3)%1, 7, col);
+  });
+  at(s.left+s.w/2, s.top+(p?108:78), 1-.4*wedgeOut, ()=>{
+    para("UM SÓ HORMÔNIO SINTÉTICO", 0,0, s.w-60, 1.02, p?38:34, ink, round);
+  });
+  at(s.left+s.w/2, s.bottom-(p?70:48), 1, ()=>{
+    para("atinge músculo, fígado e coração ao mesmo tempo", 0,0, s.w-80,1.08, p?24:21, red, pen);
+  }, 0, ramp(t,1,1.2));
+}
+
+
+function scene2(t,st){ // 7.41-12.41 testosterona x sintetico
+  const u=t-7.41, p=st.isPortrait, s=st.safe;
+  heading(st,2,"Testosterona sintética","versão artificial do hormônio masculino",u, blue);
+  const cx=s.left+s.w/2;
+  const bob=10*sin(t*2);
+  const yA = p? s.top+s.h*.40 : s.top+s.h*.55, yB = p? s.top+s.h*.68 : s.top+s.h*.55;
+  const xA = p? cx : cx-s.w*.24, xB = p? cx : cx+s.w*.24;
+  at(xA, yA+bob, p?3.0:2.1, ()=> molecule(t,false));
+  at(xB, yB-bob, p?3.0:2.1, ()=> molecule(t,true));
+  const reveal=ramp(u,.4,1.2);
+  at(xA, yA+(p?200:195), 1, ()=> para("Hormônio natural",0,0,p?300:300,1.04,p?24:22,"#8C4A02",round), 0, reveal);
+  at(xB, yB+(p?210:195), 1, ()=> para("Anabolizante",0,0,p?300:300,1.04,p?24:22,blue,round), 0, ramp(u,1.3,1.2));
+  const fn = p? curve(xA,yA+90,xA,yA+190,xB,yB-190,xB,yB-90) : curve(xA+140,yA,cx-30,yA-90,cx+30,yB-90,xB-140,yB);
+  const prog=ramp(u,2.6,1.6);
+  trace(fn, prog, ink,4,true);
+  if(prog>0.02) dotAlong(fn,(t*.5)%1,8,blue);
+  for(let i=0;i<2;i++){ const ph=(t*.3+i/2)%1; if(ph<prog) dotAlong(fn,ph,6,gold); }
+}
+
+
+function scene3(t,st){ // 12.41-20.10 ligacao ao receptor
+  const u=t-12.41, p=st.isPortrait, s=st.safe;
+  heading(st,3,"Encaixe no músculo","ligação a um receptor específico",u, green);
+  const cx=s.left+s.w/2;
+  const bodyY = s.top+s.h*(p?.60:.56);
+  const bodyScale = p?3.1:2.0;
+  const approach=ramp(u,.6,2.6);
+  const bind=ramp(u,3.4,1.6);
+  at(cx,bodyY,bodyScale,()=> bodyFigure(0,0,1,{muscle:.3+bind*.6}));
+  const recX = cx + (p? 0 : s.w*.22);
+  const recY = s.top + s.h*(p? .30 : .24);
+  at(recX, recY, p?2.4:1.8, ()=> receptorPocket(0,0,1, bind>.5));
+  const startX=cx-(p?0:s.w*.24), startY=s.top+s.h*(p?.82:.74);
+  const path=curve(startX,startY, cx-60,bodyY+60, recX-80,recY+120, recX-16,recY+40);
+  trace(path, approach, ink,5,true);
+  for(let i=0;i<3;i++){
+    const ph=(t*.35+i/3)%1;
+    if(ph<approach) dotAlong(path,ph,7,gold);
+  }
+  if(approach>0 && bind<1){ const [mx,my]=path(Math.min(1,approach)); at(mx,my,p?1.3:1,()=>molecule(t,true)); }
+  const qShow = ramp(u,5.6,.8);
+  if(qShow>0){
+    const pulse=.5+.5*sin(t*4);
+    at(recX+ (p?130:150), recY, (0.9+.08*pulse)*qShow, ()=> label("?",0,0,p?64:54,100, red, round));
+  }
+  at(s.left+s.w/2, s.bottom-(p?64:46), 1, ()=> para("O que esse encaixe dispara na célula?",0,0,s.w-80,1.05,p?23:20,red,pen), 0, ramp(u,5.9,1.3));
+}
+
+
+function scene4(t,st){ // 20.10-23.85 producao de proteina
+  const u=t-20.10, p=st.isPortrait, s=st.safe;
+  heading(st,4,"Fábrica de proteína","o sinal liga a produção dentro da célula",u, green);
+  const cx=s.left+s.w/2, cy=s.top+s.h*.50;
+  at(cx,cy,p?2.8:2.0, ()=> receptorPocket(0,0,1,true));
+  const prog=ramp(u,.6,2.6);
+  const chainY = cy + (p? s.h*.30 : s.h*.30);
+  proteinChain(cx,chainY,p?2.6:1.9, prog);
+  const fn=curve(cx,cy+60,cx,cy+100,cx,chainY-80,cx,chainY-30);
+  trace(fn, prog, "#A44C03",4,true);
+  if(prog>0.02) dotAlong(fn,(t*.6)%1,8,gold);
+  for(let i=0;i<2;i++){ const ph=(t*.4+i/2)%1; if(ph<prog) dotAlong(fn,ph,6,violet); }
+  at(cx,s.bottom-(p?58:42),1,()=> para("Mais proteína muscular",0,0,s.w-80,1.05,p?25:22,"#8C4A02",round), 0, ramp(u,1.5,1.2));
+}
+
+
+function scene5(t,st){ // 23.85-27.91 musculo cresce
+  const u=t-23.85, p=st.isPortrait, s=st.safe;
+  heading(st,5,"Crescimento além do normal","muito mais do que o treino sozinho conseguiria",u, green);
+  const cx=s.left+s.w/2, cy=s.top+s.h*.55;
+  const grow=ramp(u,.3,3);
+  muscleBundle(cx,cy,p?3.4:2.3,grow,t);
+  for(let i=0;i<5;i++){
+    const ang=t*1.3+i*TAU/5;
+    const rx=cx+(p?260:220)*cos(ang), ry=cy+(p?160:130)*sin(ang);
+    bead(rx,ry,9+2*grow,"#FFEFC8",gold,"#A44C03");
+  }
+  at(cx,s.bottom-(p?60:44),1,()=> para("Músculo cresce muito mais rápido",0,0,s.w-80,1.05,p?25:22,green,round), 0, ramp(u,1.8,1.3));
+}
+
+
+function scene6(t,st){ // 27.91-35.30 receptores no corpo todo
+  const u=t-27.91, p=st.isPortrait, s=st.safe;
+  heading(st,6,"Receptores no corpo todo","não só nos músculos",u, violet);
+  const {cx,cy,scale}=anchor(st);
+  const spread=ramp(u,1.2,3.4);
+  at(cx,cy,scale,()=>{
+    bodyFigure(0,0,1,{muscle:.6,liver:.3+.5*spread,heart:.3+.5*spread,brain:.2+.4*spread});
+    for(const [x,y] of [[42,-96],[-16,-130],[0,-234]]) at(x,y,.7*spread,()=>receptorPocket(0,0,1,false));
+  });
+  at(s.left+s.w/2, s.bottom-(p?66:48), 1, ()=> para("Será que o estímulo fica mesmo só no músculo?",0,0,s.w-80,1.05,p?23:20,violet,pen), 0, ramp(u,4.4,1.6));
+}
+
+
+function scene7(t,st){ // 35.30-39.87 sinal chega a tudo
+  const u=t-35.30, p=st.isPortrait, s=st.safe;
+  heading(st,7,"Não.","fígado, coração e hormônios também recebem o sinal",u, red);
+  const {cx,cy,scale}=anchor(st);
+  at(cx,cy,scale,()=> bodyFigure(0,0,1,{muscle:.6,liver:.8,heart:.8,brain:.6}));
+  const targets=[[42,-96,violet,"Fígado"],[-16,-130,red,"Coração"],[0,-234,cyan,"Hormônios"]];
+  targets.forEach(([tx,ty,col,txt],i)=>{
+    const prog=ramp(u,.6+i*.6,1.1);
+    const fn=curve(cx,cy,cx+tx*.4*scale,cy+ty*.4*scale,cx+tx*.8*scale,cy+ty*.8*scale,cx+tx*scale,cy+ty*scale);
+    trace(fn, prog, col,5,true);
+    if(prog>.02) dotAlong(fn,(t*.4+i*.25)%1,6,col);
+    at(cx+tx*scale, cy+(ty-50)*scale, 1, ()=> label(txt,0,0,p?22:19,160,col,round), 0, ramp(u,1+i*.6,1));
+  });
+}
+
+
+function scene8(t,st){ // 39.87-47.03 sobrecarga
+  const u=t-39.87, p=st.isPortrait, s=st.safe;
+  heading(st,8,"Sobrecarga de órgãos vitais","o corpo passa a pagar um preço alto",u, red);
+  const cx=s.left+s.w/2, cy=s.top+s.h*.62;
+  const h=p?320:260;
+  const rise=ramp(u,.6,4.8);
+  const gap=p?180:260;
+  stressBar(cx-gap,cy+h/2,h, .35+.55*rise, violet);
+  stressBar(cx,cy+h/2,h, .3+.6*rise, red);
+  stressBar(cx+gap,cy+h/2,h, .25+.55*rise, green);
+  at(cx-gap,cy+h/2+34,1,()=>label("Fígado",0,0,p?20:18,150,violet,round));
+  at(cx,cy+h/2+34,1,()=>label("Coração",0,0,p?20:18,150,red,round));
+  at(cx+gap,cy+h/2+34,1,()=>label("Músculo",0,0,p?20:18,150,green,round));
+  for(let i=0;i<3;i++){ const by=cy-h/2-20-8*sin(t*3+i); bead(cx+(i-1)*gap,by,9,"#FFEFC8",red,"#7A1A24"); }
+}
+
+
+function scene9(t,st){ // 47.03-54.16 figado processando
+  const u=t-47.03, p=st.isPortrait, s=st.safe;
+  heading(st,9,"O fígado não para","processa o excesso de hormônio sem descanso",u, violet);
+  const cx=s.left+s.w/2, cy=s.top+s.h*.54;
+  at(cx,cy,p?3.1:2.1, ()=>{
+    shape("M-52 -18 Q8 -45 56 -8 Q66 22 30 36 Q-22 46 -52 10 Q-62 -6 -52 -18Z",
+      blend(0,0,0,40,"#E0C2F4",violet),"#5A3179",4);
+  });
+  for(let i=0;i<3;i++){
+    const u2=(u*.5+i/3)%1;
+    const [mx,my]=curve(s.left+40,s.top+60,cx-150,cy-80,cx-70,cy-10,cx+10,cy)(u2);
+    at(mx,my,p?1.2:.9,()=>molecule(t,true));
+  }
+  at(cx,s.bottom-(p?56:40),1,()=> para("E se isso continuar por tempo demais?",0,0,s.w-80,1.05,p?23:20,red,pen));
+}
+
+
+function scene10(t,st){ // 54.16-60.10 desregulacao hormonal
+  const u=t-54.16, p=st.isPortrait, s=st.safe;
+  heading(st,10,"Hormônios fora do eixo","a produção natural é desregulada",u, red);
+  const cx=s.left+s.w/2, cy=s.top+s.h*.40;
+  const shrink=1-.5*ramp(u,.6,3.6);
+  at(cx,cy,p?3.0:2.0,()=> oval(0,0,50*shrink,44*shrink, blend(0,-40,0,40,"#D6EEFF",cyan),"#0876B5",4));
+  const botY=s.top+s.h*.76;
+  const fn=curve(cx,cy+30,cx,cy+80,cx,botY-60,cx,botY);
+  trace(fn, ramp(u,1.4,2), red,6,true);
+  if(ramp(u,1.4,2)>.02) dotAlong(fn,(t*.5)%1,8,red);
+  at(cx,s.bottom-(p?56:40),1,()=> para("Produção natural cai",0,0,s.w-80,1.05,p?25:22,red,round));
+}
+
+
+function scene11(t,st){ // 60.10-65.51 coracao e figado desgastados
+  const u=t-60.10, p=st.isPortrait, s=st.safe;
+  heading(st,11,"O mesmo sinal, outro custo","desgasta coração, fígado e equilíbrio hormonal",u, red);
+  const {cx,cy,scale}=anchor(st);
+  const pulse=.5+.5*sin(t*5);
+  at(cx,cy,scale,()=> bodyFigure(0,0,1,{muscle:.8,liver:.9,heart:.7+.3*pulse,brain:.5}));
+}
+
+
+function scene12(t,st){ // 65.51-80.73 balanco final
+  const u=t-65.51, p=st.isPortrait, s=st.safe;
+  const lockT=Math.min(u, 78.23-65.51);
+  heading(st,12,"O corpo tenta se reequilibrar","mas o efeito vai muito além dos músculos",Math.min(lockT,2));
+  const cx=s.left+s.w/2, cy=s.top+s.h*.42;
+  const tilt=.4*sin(lockT*1.1);
+  at(cx,cy,p?2.6:1.8,()=> balanceIcon(0,0,1,ramp(lockT,.5,2)*tilt));
+  const qA = windowA(lockT,2.6,1.2,7.6,1.0);
+  at(s.left+s.w/2, s.top+s.h*.72, 1, ()=>
+    para("O risco para fígado e coração pesa mais que o ganho muscular?",0,0,s.w-80,1.08,p?23:20,red,pen), 0, qA);
+  const sA = windowA(lockT,8.2,1.2,12.6,0.6);
+  at(s.left+s.w/2, s.top+s.h*.86, 1, ()=>
+    para("Siga o Minuto Ciência — aprenda em 1 minuto",0,0,s.w-80,1.06,p?25:22,blue,round), 0, sA);
+}
+
+
+const SCENES = [
+  [0,7.41,scene1],[7.41,12.41,scene2],[12.41,20.10,scene3],[20.10,23.85,scene4],
+  [23.85,27.91,scene5],[27.91,35.30,scene6],[35.30,39.87,scene7],[39.87,47.03,scene8],
+  [47.03,54.16,scene9],[54.16,60.10,scene10],[60.10,65.51,scene11],[65.51,80.73,scene12],
+];
+
+
+stage.start((t,st)=>{
+  c.save();
+  c.fillStyle=white;
+  c.fillRect(0,0,st.W,st.H);
+  c.lineJoin="round"; c.lineCap="round";
+  const bx=4*sin(t*.6), by=3*cos(t*.5), bs=1+.006*sin(t*1.7);
+  c.translate(st.W/2,st.H/2);
+  c.scale(bs,bs);
+  c.translate(-st.W/2+bx,-st.H/2+by);
+  let found=false;
+  for(const [a,b,fn] of SCENES){
+    if((t>=a && t<b) || (b===80.73 && t>=a)){ fn(t,st); found=true; break; }
+  }
+  if(!found) scene12(t,st);
+  c.restore();
+});
+</script>
+</body>
+</html>

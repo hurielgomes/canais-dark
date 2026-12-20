@@ -52,6 +52,7 @@ async function amostra(page) {
   });
 }
 const diffMedia = (a, b) => { let s = 0; for (let i = 0; i < a.length; i += 4) s += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return s / (a.length / 4) / 3; };
+import { composicaoQuadro, avaliarComposicao } from "./composicao.mjs";
 const diffMax = (a, b) => { let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i])); return m; };
 
 const relatorio = { alvo, passou: true, aspectos: {}, problemas: [], infraestrutura: {} };
@@ -87,6 +88,7 @@ try {
     page.on("pageerror", e => erros.push("Erro de JavaScript: " + comLinha(e)));
     page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) erros.push("console.error: " + m.text().slice(0, 240)); });
     const probs = [];
+    let compProb = null;
     try {
       await page.goto(`${srv.baseUrl}/${path.relative(REPO_ROOT, absHtml).split(path.sep).join("/")}?aspect=${encodeURIComponent(aspect)}&capture=1`, { waitUntil: "networkidle", timeout: 45000 });
       await page.waitForFunction(() => window.READY === true && typeof window.seekTo === "function", null, { timeout: 15000 });
@@ -136,6 +138,17 @@ try {
       if (longos.length)
         probs.push("Imagem parada por muito tempo em: " + longos.slice(0, 4).map(([a, b]) => `${a}s-${b}s`).join(", ") +
           ". Adicione movimento continuo (respiracao, deslocamento de camera, desenho progressivo).");
+
+      // composicao: desenhos pequenos / quadro vazio (amostra no fim da revelacao de cada cena)
+      const cap = (Array.isArray(meta.m.chapters) && meta.m.chapters.length)
+        ? meta.m.chapters.map(c0 => [c0.start, c0.end]) : Array.from({ length: 8 }, (_, i) => [dur * i / 8, dur * (i + 1) / 8]);
+      const ocup = [];
+      for (const [a, b] of cap) {
+        await page.evaluate(x => window.seekTo(x), a + (b - a) * 0.8);
+        const dat = await amostra(page);
+        ocup.push(composicaoQuadro(dat, 128, dat.length / 4 / 128, aspect));
+      }
+      compProb = avaliarComposicao(ocup, aspect);
     }
     await ctx.close();
 
@@ -158,6 +171,7 @@ try {
         for (const { n, ex } of grupos.values()) probs.push(n > 1 ? `${ex}  [repete em ${n} amostras]` : ex);
       } catch (e) { probs.push("readcheck falhou: " + String(e.message).slice(0, 200)); }
     }
+    if (compProb) probs.push(compProb);
     relatorio.aspectos[aspect] = { passou: probs.length === 0, problemas: probs };
     if (probs.length) relatorio.passou = false;
     relatorio.problemas.push(...probs.map(p => `[${aspect}] ${p}`));

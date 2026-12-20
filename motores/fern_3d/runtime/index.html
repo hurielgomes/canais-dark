@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fern 3D runtime</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: var(--W, 1920px); height: var(--H, 1080px); overflow: hidden; background: #07080b; color: #f2f3f5;
+    font-family: "Segoe UI", Inter, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  #stage { position: relative; overflow: hidden; background: #07080b; width: 1920px; height: 1080px; }
+  #glCanvas, #fxCanvas { position: absolute; inset: 0; display: block; }
+  #glCanvas { z-index: 4; } #fxCanvas { z-index: 10; pointer-events: none; }
+  .vignette { position: absolute; inset: 0; pointer-events: none; z-index: 16; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 46%, rgba(4,5,8,0.68) 100%); }
+  .grain { position: absolute; inset: 0; pointer-events: none; z-index: 17; opacity: 0.06; background-image: radial-gradient(rgba(255,255,255,0.65) 0.75px, transparent 0); background-size: 3px 3px; mix-blend-mode: overlay; }
+  .abs-tag { position: absolute; top: 26px; right: 34px; z-index: 28; font-size: 13px; font-weight: 500; letter-spacing: 0.04em; color: rgba(235,238,244,0.48); opacity: 0; }
+  body.portrait .abs-tag { top: 70px; right: 40px; font-size: 15px; }
+  .pill-wrap { position: absolute; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center; perspective: 1100px; pointer-events: none; opacity: 0; padding: 0 5%; }
+  .fern-pill { padding: 46px 96px; border: 6px solid #f4f6f9; border-radius: 999px; text-align: center; max-width: 92%;
+    font-family: Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", "Courier New", monospace; font-size: 74px; font-weight: 500; letter-spacing: 0.01em; line-height: 1.18; color: #f6f8fb;
+    background: rgba(8,10,14,0.7); box-shadow: 0 0 28px rgba(255,255,255,0.28), 0 0 70px rgba(180,210,255,0.18), inset 0 0 24px rgba(255,255,255,0.14);
+    text-shadow: 0 0 22px rgba(255,255,255,0.45), 0 0 48px rgba(170,205,255,0.22); filter: drop-shadow(0 0 18px rgba(255,255,255,0.22)); will-change: transform, opacity; }
+  body.portrait .fern-pill { padding: 40px 56px; border-radius: 96px; border-width: 5px; }
+  #tagsLayer { position: absolute; inset: 0; pointer-events: none; z-index: 22; }
+  .v-tag { position: absolute; transform: translate(-50%, -100%); font-family: Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", "Courier New", monospace; font-size: 17px; font-weight: 700; letter-spacing: 0.14em;
+    padding: 8px 16px; border-radius: 3px; background: rgba(7,9,14,0.90); color: #f8fafc; border: 1.5px solid rgba(255,255,255,0.42); box-shadow: 0 10px 28px rgba(0,0,0,0.75); white-space: nowrap; }
+  body.portrait .v-tag { font-size: 20px; letter-spacing: 0.1em; }
+  .v-tag.red { border-color: #f43f5e; color: #fecdd3; box-shadow: 0 0 22px rgba(244,63,94,0.28), 0 8px 24px rgba(0,0,0,0.75); }
+  .v-tag.cyan { border-color: #38bdf8; color: #e0f2fe; box-shadow: 0 0 22px rgba(56,189,248,0.28), 0 8px 24px rgba(0,0,0,0.75); }
+  .v-tag.green { border-color: #34d399; color: #d1fae5; box-shadow: 0 0 22px rgba(52,211,153,0.28), 0 8px 24px rgba(0,0,0,0.75); }
+  .v-tag.amber { border-color: #facc15; color: #fef9c3; box-shadow: 0 0 22px rgba(250,204,21,0.28), 0 8px 24px rgba(0,0,0,0.75); }
+  .fern-stat-wrap { position: absolute; inset: 0; z-index: 26; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; opacity: 0; text-align: center; padding: 0 5%; }
+  .fs-eyebrow { font-family: Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", "Courier New", monospace; font-size: 18px; font-weight: 700; letter-spacing: 0.24em; color: #34d399; margin-bottom: 14px; max-width: 94%; }
+  body.portrait .fs-eyebrow { font-size: 22px; letter-spacing: 0.16em; }
+  .fs-big { font-size: 162px; font-weight: 800; letter-spacing: -0.04em; line-height: 0.98; color: #f8fafc; text-shadow: 0 0 54px rgba(52,211,153,0.28), 0 14px 40px rgba(0,0,0,0.75); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fs-sub { margin-top: 22px; font-family: Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", "Courier New", monospace; font-size: 20px; font-weight: 600; letter-spacing: 0.16em; color: rgba(241,245,249,0.74);
+    padding: 8px 22px; border: 1px solid rgba(52,211,153,0.38); background: rgba(6,14,24,0.72); max-width: 94%; }
+  body.portrait .fs-sub { font-size: 24px; letter-spacing: 0.1em; }
+  #capLayer { position: absolute; left: 6%; right: 6%; bottom: 9%; z-index: 30; text-align: center; pointer-events: none; font-family: "Segoe UI", Inter, Arial, sans-serif; font-weight: 800; font-size: 56px; line-height: 1.15; color: rgba(255,255,255,0.55); text-shadow: 0 3px 14px rgba(0,0,0,0.9), 0 0 3px #000; text-transform: uppercase; }
+  body.portrait #capLayer { bottom: 15%; font-size: 58px; }
+  #capLayer span.on { color: #fff; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="glCanvas"></canvas>
+  <canvas id="fxCanvas"></canvas>
+  <div class="vignette"></div><div class="grain"></div>
+  <div class="abs-tag" id="absTag">Visualização abstrata</div>
+  <div id="tagsLayer"></div>
+  <div class="pill-wrap" id="pillWrap"><div class="fern-pill" id="fernPill"></div></div>
+  <div class="fern-stat-wrap" id="statWrap"><div class="fs-eyebrow" id="fsEyebrow"></div><div class="fs-big" id="fsBig"></div><div class="fs-sub" id="fsSub"></div></div>
+  <div id="capLayer"></div>
+</div>
+<script src="./three.min.js"></script>
+<script src="./fern.js"></script>
+</body>
+</html>

@@ -136,6 +136,9 @@ REGRAS ANTI-ERRO (o QA automatico reprova o video inteiro por qualquer uma desta
 20. COMPOSICAO NATIVA EM 9:16: em `st.isPortrait` recomponha a cena (empilhe os elementos na vertical, centralize, use pelo menos 60% da altura da area segura); nunca reaproveite as coordenadas do 16:9. Nenhum orgao, objeto ou desenho pode ser cortado pela borda do quadro: tudo inteiro dentro de `st.safe`, sem grandes areas vazias.
 21. SEM SOBREPOSICAO: rotulos ficam em area livre (ao lado ou abaixo do desenho), nunca sobre orgaos, maos, setas ou outro texto; dois textos grandes nunca ocupam o mesmo lugar ao mesmo tempo (alterne no tempo).
 22. PROFUNDIDADE: cada cena mostra UMA ideia em 2 ou 3 passos visuais encadeados (origem, trajeto, efeito) com um traco/seta/marcador percorrendo o desenho, e cenas seguidas do mesmo assunto continuam o mesmo desenho em vez de reiniciar um icone parado com legenda.
+23. ESCALA E OCUPACAO DO QUADRO: o desenho principal de cada cena deve ser GRANDE: em 9:16 ocupe cerca de 75% da largura e 35% da altura da area segura (multiplique o tamanho do kit por 1.8x a 2.6x; 16:9 ~55% da largura). Meta: os desenhos cobrem pelo menos 20% do quadro em 9:16 (o demo do estilo cobre ~29%). O QA mede isso e reprova cena com muito espaco branco.
+24. RIQUEZA POR CENA: cada cena tem no minimo 4 camadas animadas: (a) CONTEXTO grande e detalhado (corpo, membro ou orgao inteiro, com gradiente, contorno e brilho); (b) o MECANISMO acontecendo (particulas, celulas ou moleculas entrando, saindo, se transformando); (c) setas ou tracos que se DESENHAM ate o alvo; (d) marcador ou rotulo curto. Nunca deixe uma cena com apenas 1 ou 2 objetos pequenos soltos.
+25. BIBLIOTECA PROPRIA DO TEMA: antes das cenas, crie funcoes de desenho reutilizaveis e detalhadas para os objetos do assunto (ex.: braco com musculo, fibra, vaso, celula, prato de comida), no mesmo estilo do kit do demo (gradiente, contorno grosso, brilho), e reuse-as em escalas e poses diferentes ao longo das cenas, em vez de linhas simples.
 
 BRIEF DO VIDEO
 Canal: {canal.get('nome') or canal.get('id') or ''}
@@ -322,6 +325,9 @@ def gerar_cena_agente(llm: Callable[..., str], estilo: dict[str, Any], roteiro: 
             log("   QA no navegador (16:9 e 9:16)...")
             rel_qa = qa(rel, total, node, env, saida_json=pasta_log / f"qa_{rodada}.json")
             problemas = list(rel_qa.get("problemas") or []) if not rel_qa.get("passou") else []
+            if problemas and rodada == max_rodadas and all("Composicao fraca" in p for p in problemas):
+                log("   AVISO: composicao ainda fraca na ultima rodada; cena aceita (revise o video).")
+                problemas = []
         if not problemas:
             shutil.copy(destino, pasta_log / "cena_aprovada.html")
             log(f"   APROVADA na rodada {rodada}.")

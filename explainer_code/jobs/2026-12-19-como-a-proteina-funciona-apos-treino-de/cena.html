@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minuto Ciência · Proteína e hipertrofia</title>
+</head>
+<body>
+<script type="module">
+import { ExplainerStage } from "/core/runtime/stage.js";
+import { TAU, clamp, lerp, smoothstep, Easing, lerpColor } from "/core/runtime/motion.js";
+
+const stage = new ExplainerStage({
+  id: "protein-hypertrophy-whiteboard", title: "Como a proteína funciona após treino de hipertrofia",
+  duration: 67.35, fps: 30, bg: "#FFFFFF",
+  chapters: [
+    { start: 0, end: 15.32, title: "A lesão" },
+    { start: 15.32, end: 30.20, title: "Reconstrução" },
+    { start: 30.20, end: 45.80, title: "Transporte" },
+    { start: 45.80, end: 67.35, title: "Crescimento" },
+  ],
+  events: [
+    { t: .4, sfx: "marker", gain: .28 }, { t: 3.2, sfx: "impact", gain: .3 },
+    { t: 5.4, sfx: "whoosh", gain: .22 }, { t: 7.6, sfx: "pop", gain: .26 },
+    { t: 10.5, sfx: "click", gain: .3 }, { t: 13.6, sfx: "marker", gain: .26 },
+    { t: 17.2, sfx: "marker", gain: .3 }, { t: 21.6, sfx: "pop", gain: .24 },
+    { t: 25.4, sfx: "click", gain: .3 }, { t: 28.3, sfx: "data_tick", gain: .24 },
+    { t: 31.5, sfx: "whoosh", gain: .26 }, { t: 35.8, sfx: "marker", gain: .28 },
+    { t: 41.5, sfx: "pop", gain: .26 }, { t: 47.4, sfx: "radar_ping", gain: .22 },
+    { t: 52.1, sfx: "chime", gain: .26 }, { t: 58.6, sfx: "marker", gain: .24 },
+    { t: 63.8, sfx: "chime", gain: .3 },
+  ],
+});
+stage.meta.bgm = "editorial_pulse";
+stage.meta.lang = "pt";
+
+const c = stage.ctx;
+const ink = "#131315", white = "#FFFFFF", cyan = "#39B7F6", salmon = "#F3B4A7";
+const green = "#247E55", violet = "#8346B5", red = "#C82B39", blue = "#0876B5", gold = "#FFCA25";
+const round = '"Arial Rounded MT Bold", "Arial Black", Arial, sans-serif';
+const pen = '"Chalkboard SE", "Comic Sans MS", "Trebuchet MS", sans-serif';
+const { sin, cos, PI } = Math;
+const ramp = (t, start, d) => smoothstep(start, start + d, t);
+
+function at(x, y, k, fn, angle = 0, alpha = 1) {
+  if (alpha <= 0 || k <= 0) return;
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.scale(k, k);
+  c.globalAlpha *= clamp(alpha);
+  fn();
+  c.restore();
+}
+
+function label(text, x, y, size, maxWidth, color = ink, family = pen, stroke = 0, role = "label") {
+  stage.drawText(text, x, y, {
+    size, maxWidth, family, weight: 700, color, role,
+    strokeColor: color, strokeWidth: stroke, align: "center", baseline: "middle",
+  });
+}
+
+function blend(x, y, u, v, ...colors) {
+  const g = c.createLinearGradient(x, y, u, v);
+  colors.forEach((col, i) => g.addColorStop(i / Math.max(1, colors.length - 1), col));
+  return g;
+}
+
+function paint(p, fill, edge, w = 4) {
+  if (fill) { c.fillStyle = fill; c.fill(p); }
+  if (edge) { c.strokeStyle = edge; c.lineWidth = Math.max(.1, w); c.stroke(p); }
+}
+const shape = (d, ...args) => paint(new Path2D(d), ...args);
+const line = (d, col = ink, w = 5) => shape(d, null, col, w);
+function oval(x, y, rx, ry, fill, edge, w, rot = 0) {
+  const p = new Path2D();
+  p.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), rot, 0, TAU);
+  paint(p, fill, edge, w);
+}
+
+function curve(x, y, a, b, h, k, u, v) {
+  return s => {
+    const r = 1 - s;
+    return [r ** 3 * x + 3 * r * r * s * a + 3 * r * s * s * h + s ** 3 * u,
+            r ** 3 * y + 3 * r * r * s * b + 3 * r * s * s * k + s ** 3 * v];
+  };
+}
+const ring = (x, y, w, h) => s => {
+  const a = TAU * (s * 1.03 - .18);
+  return [x + w * cos(a) + 2 * sin(3 * a), y + h * sin(a) - 3 * cos(a) + 3 * s];
+};
+function trace(fn, p, col = ink, w = 5, arrow = false) {
+  if (p <= 0) return;
+  const path = new Path2D();
+  path.moveTo(...fn(0));
+  const n = Math.ceil(90 * p);
+  for (let i = 1; i <= n; i++) path.lineTo(...fn(i * p / n));
+  paint(path, null, col, w);
+  if (arrow && p > .92) {
+    const [x, y] = fn(p), [a, b] = fn(p - .02);
+    at(x, y, clamp((p - .92) / .08), () => line("M-22 -12 Q-13 -4 0 0 L-21 13", col, w), Math.atan2(y - b, x - a));
+  }
+}
+
+function frame(st, zoom, dx, dy, draw) {
+  st.useCamera({ zoom, x: -dx / zoom, y: -dy / zoom }, draw);
+}
+
+let writing;
+function markerHand() {
+  c.save();
+  c.shadowOffsetY = 6; c.shadowOffsetX = 2; c.shadowBlur = 10; c.shadowColor = "#00000030";
+  shape("M0 0 L46 -26 L70 20 L24 46Z", blend(0, -20, 60, 40, "#F3C79A", "#D98A52"), "#9C5E2E", 2);
+  c.shadowColor = "transparent";
+  c.restore();
+  shape("M58 -30 Q76 -40 92 -30 L140 10 Q148 20 138 28 L96 60 Q86 68 76 58 L30 18Z",
+    blend(60, -20, 130, 50, "#1E1D24", "#0D0B10", "#2A2832"), "#060507", 2);
+  shape("M118 -12 L148 10 L140 28 L110 6Z", "#17161B");
+  oval(145, 19, 7, 9, "#0A0A0C");
+}
+
+function write(fn, t, start, d, col = ink, w = 5, arrow = false, size = 1, angle = 0) {
+  const p = ramp(t, start, d);
+  trace(fn, p, col, w, arrow);
+  if (t < start - .3 || t > start + d + .34) return;
+  const [x, y] = fn(p);
+  const tip = c.getTransform().transformPoint(new DOMPoint(x, y));
+  const lift = 1 - ramp(t, start - .3, .3) + ramp(t, start + d, .34);
+  writing = () => at(lerp(tip.x, stage.W + 40, lift), lerp(tip.y, tip.y + 24, lift), size * (stage.isPortrait ? .82 : .95),
+    markerHand, angle + .03 * sin(10 * t));
+}
+
+function bead(x, y, r, light, mid, dark) {
+  r = Math.max(.3, r);
+  const g = c.createRadialGradient(x - r * .3, y - r * .4, Math.max(.1, r * .05), x, y, r);
+  g.addColorStop(0, light); g.addColorStop(.55, mid); g.addColorStop(1, dark);
+  oval(x, y, r, r, g, dark, Math.max(1, r * .08));
+  oval(x - .3 * r, y - .4 * r, .22 * r, .13 * r, "#FFFFFFBD", null, 0, -.5);
+}
+const aminoAcid = (x, y, r) => bead(x, y, r, "#FFF2AE", gold, "#B5780A");
+
+function title(st, main, sub, color, t, delay = 0) {
+  const s = st.safe, p = st.isPortrait;
+  const cx = (s.left + s.right) / 2, topY = s.top + (p ? 76 : 58);
+  const k = 1 + .045 * sin(PI * clamp((t - delay) / .35));
+  at(cx, topY, k, () => label(main, 0, 0, p ? 58 : 54, s.w - 60, ink, round, 1, "title"));
+  if (sub) at(cx, topY + (p ? 68 : 56), 1, () => label(sub, 0, 0, p ? 34 : 30, s.w - 70, color, pen, 0, "label"));
+}
+
+function mark(st, t, delay) {
+  const s = st.safe, p = st.isPortrait;
+  const k = Easing.easeOutBack(clamp((t - delay) / .4));
+  at(p ? s.right - 64 : s.right - 70, s.bottom - 62, k, () => label("?", 0, 0, 70, 90, red, round, 1, "label"));
+}
+
+// ---- muscle fiber bundle: squiggly strands, red tear gap, thickness grows ----
+function muscleBundle(cx, cy, scale, len, n, amp, width, tearP, thick, t) {
+  at(cx, cy, scale, () => {
+    for (let i = 0; i < n; i++) {
+      const y0 = (i - (n - 1) / 2) * 32;
+      const w = width + thick * 5;
+      const phase = t * 1.1 + i * .55;
+      const path = new Path2D();
+      const steps = 44;
+      for (let s = 0; s <= steps; s++) {
+        const x = -len / 2 + len * s / steps;
+        let yy = y0 + amp * sin(x * .022 + phase);
+        const gap = 64 * tearP;
+        if (tearP > .02 && Math.abs(x) < gap / 2) {
+          const g = 1 - Math.abs(x) / (gap / 2);
+          yy += (i % 2 ? 1 : -1) * 20 * g * tearP;
+        }
+        s === 0 ? path.moveTo(x, yy) : path.lineTo(x, yy);
+      }
+      paint(path, null, "#B5665A", w + 4);
+      paint(path, null, salmon, w);
+    }
+    if (tearP > .04) {
+      c.save();
+      c.globalAlpha *= clamp(tearP);
+      line("M-10 -62 L14 -34 L-8 -6 L16 22 L-6 50 L12 70", red, 7);
+      c.restore();
+    }
+  });
+}
+
+// ---- digestive icon: stomach + chain of protein blocks breaking into beads ----
+function proteinChain(cx, cy, scale, breakP) {
+  at(cx, cy, scale, () => {
+    for (let i = 0; i < 4; i++) {
+      const spread = lerp(44, 150, breakP);
+      const x = (i - 1.5) * spread;
+      const col = lerpColor(blue, gold, clamp(breakP));
+      if (breakP < .55) {
+        shape(`M${x - 18} -18 H${x + 18} V18 H${x - 18}Z`, col, "#064E7A", 2);
+      } else {
+        bead(x, 0, 19, "#FFF2AE", col, "#B5780A");
+      }
+    }
+    if (breakP < .9) line(`M-96 0 H96`, "#06507A77", 4);
+  });
+}
+
+function digestiveIcon(cx, cy, scale, t) {
+  at(cx, cy, scale, () => {
+    oval(0, 0, 92, 72, blend(0, -60, 0, 60, "#FFE4D4", salmon), "#B5665A", 6);
+    const coilPts = [];
+    for (let i = 0; i <= 60; i++) {
+      const a = i / 60 * TAU * 2.2 + t * .3;
+      coilPts.push([120 + 20 * cos(a) + i * 1.1, 10 * sin(a)]);
+    }
+    const p = new Path2D();
+    p.moveTo(...coilPts[0]);
+    coilPts.forEach(pt => p.lineTo(...pt));
+    paint(p, null, "#D06D70", 10);
+    label("Digestão", 0, 0, 24, 150, "#7A3A2C", pen, 0);
+  });
+}
+
+// ---- blood vessel path with amino-acid beads travelling ----
+function vesselPath(fn, t, progress, speedup) {
+  trace(fn, 1, "#C9433E33", 22);
+  trace(fn, 1, "#E8807B", 6);
+  for (let i = 0; i < 5; i++) {
+    const u = ((t * (speedup || .32) + i / 5) % 1);
+    if (u > progress) continue;
+    const [x, y] = fn(u);
+    aminoAcid(x, y, 12 + 3 * sin(t * 3 + i));
+  }
+}
+
+// ---- growth bars: repeated training cycles ----
+function growthBars(cx, cy, scale, t, revealP) {
+  at(cx, cy, scale, () => {
+    const vals = [40, 58, 80, 108];
+    for (let i = 0; i < 4; i++) {
+      const p = clamp((revealP - i * .18) / .5);
+      const h = vals[i] * Easing.easeOutBack(p);
+      const x = i * 64 - 96;
+      shape(`M${x - 22} 0 H${x + 22} V${-h} H${x - 22}Z`,
+        blend(x, -h, x, 0, green, "#1B5C43"), "#123E2F", 3);
+    }
+    line("M-130 2 H130", ink, 4);
+  });
+}
+
+// ===================== SCENES =====================
+
+function sceneTear(t, st) {
+  const p = st.isPortrait, s = st.safe;
+  title(st, "O dano vem primeiro", "Fibra muscular ferida", red, t);
+  const tearP = ramp(t, .9, 2.0);
+  const cx = (s.left + s.right) / 2, cy = p ? s.top + s.h * .56 : s.top + s.h * .6;
+  muscleBundle(cx, cy, p ? .92 : 1, p ? 560 : 640, 5, 13, 9, tearP, 0, t);
+  write(curve(cx - 60, cy - 110, cx, cy - 150, cx + 70, cy - 120, cx + 90, cy - 70), t, .45, 1.3, ink, 6, true);
+  if (tearP > .3) at(cx, cy + (p ? 150 : 120), 1, () => label("Microlesão", 0, 0, p ? 34 : 32, 260, red, pen));
+}
+
+function sceneMicro(t, st) {
+  const u = t - 4.83, p = st.isPortrait, s = st.safe;
+  title(st, "Treino = microlesões", "Estresse mecânico real", red, t);
+  const cx = (s.left + s.right) / 2, cy = p ? s.top + s.h * .58 : s.top + s.h * .62;
+  const shake = 4 * sin(u * 16);
+  at(shake, 0, 1, () => muscleBundle(cx, cy, p ? .92 : 1, p ? 560 : 640, 5, 13, 9, .55 + .25 * sin(u * 5), 0, t));
+  const bx = cx, by = cy - (p ? 190 : 160);
+  at(bx, by, 1, () => {
+    line("M-70 0 H70", ink, 10);
+    oval(-70, 0, 16, 16, "#5A5A5E");
+    oval(70, 0, 16, 16, "#5A5A5E");
+  });
+  at(bx, by, 1 + .02 * sin(u * 20), () => label("", 0, 0, 1, 1));
+}
+
+function sceneQuestion1(t, st) {
+  const u = t - 8.96, p = st.isPortrait, s = st.safe;
+  title(st, "O corpo responde?", "Começa o reparo", violet, t);
+  const cx = (s.left + s.right) / 2, cy = p ? s.top + s.h * .55 : s.top + s.h * .6;
+  muscleBundle(cx, cy, p ? .9 : .98, p ? 540 : 620, 5, 13, 9, .85, 0, t);
+  const arrive = ramp(u, .6, 3.5);
+  for (let i = 0; i < 6; i++) {
+    const a = i * TAU / 6 + u * .6;
+    const r = lerp(220, 60, arrive);
+    const x = cx + r * cos(a), y = cy + r * .5 * sin(a) - 10;
+    at(x, y, arrive, () => oval(0, 0, 10, 10, "#9ED6B4", green, 2));
+  }
+  mark(st, t, 3.9);
+}
+
+function sceneRebuild(t, st) {
+  const u = t - 15.32, p = st.isPortrait, s = st.safe;
+  title(st, "Reconstrução começa", "O corpo costura a fibra", green, t);
+  const cx = (s.left + s.right) / 2, cy = p ? s.top + s.h * .56 : s.top + s.h * .6;
+  const tearP = lerp(.85, .15, ramp(u, .3, 3.3));
+  muscleBundle(cx, cy, p ? .9 : .98, p ? 540 : 620, 5, 13, 9, tearP, .2 * ramp(u, .3, 3.3), t);
+  write(curve(cx - 30, cy, cx - 6, cy + 24, cx + 8, cy - 22, cx + 30, cy), u, .4, 2.6, green, 6, false);
+}
+
+function sceneProtein(t, st) {
+  const u = t - 19.66, p = st.isPortrait, s = st.safe;
+  title(st, "Precisa de proteína", "O material da reconstrução", blue, t);
+  const cx = (s.left + s.right) / 2, cy = p ? s.top + s.h * .38 : s.top + s.h * .4;
+  proteinChain(cx, cy, p ? 1 : 1.15, 0);
+  const fcx = cx, fcy = p ? s.top + s.h * .74 : s.top + s.h * .78;
+  muscleBundle(fcx, fcy, p ? .62 : .7, p ? 480 : 540, 4, 10, 8, .25, .15, t);
+  const feed = ramp(u, 1.2, 2.6);
+  trace(curve(cx, cy + 40, cx, cy + 90, fcx, fcy - 90, fcx, fcy - 40), feed, blue, 5, true);
+}
+
+function sceneQuestion2(t, st) {
+  const u = t - 24.05, p = st.isPortrait, s = st.safe;
+  title(st, "Proteína vira aminoácidos", "Mas para onde vão?", blue, t);
+  const cx = p ? s.left + s.w * .5 : s.left + s.w * .32, cy = p ? s.top + s.h * .4 : s.top + s.h * .5;
+  const breakP = ramp(u, .6, 3.2);
+  digestiveIcon(cx, cy, p ? .9 : 1, t);
+  at(cx, cy + (p ? 130 : 150), 1, () => proteinChain(0, 0, p ? .7 : .8, breakP));
+  mark(st, t, 4.6);
+}
+
+function sceneTravel(t, st) {
+  const u = t - 30.20, p = st.isPortrait, s = st.safe;
+  title(st, "Viagem pelo sangue", "Até o músculo lesionado", red, t);
+  const progress = ramp(u, .1, 2.4);
+  const path = p
+    ? curve(s.left + s.w * .5, s.top + 90, s.left + s.w * .2, s.top + s.h * .4, s.left + s.w * .8, s.top + s.h * .62, s.left + s.w * .5, s.top + s.h * .86)
+    : curve(s.left + 90, s.top + s.h * .4, s.left + s.w * .4, s.top + s.h * .1, s.left + s.w * .6, s.top + s.h * .9, s.right - 90, s.top + s.h * .55);
+  vesselPath(path, t, progress, .4);
+  at(...path(0), 1, () => aminoAcid(0, 0, 20));
+  at(...path(1), 1, () => muscleBundle(0, 0, .35, 300, 3, 10, 8, .5, .2, t));
+}
+
+function sceneQuestion3(t, st) {
+  const u = t - 33.68, p = st.isPortrait, s = st.safe;
+  title(st, "Reparo fibra a fibra", "O que muda agora?", green, t);
+  const cx = (s.left + s.right) / 2, cy = p ? s.top + s.h * .55 : s.top + s.h * .6;
+  const thick = ramp(u, .6, 4.2);
+  muscleBundle(cx, cy, p ? .92 : 1, p ? 560 : 640, 5, 11, 9, lerp(.4, 0, thick), thick * .6, t);
+  for (let i = 0; i < 4; i++) {
+    const a = ramp(u, .9 + i * .5, .5);
+    const x = cx + lerp(-180, 0, a) + i * 30 - 45, y = cy - 50;
+    at(x, y, a, () => aminoAcid(0, 0, 11));
+  }
+  mark(st, t, 4.6);
+}
+
+function sceneThicker(t, st) {
+  const u = t - 39.92, p = st.isPortrait, s = st.safe;
+  title(st, "Fibras mais grossas", "E mais resistentes", green, t);
+  const cx = (s.left + s.right) / 2, cy = p ? s.top + s.h * .56 : s.top + s.h * .6;
+  const thick = ramp(u, .3, 3.0);
+  muscleBundle(cx, cy, p ? .92 : 1, p ? 560 : 640, 5, 10, 9, 0, thick, t);
+  const k = Easing.easeOutBack(clamp((u - 2.3) / .8));
+  at(cx, cy + (p ? 150 : 130), k, () => label("+força", 0, 0, p ? 40 : 38, 220, green, round, 1));
+}
+
+function sceneRepeat(t, st) {
+  const u = t - 45.80, p = st.isPortrait, s = st.safe;
+  title(st, "Repete a cada treino", "O ciclo gera crescimento", green, t);
+  const cx = (s.left + s.right) / 2, cy = p ? s.top + s.h * .58 : s.top + s.h * .62;
+  growthBars(cx, cy, p ? .9 : 1, t, ramp(u, .3, 3.4));
+  trace(ring(cx, cy - (p ? 220 : 190), 90, 30), ramp(u, .5, 1.5), ink, 5, true);
+}
+
+function sceneAfterWorkout(t, st) {
+  const u = t - 50.12, p = st.isPortrait, s = st.safe;
+  title(st, "Proteína pós-treino ajuda", "Recuperação e ganho muscular", blue, t);
+  const cx = (s.left + s.right) / 2, cy = p ? s.top + s.h * .55 : s.top + s.h * .6;
+  const k = ramp(u, .3, 1.8);
+  at(cx - (p ? 0 : 150), cy - (p ? 150 : 0), 1, () => {
+    oval(0, 0, 70, 70, "#FFFFFF", ink, 6);
+    line("M0 0 L0 -40 M0 0 L30 15", ink, 7);
+  });
+  at(cx + (p ? 0 : 150), cy + (p ? 160 : 0), k, () => aminoAcid(0, 0, 36));
+  const check = Easing.easeOutBack(clamp((u - 2.5) / 1.2));
+  at(cx, cy + (p ? -0 : -0), check, () => label("✓", 0, p ? 260 : 220, 60, 80, green, round, 1));
+}
+
+function sceneFinal(t, st) {
+  const u = t - 54.80, p = st.isPortrait, s = st.safe;
+  const cx = (s.left + s.right) / 2;
+  const cy1 = p ? s.top + s.h * .4 : s.top + s.h * .52;
+  const showText = u < 9.6;
+  if (showText) title(st, "Dano vira força", "Reparo constante = crescimento", green, t);
+  muscleBundle(cx - (p ? 0 : 160), cy1 + (p ? -70 : 0), p ? .55 : .62, p ? 420 : 460, 4, 9, 7, 0, .1, t);
+  muscleBundle(cx + (p ? 0 : 160), cy1 + (p ? 110 : 0), p ? .55 : .62, p ? 420 : 460, 4, 9, 7, 0, 1.1, t);
+  if (u > 1.5 && u < 9.6) {
+    const q = Easing.easeOutBack(clamp((u - 1.6) / .6));
+    at(cx, cy1 + (p ? 260 : 170), q, () => label("Proteína logo após?", 0, 0, p ? 34 : 32, s.w - 80, red, pen));
+  }
+  if (u > 4.0 && u < 9.6) {
+    const q2 = Easing.easeOutBack(clamp((u - 4.1) / .6));
+    at(cx, cy1 + (p ? 310 : 215), q2, () => label("Siga Minuto Ciência", 0, 0, p ? 46 : 42, s.w - 60, ink, round, 1));
+  }
+  // quiet background motion after 64.85s (u > 10.05): keep only subtle fiber flutter, no text
+}
+
+stage.start((t, st) => {
+  c.save();
+  c.fillStyle = white;
+  c.fillRect(0, 0, st.W, st.H);
+  c.lineJoin = "round";
+  c.lineCap = "round";
+  writing = null;
+
+  const breathe = { zoom: 1.012 + .006 * sin(t * 1.7), x: 3 * sin(t * .9), y: 2 * cos(t * .8) };
+  st.useCamera(breathe, () => {
+    if (t < 4.83) sceneTear(t, st);
+    else if (t < 8.96) sceneMicro(t, st);
+    else if (t < 15.32) sceneQuestion1(t, st);
+    else if (t < 19.66) sceneRebuild(t, st);
+    else if (t < 24.05) sceneProtein(t, st);
+    else if (t < 30.20) sceneQuestion2(t, st);
+    else if (t < 33.68) sceneTravel(t, st);
+    else if (t < 39.92) sceneQuestion3(t, st);
+    else if (t < 45.80) sceneThicker(t, st);
+    else if (t < 50.12) sceneRepeat(t, st);
+    else if (t < 54.80) sceneAfterWorkout(t, st);
+    else sceneFinal(t, st);
+  });
+
+  if (writing) writing();
+  c.restore();
+});
+</script>
+</body>
+</html>

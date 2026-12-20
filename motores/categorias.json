@@ -8,7 +8,8 @@
       "recommended_engines": [
         "classico",
         "character_2_5d",
-        "stickman"
+        "stickman",
+        "fern_3d"
       ],
       "description": "Fatos surpreendentes, perguntas específicas e descobertas verificáveis sobre o mundo.",
       "editorial_profile": {
@@ -34,7 +35,8 @@
       "icon": "🏺",
       "recommended_engines": [
         "classico",
-        "character_2_5d"
+        "character_2_5d",
+        "fern_3d"
       ],
       "description": "Histórias antigas, civilizações, descobertas arqueológicas, personagens históricos e acontecimentos documentados.",
       "editorial_profile": {
@@ -217,7 +219,8 @@
       "icon": "📊",
       "recommended_engines": [
         "broadcast_news",
-        "classico"
+        "classico",
+        "fern_3d"
       ],
       "description": "Conceitos econômicos, tributos, negócios, meios de pagamento e impactos na vida cotidiana.",
       "editorial_profile": {
@@ -269,7 +272,8 @@
       "icon": "🎥",
       "recommended_engines": [
         "broadcast_news",
-        "classico"
+        "classico",
+        "fern_3d"
       ],
       "description": "Narrativas documentais sobre processos, lugares, acontecimentos e temas de relevância pública.",
       "editorial_profile": {
@@ -348,7 +352,8 @@
       "recommended_engines": [
         "blueprint",
         "isometric",
-        "broadcast_news"
+        "broadcast_news",
+        "fern_3d"
       ],
       "description": "Produtos, sistemas digitais, infraestrutura, inteligência artificial e tendências tecnológicas.",
       "editorial_profile": {

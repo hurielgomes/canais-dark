@@ -318,6 +318,45 @@
       "adapter": "motores.adapters.explainer_code:ExplainerCodeEngine",
       "supports_independent_deliverables": true,
       "icon": "📌"
+    },
+    {
+      "id": "fern_3d",
+      "name": "Fern 3D Documentário",
+      "status": "active",
+      "entrypoint": "criar_fern.py",
+      "description": "Documentário investigativo em 3D no estilo do canal Fern: mergulho de satélite noturno, corte arquitetônico 3D com camadas animadas, mural de arquivo com papel rasgado, POV em primeira pessoa, grafo de passos e número gigante. O MyHub escreve só o JSON de direção (sem HTML, sem QA que recusa); o runtime Three.js é fixo e testado. Qualquer tema, 16:9 e 9:16.",
+      "recommended_categories": [
+        "documentario",
+        "historia",
+        "curiosidades",
+        "tecnologia",
+        "economia"
+      ],
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "features": [
+        "roteiro_e_direcao_em_json_pelo_myhub",
+        "runtime_threejs_fixo",
+        "satelite_esri_noturno",
+        "fotos_wikimedia_licenca_livre",
+        "6_ambientes_3d",
+        "pov_primeira_pessoa",
+        "contador_sincronizado_com_a_fala",
+        "trilha_dark_procedural",
+        "auditoria_visual_antes_do_render",
+        "dual_aspect"
+      ],
+      "limitations": [
+        "Exige Playwright (pip install playwright), Pillow, NumPy, FFmpeg e Chrome/Edge/Chromium.",
+        "Render WebGL: usa a GPU se houver; sem GPU cai em software (bem mais lento).",
+        "Satélite e fotos precisam de internet; offline o vídeo sai com mapa procedural e cartões de dossiê.",
+        "Fatos de crimes reais: confira os itens de 'fatos_a_conferir' e os créditos das fotos antes de publicar."
+      ],
+      "adapter": "motores.adapters.fern_3d:Fern3DEngine",
+      "supports_independent_deliverables": true,
+      "icon": "🕵️"
     }
   ]
 }

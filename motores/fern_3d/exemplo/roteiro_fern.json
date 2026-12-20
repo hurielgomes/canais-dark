@@ -1,0 +1,137 @@
+{
+  "cenas": [
+    {
+      "tipo": "satelite",
+      "narracao": "Dois andares abaixo das ruas de Antuérpia, existe um cofre projetado para ser impossível de arrombar.",
+      "rotulo": "CENTRO DE DIAMANTES · ANTUÉRPIA"
+    },
+    {
+      "tipo": "pilula",
+      "narracao": "Impossível de roubar.",
+      "texto": "impossível de roubar"
+    },
+    {
+      "tipo": "corte3d",
+      "ambiente": "cofre",
+      "narracao": "Sensores infravermelhos, radar, um campo magnético e cem milhões de combinações possíveis.",
+      "camadas": [
+        {
+          "visual": "laser",
+          "rotulo": "01 · SENSORES INFRAVERMELHOS",
+          "gatilho": "infravermelhos"
+        },
+        {
+          "visual": "radar",
+          "rotulo": "02 · RADAR",
+          "gatilho": "radar"
+        },
+        {
+          "visual": "campo",
+          "rotulo": "03 · CAMPO MAGNÉTICO",
+          "gatilho": "campo magnético"
+        },
+        {
+          "visual": "contador",
+          "rotulo": "04 · {n} COMBINAÇÕES",
+          "gatilho": "cem milhões",
+          "valor": 100000000
+        }
+      ]
+    },
+    {
+      "tipo": "colagem",
+      "narracao": "Mas num fim de semana de fevereiro de 2003, um homem, Leonardo Notarbartolo, entrou lá.",
+      "cartoes": [
+        {
+          "legenda": "FEVEREIRO DE 2003",
+          "busca": "Antwerp diamond district street",
+          "gatilho": "fevereiro"
+        },
+        {
+          "legenda": "COFRE SUBTERRÂNEO",
+          "busca": "bank vault steel door",
+          "gatilho": "cofre"
+        }
+      ],
+      "sujeito": {
+        "rotulo": "LEONARDO NOTARBARTOLO",
+        "codigo": "ARQUIVO #03-ANT",
+        "gatilho": "Leonardo"
+      }
+    },
+    {
+      "tipo": "pov",
+      "narracao": "Ele atravessou cada camada de segurança andando.",
+      "ambiente": "cofre"
+    },
+    {
+      "tipo": "nos",
+      "narracao": "Sem explosivos. Só laquê nos sensores, fita preta sobre os feixes de luz e uma chave roubada.",
+      "sujeito": "Notarbartolo",
+      "titulo_topo": "SEM EXPLOSIVOS · PURA ENGENHARIA SOCIAL",
+      "passos": [
+        {
+          "icone": "spray",
+          "titulo": "LAQUÊ",
+          "sub": "Cegou o infravermelho",
+          "status": "BURLADO",
+          "gatilho": "laquê"
+        },
+        {
+          "icone": "tape",
+          "titulo": "FITA PRETA",
+          "sub": "Bloqueou os feixes",
+          "status": "BURLADO",
+          "gatilho": "fita"
+        },
+        {
+          "icone": "key",
+          "titulo": "CHAVE ROUBADA",
+          "sub": "Abriu a fechadura",
+          "status": "BURLADO",
+          "gatilho": "chave"
+        }
+      ]
+    },
+    {
+      "tipo": "estatistica",
+      "narracao": "Na segunda-feira, cem milhões de dólares em diamantes tinham sumido.",
+      "sobretitulo": "CENTRO DE DIAMANTES · FEV 2003",
+      "valor": 100000000,
+      "prefixo": "US$ ",
+      "legenda": "109 DE 160 COFRES ESVAZIADOS",
+      "gatilho": "cem milhões"
+    },
+    {
+      "tipo": "pilula",
+      "narracao": "Sem um único alarme.",
+      "texto": "sem um único alarme."
+    }
+  ],
+  "titulo": "O roubo de 100 milhões de dólares no cofre mais seguro do mundo",
+  "titulos_alternativos": [
+    "Como ladrões atravessaram 4 camadas de segurança sem alarme"
+  ],
+  "descricao": "Em fevereiro de 2003, o Centro de Diamantes de Antuérpia foi esvaziado sem que nenhum alarme disparasse. Fonte: cobertura jornalística e processo judicial.",
+  "tags": [
+    "roubo",
+    "antuérpia",
+    "diamantes",
+    "documentário"
+  ],
+  "gancho_texto": "O cofre impossível de roubar",
+  "texto_miniatura": "SEM ALARME",
+  "local": {
+    "nome": "Antuérpia, Bélgica",
+    "lat": 51.2144,
+    "lon": 4.4184,
+    "zoom": 13
+  },
+  "ambiente": "cofre",
+  "sujeito": "Notarbartolo",
+  "fatos_a_conferir": [
+    "Data do roubo: fevereiro de 2003",
+    "Valor estimado: 100 milhões de dólares",
+    "109 de 160 cofres esvaziados"
+  ]
+}

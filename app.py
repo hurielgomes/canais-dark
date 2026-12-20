@@ -75,6 +75,7 @@ def novo_job(canal, tema, opc):
             "motor": motor, "categoria": categoria,
             "estilo": str(opc.get("estilo") or "magnates-corkboard") if motor == "explainer_code" else str(opc.get("estilo") or ""),
             "diretor": str(opc.get("diretor") or "agente") if motor == "explainer_code" else str(opc.get("diretor") or ""),
+            "ambiente": str(opc.get("ambiente") or "auto") if motor == "fern_3d" else "",
             "formatos": opc.get("formatos") or "16x9,9x16",
             "duracao": int(opc.get("duracao") or 0),
             "entrega_format": str(opc.get("entrega_format") or (str(opc.get("formatos") or "").split(",")[0] if opc.get("formatos") else "")),

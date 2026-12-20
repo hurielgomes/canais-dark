@@ -1,0 +1,174 @@
+{
+  "titulo": "Como caiu o regime de Hitler: o cerco final de Berlim",
+  "descricao": "Em abril de 1945, o avanço soviético cerca Berlim e o poder nazista entra em colapso. A reconstrução acompanha fatos documentados até a rendição alemã, sem tratar a história como mistério. Fontes: Museu Memorial do Holocausto dos Estados Unidos, Museu Histórico Alemão e registros públicos da rendição.",
+  "tags": [
+    "história",
+    "Segunda Guerra Mundial",
+    "Berlim",
+    "Hitler",
+    "regime nazista",
+    "documentário histórico"
+  ],
+  "titulos_alternativos": [
+    "Os últimos dias do poder nazista em Berlim",
+    "Berlim cercada: a queda do regime de Hitler"
+  ],
+  "gancho_texto": "O cerco já fechou.",
+  "texto_miniatura": "BERLIM CERCADA",
+  "prompt_miniatura": "",
+  "local": {
+    "nome": "Berlim, Alemanha",
+    "lat": 52.52,
+    "lon": 13.405,
+    "zoom": 12
+  },
+  "ambiente": "bunker",
+  "fatos_a_conferir": [
+    "Datas: abril de 1945; 30 de abril; 2, 7 e 8 de maio de 1945.",
+    "Nome: Adolf Hitler; verificar a data e o registro histórico de sua morte por suicídio.",
+    "Confirmar a cronologia da rendição de Berlim em 2 de maio e da rendição alemã assinada em 7 de maio, em vigor a partir de 8 de maio de 1945.",
+    "Confirmar o avanço das forças soviéticas até o centro de Berlim e a Chancelaria.",
+    "Rendição assinada em Reims em 7 de maio e ratificada em Berlim; confirme local e datas."
+  ],
+  "cenas": [
+    {
+      "tipo": "satelite",
+      "narracao": "Em abril de mil novecentos e quarenta e cinco, Berlim está cercada. O governo nazista ainda ocupa o centro.",
+      "ambiente": "bunker",
+      "rotulo": "BERLIM · ALEMANHA"
+    },
+    {
+      "tipo": "pilula",
+      "narracao": "O cerco já fechou.",
+      "ambiente": "bunker",
+      "texto": "O cerco já fechou."
+    },
+    {
+      "tipo": "corte3d",
+      "narracao": "Sob a Chancelaria, o bunker reúne salas de comando e alojamentos. Acima, as forças soviéticas avançam pela capital. A defesa alemã perde terreno; ordens continuam, mas já não alteram o resultado.",
+      "ambiente": "bunker",
+      "camadas": [
+        {
+          "visual": "radar",
+          "rotulo": "PLANTA DO BUNKER",
+          "gatilho": "bunker"
+        },
+        {
+          "visual": "campo",
+          "rotulo": "SALAS DE COMANDO",
+          "gatilho": "salas de comando"
+        },
+        {
+          "visual": "laser",
+          "rotulo": "AVANÇO SOVIÉTICO",
+          "gatilho": "forças soviéticas"
+        }
+      ]
+    },
+    {
+      "tipo": "colagem",
+      "narracao": "Em abril, os soviéticos chegam ao coração de Berlim. Hitler permanece no bunker. A liderança tenta manter uma cadeia de comando que se desfaz.",
+      "ambiente": "bunker",
+      "cartoes": [
+        {
+          "legenda": "BERLIM EM RUÍNAS",
+          "busca": "Battle of Berlin 1945",
+          "gatilho": "coração de Berlim"
+        },
+        {
+          "legenda": "O BUNKER",
+          "busca": "Fuhrerbunker",
+          "gatilho": "bunker"
+        },
+        {
+          "legenda": "RENDIÇÃO ALEMÃ",
+          "busca": "German Instrument of Surrender",
+          "gatilho": "cadeia de comando"
+        }
+      ],
+      "sujeito": {
+        "rotulo": "ADOLF HITLER",
+        "codigo": "ARQUIVO · BERLIM",
+        "gatilho": "Hitler",
+        "historico": true,
+        "busca": "Adolf Hitler"
+      }
+    },
+    {
+      "tipo": "foto",
+      "narracao": "Os combates chegam às ruas da capital, e a cidade vira campo de batalha.",
+      "busca": "Battle of Berlin 1945",
+      "legenda": "BERLIM · ABRIL DE 1945",
+      "gatilho": "ruas",
+      "ambiente": "bunker"
+    },
+    {
+      "tipo": "pov",
+      "narracao": "As tropas soviéticas avançam até a Chancelaria. O centro do poder está a poucos passos.",
+      "ambiente": "bunker"
+    },
+    {
+      "tipo": "nos",
+      "narracao": "Em trinta de abril, Hitler morre por suicídio. Em dois de maio, Berlim se rende. Em sete de maio, representantes alemães assinam a rendição, que entra em vigor no dia seguinte.",
+      "ambiente": "bunker",
+      "sujeito_no": "Hitler",
+      "titulo_topo": "O COLAPSO EM QUATRO DATAS",
+      "passos": [
+        {
+          "icone": "truck",
+          "titulo": "AVANÇO SOVIÉTICO",
+          "sub": "Berlim cercada",
+          "status": "AVANÇO",
+          "gatilho": "forças soviéticas"
+        },
+        {
+          "icone": "person",
+          "titulo": "MORTE DE HITLER",
+          "sub": "30 de abril",
+          "status": "FATO",
+          "gatilho": "morre por suicídio"
+        },
+        {
+          "icone": "building",
+          "titulo": "BERLIM SE RENDE",
+          "sub": "2 de maio",
+          "status": "RENDIÇÃO",
+          "gatilho": "Berlim se rende"
+        },
+        {
+          "icone": "doc",
+          "titulo": "RENDIÇÃO ALEMÃ",
+          "sub": "Assinada em 7 de maio",
+          "status": "EM VIGOR NO",
+          "gatilho": "assinam a rendição"
+        }
+      ]
+    },
+    {
+      "tipo": "foto",
+      "narracao": "A rendição incondicional foi assinada em Reims, na França, e depois ratificada em Berlim.",
+      "busca": "German Instrument of Surrender",
+      "legenda": "REIMS · 7 DE MAIO DE 1945",
+      "gatilho": "Reims",
+      "ambiente": "bunker"
+    },
+    {
+      "tipo": "estatistica",
+      "narracao": "Em mil novecentos e quarenta e cinco, o regime nazista cai. Na Europa, a guerra termina.",
+      "ambiente": "bunker",
+      "sobretitulo": "O FIM NA EUROPA",
+      "legenda": "O ANO DA DERROTA",
+      "gatilho": "mil novecentos e quarenta e cinco",
+      "valor": 1945.0,
+      "prefixo": "",
+      "sufixo": ""
+    },
+    {
+      "tipo": "pilula",
+      "narracao": "O poder caiu. As consequências permaneceram.",
+      "ambiente": "bunker",
+      "texto": "O poder caiu. As consequências permaneceram."
+    }
+  ],
+  "sujeito": "Hitler"
+}
