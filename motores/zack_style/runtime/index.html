@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Zack Style 3D runtime</title>
+<style>
+  @font-face { font-family: "ZackCap"; src: url("./fonts/Arimo-Regular.ttf") format("truetype"); font-weight: 400 900; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: var(--W, 1080px); height: var(--H, 1920px); overflow: hidden; background: #000; }
+  #stage { position: relative; overflow: hidden; background: #000; width: 1080px; height: 1920px; }
+  #world { position: absolute; inset: 0; will-change: transform, filter; transform-origin: 50% 50%; }
+  #sky { position: absolute; inset: 0; }
+  #gl { position: absolute; inset: 0; display: block; }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  #vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 62%, rgba(10,14,24,0.34) 100%); }
+  #cap { position: absolute; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; z-index: 30;
+    font-family: "ZackCap", Arial, "Liberation Sans", Helvetica, sans-serif; font-weight: 700; color: #fff; line-height: 1.13;
+    text-shadow: 0 0 0.09em rgba(0,0,0,.95), 0 0.04em 0.16em rgba(0,0,0,.85), 0 0 0.35em rgba(0,0,0,.55); -webkit-text-stroke: 0.02em rgba(0,0,0,.55);
+    text-wrap: balance; opacity: 0; }
+  #cta { position: absolute; left: 50%; transform: translateX(-50%); z-index: 31; background: #fff; color: #141414; border-radius: 999px; opacity: 0;
+    font-family: "ZackCap", Arial, "Liberation Sans", sans-serif; font-weight: 700; box-shadow: 0 8px 28px rgba(0,0,0,.35); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="world"><div id="sky"></div><canvas id="gl"></canvas><div id="vig"></div><div id="flash"></div></div>
+  <div id="cap"></div><div id="cta"></div>
+</div>
+<script src="./three.min.js"></script>
+<script src="./zack.js"></script>
+</body>
+</html>

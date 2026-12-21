@@ -1,0 +1,30 @@
+{
+  "id": "town_3d",
+  "name": "Town 3D · Cidade Roblox",
+  "status": "active",
+  "entrypoint": "criar_town.py",
+  "description": "Short animado em 3D estilo Roblox: uma cidadezinha de blocos, um personagem que anda e UMA regra (\"Nesta cidade, ninguém pode...\") que entorta tudo. Qualquer tema vira regra + escada de consequências + virada final. O MyHub escreve só o JSON (sem HTML, sem QA que recusa); o runtime Three.js é fixo e testado. Formato \"In This Town\" de @zeshflow.",
+  "recommended_categories": ["humor", "curiosidades", "what_if", "economia", "como_funciona", "politica_institucional"],
+  "formats": ["9x16", "16x9"],
+  "features": [
+    "roteiro_e_direcao_em_json_pelo_myhub",
+    "runtime_threejs_fixo",
+    "cidade_de_blocos_com_contorno_de_tinta",
+    "personagem_andando_com_camera_de_seguir",
+    "minimapa_e_selo_da_regra_fixos",
+    "objetos_pipocam_na_palavra_do_gatilho",
+    "legendas_palavra_a_palavra",
+    "efeitos_sonoros_por_codigo",
+    "auditoria_visual_antes_do_render",
+    "dual_aspect"
+  ],
+  "limitations": [
+    "Exige Playwright (pip install playwright), Pillow, NumPy, FFmpeg e Chrome/Edge/Chromium.",
+    "Render WebGL: usa a GPU se houver; sem GPU cai em software (bem mais lento).",
+    "Formato Short de 35 a 90 s: uma regra, uma escada de consequências, uma virada.",
+    "A cidade é fictícia e o vídeo avisa isso; leis reais só com fonte (fatos_a_conferir)."
+  ],
+  "adapter": "motores.adapters.town_3d:Town3DEngine",
+  "supports_independent_deliverables": true,
+  "icon": "🏘️"
+}

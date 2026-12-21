@@ -1,0 +1,112 @@
+{
+  "titulo": "E se você enterrar um contêiner no quintal?",
+  "descricao": "O que acontece de verdade quando alguém enterra um contêiner para fazer um bunker: peso da terra, a água do solo e por que os tanques de posto são presos em concreto.",
+  "tags": ["bunker", "container", "engenharia", "como funciona"],
+  "gancho_texto": "Se você enterrar um contêiner, ganha um bunker?",
+  "texto_miniatura": "BUNKER NO QUINTAL",
+  "fato_real": "Tanques de combustível enterrados sob os postos são presos a lajes de concreto para não boiarem.",
+  "fatos_a_conferir": ["terra molhada pesa muito mais que terra seca", "tanques enterrados são ancorados em concreto contra flutuação", "contêineres empilham 9 de altura nos navios"],
+  "elenco": {
+    "heroi": {"camisa": "vermelho", "cabelo": "castanho", "barba": true},
+    "vizinho": {"camisa": "azul_claro", "careca": true, "bigode": true, "gordo": true}
+  },
+  "objetos": {
+    "casa_heroi": {"tipo": "casa", "cor": "branco", "cor_telhado": "cinza_escuro"},
+    "casa_vizinho": {"tipo": "casa", "cor": "azul_claro", "cor_telhado": "cinza"},
+    "caixa": {"tipo": "container", "cor": "verde_escuro"}
+  },
+  "cenas": [
+    {"batida": "gancho", "narracao": "Se você enterrar um contêiner no quintal, ganha um bunker secreto.", "cenario": "quintal", "corte": true, "camera": "empurra",
+     "elementos": [
+       {"ref": "casa_heroi", "pos": "esq"}, {"ref": "casa_vizinho", "pos": "dir"},
+       {"ref": "caixa", "pos": "centro", "nivel": "medio", "corte": true, "anim": "aparece", "gatilho": "bunker"},
+       {"tipo": "pessoa", "papel": "heroi", "pos": "centro", "nivel": "medio", "escala": 0.8, "anim": "acena", "gatilho": "secreto"},
+       {"tipo": "escotilha", "pos": "centro"}, {"tipo": "lampada", "pos": "centro", "nivel": "medio"}]},
+    {"batida": "faz", "narracao": "Você cava um buraco fundo como uma casa,", "cenario": "quintal", "corte": true, "camera": "desliza_dir",
+     "elementos": [
+       {"tipo": "buraco", "pos": "centro", "largura": 8, "profundidade": 6.5},
+       {"tipo": "escavadeira", "pos": "esq", "lado": "dir", "anim": "trabalha", "gatilho": "cava"},
+       {"ref": "casa_heroi", "pos": "esq", "escala": 0.8},
+       {"tipo": "pessoa", "papel": "heroi", "pos": "dir", "anim": "aponta", "lado": "esq", "gatilho": "fundo"}]},
+    {"batida": "faz", "narracao": "e um guindaste baixa a caixa lá dentro.", "cenario": "quintal", "corte": true, "camera": "afasta",
+     "elementos": [
+       {"tipo": "buraco", "pos": "centro", "largura": 8, "profundidade": 6.5},
+       {"tipo": "guindaste", "pos": "esq", "lado": "dir", "carga": "container", "cor2": "verde_escuro", "profundidade": 11, "anim": "desce", "dur": 2.2, "gatilho": "baixa", "escala": 0.8},
+       {"tipo": "pessoa", "papel": "heroi", "pos": "dir", "anim": "aponta", "lado": "esq", "gatilho": "caixa"}]},
+    {"batida": "vizinho", "narracao": "Seu vizinho ri da varanda. Belo caçamba, hein?", "cenario": "quintal", "corte": false, "camera": "empurra",
+     "elementos": [
+       {"ref": "casa_vizinho", "pos": "dir", "escala": 1.0}, {"tipo": "cerca", "pos": "centro_esq", "largura": 10},
+       {"tipo": "pessoa", "papel": "vizinho", "pos": "centro", "escala": 1.9, "anim": "ri", "gatilho": "ri", "lado": "esq"}]},
+    {"batida": "faz", "narracao": "Você cobre tudo com terra e coloca grama nova por cima.", "cenario": "quintal", "corte": true, "camera": "desliza_esq",
+     "elementos": [
+       {"tipo": "buraco", "pos": "centro", "largura": 8, "profundidade": 6.5, "estado": "fechado"},
+       {"ref": "caixa", "pos": "centro", "nivel": "medio"},
+       {"tipo": "monte_terra", "pos": "centro_dir", "anim": "aparece", "gatilho": "terra", "largura": 5},
+       {"tipo": "pessoa", "papel": "heroi", "pos": "esq", "anim": "trabalha", "gatilho": "grama", "lado": "dir"}]},
+    {"batida": "mas", "narracao": "Mas depois da primeira chuva forte, o teto cede como papelão molhado.", "cenario": "quintal", "clima": "chuva", "corte": true, "camera": "empurra",
+     "elementos": [
+       {"ref": "caixa", "pos": "centro", "nivel": "medio", "anim": "cede", "gatilho": "cede", "dur": 1.6},
+       {"tipo": "seta", "pos": "centro", "nivel": "solo", "dir": "baixo", "cor": "vermelho", "escala": 1.4, "anim": "destaca", "gatilho": "teto"}]},
+    {"batida": "voce_ve", "narracao": "Veja, um contêiner só é forte nos quatro cantos.", "cenario": "quintal", "corte": false, "camera": "afasta",
+     "elementos": [
+       {"ref": "caixa", "pos": "centro", "escala": 1.2, "anim": "aparece"},
+       {"tipo": "seta", "pos": "esq", "dir": "cima", "cor": "amarelo", "anim": "destaca", "gatilho": "cantos"},
+       {"tipo": "seta", "pos": "dir", "dir": "cima", "cor": "amarelo", "anim": "destaca", "gatilho": "cantos"}]},
+    {"batida": "por_isso", "narracao": "É por isso que os navios empilham eles nove de altura.", "cenario": "praia", "corte": false, "camera": "desliza_dir",
+     "elementos": [{"tipo": "navio", "pos": "centro", "nivel": "solo", "escala": 0.8, "anim": "entra_esq", "dur": 2.5}]},
+    {"batida": "mas", "narracao": "Mas o teto é de aço fino, e um metro de terra molhada pesa mais que dez carros.", "cenario": "quintal", "corte": true, "camera": "empurra",
+     "elementos": [
+       {"ref": "caixa", "pos": "centro", "nivel": "medio", "anim": "cede", "gatilho": "pesa"},
+       {"tipo": "carro", "pos": "centro", "n": 10, "escala": 0.62, "anim": "cai", "gatilho": "dez carros"},
+       {"tipo": "seta", "pos": "dir", "dir": "baixo", "cor": "vermelho", "escala": 1.3, "anim": "destaca", "gatilho": "pesa"}]},
+    {"batida": "entao", "narracao": "Então você desenterra tudo e faz paredes grossas de concreto em volta.", "cenario": "quintal", "corte": true, "camera": "desliza_esq",
+     "elementos": [
+       {"tipo": "buraco", "pos": "centro", "largura": 9, "profundidade": 6.5},
+       {"ref": "caixa", "pos": "centro", "nivel": "fundo", "escala": 0.9},
+       {"tipo": "coluna", "pos": "centro", "nivel": "fundo", "n": 2, "largura": 8, "profundidade": 6, "cor": "cinza", "anim": "sobe", "gatilho": "paredes", "dur": 1.4},
+       {"tipo": "pessoa", "papel": "trabalhador", "pos": "dir", "anim": "trabalha", "gatilho": "concreto", "lado": "esq"}]},
+    {"batida": "mas", "narracao": "Aí, numa manhã, seu bunker está saindo do gramado.", "cenario": "quintal", "corte": true, "camera": "empurra",
+     "elementos": [
+       {"ref": "casa_heroi", "pos": "esq", "escala": 0.8},
+       {"ref": "caixa", "pos": "centro", "nivel": "solo", "anim": "sobe", "gatilho": "saindo", "dur": 1.8},
+       {"tipo": "pessoa", "papel": "heroi", "pos": "dir", "anim": "assusta", "gatilho": "saindo"}]},
+    {"batida": "voce_ve", "narracao": "A chuva encheu o solo de água,", "cenario": "quintal", "clima": "chuva", "corte": true, "camera": "fixa",
+     "elementos": [
+       {"tipo": "agua", "pos": "centro", "nivel": "fundo", "largura": 18, "profundidade": 5.3, "cheio": 1, "anim": "enche", "dur": 2.4, "gatilho": "encheu"},
+       {"ref": "caixa", "pos": "centro", "nivel": "medio", "anim": "flutua", "gatilho": "água"}]},
+    {"batida": "voce_ve", "narracao": "e a caixa vazia sobe como uma bola de praia na piscina.", "cenario": "quintal", "corte": false, "camera": "empurra",
+     "elementos": [
+       {"tipo": "piscina", "pos": "centro", "escala": 1.35},
+       {"tipo": "bola", "pos": "centro", "nivel": "solo", "escala": 1.3, "anim": "flutua", "gatilho": "bola"}]},
+    {"batida": "entao", "narracao": "Então você prende ela numa laje de concreto pesada como um caminhão.", "cenario": "quintal", "corte": true, "camera": "afasta",
+     "elementos": [
+       {"tipo": "laje", "pos": "centro", "nivel": "fundo", "largura": 9, "profundidade": 1.6, "anim": "aparece", "gatilho": "laje"},
+       {"ref": "caixa", "pos": "centro", "nivel": "medio"},
+       {"tipo": "caminhao", "pos": "dir", "escala": 0.7, "anim": "entra_dir", "gatilho": "caminhão"}]},
+    {"batida": "por_isso", "narracao": "Por isso os tanques de combustível debaixo dos postos são presos em concreto.", "cenario": "cidade", "corte": true, "camera": "desliza_dir",
+     "elementos": [
+       {"tipo": "laje", "pos": "centro", "nivel": "fundo", "largura": 9, "profundidade": 1.6},
+       {"tipo": "tanque", "pos": "centro", "nivel": "medio", "escala": 1.0, "anim": "aparece", "gatilho": "tanques"},
+       {"tipo": "poste", "pos": "esq"}, {"tipo": "carro", "pos": "dir", "anim": "entra_dir", "gatilho": "postos"}]},
+    {"batida": "virada", "narracao": "Então, uma noite, as sirenes de tornado tocam.", "cenario": "quintal", "clima": "tempestade", "corte": false, "camera": "empurra",
+     "elementos": [
+       {"ref": "casa_heroi", "pos": "esq"}, {"tipo": "arvore", "pos": "dir", "anim": "balanca", "gatilho": "tornado"},
+       {"tipo": "raio", "pos": "centro_dir", "nivel": "ceu", "anim": "aparece", "gatilho": "tornado"}, {"tipo": "chuva", "pos": "centro"}]},
+    {"batida": "virada", "narracao": "Você desce e fecha a escotilha.", "cenario": "quintal", "clima": "tempestade", "corte": true, "camera": "empurra",
+     "elementos": [
+       {"ref": "caixa", "pos": "centro", "nivel": "medio", "corte": true},
+       {"tipo": "pessoa", "papel": "heroi", "pos": "centro", "nivel": "medio", "escala": 0.8, "anim": "assusta", "gatilho": "fecha"},
+       {"tipo": "escotilha", "pos": "centro"}, {"tipo": "lampada", "pos": "centro", "nivel": "medio"}, {"tipo": "chuva", "pos": "centro"}]},
+    {"batida": "virada", "narracao": "Dez segundos depois, alguém bate nela.", "cenario": "quintal", "clima": "tempestade", "corte": true, "camera": "desce",
+     "elementos": [
+       {"ref": "caixa", "pos": "centro", "nivel": "medio", "corte": true},
+       {"tipo": "pessoa", "papel": "heroi", "pos": "centro", "nivel": "medio", "escala": 0.8, "anim": "assusta", "gatilho": "bate"},
+       {"tipo": "escotilha", "pos": "centro", "anim": "treme", "gatilho": "bate", "dur": 1.6}, {"tipo": "chuva", "pos": "centro"}]},
+    {"batida": "virada", "narracao": "É o seu vizinho. Tem lugar nessa caçamba?", "cenario": "quintal", "clima": "tempestade", "corte": true, "camera": "empurra",
+     "elementos": [
+       {"ref": "caixa", "pos": "centro", "nivel": "medio", "corte": true},
+       {"tipo": "pessoa", "papel": "heroi", "pos": "centro_esq", "nivel": "medio", "escala": 0.8, "anim": "ri", "gatilho": "lugar"},
+       {"tipo": "escotilha", "pos": "centro"}, {"tipo": "pessoa", "papel": "vizinho", "pos": "centro_dir", "escala": 1.4, "anim": "acena", "gatilho": "vizinho", "lado": "esq"},
+       {"tipo": "chuva", "pos": "centro"}]}
+  ]
+}

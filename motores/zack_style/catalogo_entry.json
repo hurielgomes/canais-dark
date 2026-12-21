@@ -1,0 +1,45 @@
+{
+  "id": "zack_style",
+  "name": "Zack Style 3D Explicativo",
+  "status": "active",
+  "entrypoint": "criar_zack.py",
+  "description": "Vídeos \"o que acontece se...\" e \"como funciona\" no estilo Zack D Films: narrador calmo, cenas 3D de desenho animado em corte (o chão fatiado como um bolo, casas abertas, bunkers), vizinho que ri, \"Mas...\", \"Veja,\" e \"Por isso...\", chicote de câmera a cada corte e legendas por palavra. O MyHub escreve só o JSON (história + direção 3D); o runtime Three.js é fixo e testado (sem HTML gerado, sem QA que recusa). Sem custo de imagem/vídeo por IA.",
+  "recommended_categories": [
+    "curiosidades",
+    "what_if",
+    "como_funciona",
+    "educacao",
+    "engenharia",
+    "tecnologia",
+    "historia"
+  ],
+  "formats": [
+    "9x16",
+    "16x9"
+  ],
+  "features": [
+    "roteiro_e_direcao_3d_em_json_pelo_myhub",
+    "estrutura_viral_gancho_mas_veja_por_isso_virada",
+    "runtime_threejs_fixo",
+    "corte_do_solo_estilo_bolo",
+    "42_elementos_3d_no_catalogo",
+    "personagens_com_elenco_consistente",
+    "chicote_de_camera_a_cada_corte",
+    "legendas_por_palavra",
+    "gatilhos_sincronizados_com_a_fala",
+    "trilha_e_efeitos_procedurais",
+    "auditoria_visual_antes_do_render",
+    "dual_aspect",
+    "poco_camadas_do_solo_e_perfuratriz",
+    "reparo_automatico_de_pecas_erradas"
+  ],
+  "limitations": [
+    "Exige Playwright (pip install playwright), Pillow, NumPy, FFmpeg e Chrome/Edge/Chromium (os mesmos do Fern 3D).",
+    "Visual de diorama 3D procedural (estilo brinquedo), não as imagens geradas por IA do original.",
+    "Render WebGL: usa a GPU se houver; sem GPU cai em software (bem mais lento).",
+    "Confira os itens de 'fatos_a_conferir' (principalmente o 'Por isso...') antes de publicar."
+  ],
+  "adapter": "motores.adapters.zack_style:ZackStyleEngine",
+  "supports_independent_deliverables": true,
+  "icon": "🏗️"
+}

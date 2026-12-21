@@ -1,0 +1,362 @@
+{
+  "version": 1,
+  "description": "Catalogo de motores visuais. 'active' significa integrado ao pipeline atual; 'planned' representa contrato definido, ainda sem renderizador implementado.",
+  "engines": [
+    {
+      "id": "classico",
+      "name": "Classico — imagens e videos de apoio",
+      "status": "active",
+      "entrypoint": "criar_video.py",
+      "description": "Pipeline atual de roteiro, Kokoro, imagens/videos de apoio, legendas e FFmpeg. Mantido sem quebrar a producao existente.",
+      "recommended_categories": [
+        "curiosidades",
+        "historia",
+        "esportes",
+        "celebridades",
+        "documentario"
+      ],
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "features": [
+        "image_stock",
+        "video_stock",
+        "kokoro_tts",
+        "ffmpeg",
+        "thumbnail_legacy",
+        "independent_scripts_per_format",
+        "channel_branding",
+        "category_editorial_profiles",
+        "comment_engagement_cta"
+      ],
+      "limitations": [],
+      "adapter": "motores.adapters.classic:ClassicEngine",
+      "supports_independent_deliverables": true,
+      "icon": "🎞️"
+    },
+    {
+      "id": "broadcast_motion",
+      "name": "Broadcast Motion",
+      "status": "active",
+      "adapter": "motores.adapters.broadcast_motion:BroadcastMotionEngine",
+      "icon": "📊",
+      "description": "Explicador jornalistico com icones, setas, contadores e graficos animados sobre imagens reais.",
+      "features": [
+        "icones animados",
+        "diagramas com setas",
+        "graficos de barra, linha e rosca",
+        "midia de fundo"
+      ]
+    },
+    {
+      "id": "broadcast_news",
+      "name": "Broadcast News",
+      "status": "active",
+      "adapter": "motores.adapters.broadcast_news:BroadcastNewsEngine",
+      "icon": "📊",
+      "description": "Explicador jornalistico com icones, setas, contadores e graficos animados sobre imagens reais.",
+      "features": [
+        "icones animados",
+        "diagramas com setas",
+        "graficos de barra, linha e rosca",
+        "midia de fundo"
+      ]
+    },
+    {
+      "id": "animado_whiteboard",
+      "name": "Whiteboard Explainer",
+      "status": "active",
+      "entrypoint": "criar_animado.py",
+      "description": "Quadro branco com caneta que escreve e desenha ao vivo, sincronizado com a narracao. Ideal para conteudo educativo.",
+      "recommended_categories": [
+        "educacao",
+        "como_funciona",
+        "ciencia",
+        "curiosidades"
+      ],
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "features": [
+        "handwriting_animation",
+        "steps_lists_highlights",
+        "word_timed_captions",
+        "kokoro_tts",
+        "category_editorial_profiles",
+        "comment_engagement_cta"
+      ],
+      "limitations": [
+        "Sem imagens reais; apenas texto e desenhos vetoriais."
+      ],
+      "adapter": "motores.adapters.animado:WhiteboardEngine",
+      "supports_independent_deliverables": true,
+      "icon": "✍️"
+    },
+    {
+      "id": "animado_telejornal",
+      "name": "Telejornal Animado",
+      "status": "active",
+      "entrypoint": "criar_animado.py",
+      "description": "Pacote visual de telejornal com manchetes, listas de pontos-chave e numeros em destaque animados. Ideal para economia e documentario.",
+      "recommended_categories": [
+        "economia",
+        "documentario",
+        "noticias",
+        "historia"
+      ],
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "features": [
+        "headline_cards",
+        "animated_counters",
+        "key_points_list",
+        "lower_third",
+        "word_timed_captions",
+        "kokoro_tts",
+        "category_editorial_profiles",
+        "comment_engagement_cta"
+      ],
+      "limitations": [
+        "Numeros em destaque exigem conferencia manual antes da publicacao."
+      ],
+      "adapter": "motores.adapters.animado:TelejornalAnimadoEngine",
+      "supports_independent_deliverables": true,
+      "icon": "📺"
+    },
+    {
+      "id": "isometric",
+      "name": "Isometric",
+      "status": "planned",
+      "entrypoint": null,
+      "description": "Ambientes isometricos e processos visuais; o protagonista e o sistema, cidade, objeto ou processo, nao um apresentador.",
+      "recommended_categories": [
+        "como_funciona",
+        "educacao",
+        "tecnologia",
+        "cidades",
+        "ciencia"
+      ],
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "features": [
+        "isometric_scenes",
+        "object_animation",
+        "process_visualization",
+        "camera_paths"
+      ],
+      "limitations": [
+        "Motor visual ainda nao implementado."
+      ],
+      "icon": "🏙️"
+    },
+    {
+      "id": "blueprint",
+      "name": "Blueprint",
+      "status": "planned",
+      "entrypoint": null,
+      "description": "Desenhos tecnicos animados, cortes, componentes explodidos e explicacoes de engenharia e funcionamento.",
+      "recommended_categories": [
+        "engenharia",
+        "mecanica",
+        "construcao",
+        "tecnologia",
+        "como_funciona"
+      ],
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "features": [
+        "technical_lines",
+        "exploded_views",
+        "labels",
+        "component_highlights"
+      ],
+      "limitations": [
+        "Motor visual ainda nao implementado."
+      ],
+      "icon": "📐"
+    },
+    {
+      "id": "stickman",
+      "name": "Stickman Ricksclips",
+      "status": "active",
+      "entrypoint": "criar_stickman.py",
+      "description": "Stickman no estilo Ricks Clips: roteiro e direção pelo MyHub (sem token), voz local, personagens do kit e cenários 3D toon no Blender. Cada ação e objeto da narração aparece na palavra certa.",
+      "recommended_categories": [
+        "humor",
+        "what_if",
+        "historias",
+        "curiosidades"
+      ],
+      "formats": [
+        "9x16"
+      ],
+      "features": [
+        "ricksclips_style_kit_original",
+        "roteiro_myhub_formula_ricks",
+        "direcao_por_palavra",
+        "elenco_cenarios_objetos_novos_por_video",
+        "blender_eevee_gpu_render",
+        "voicebox_kokoro_audio",
+        "legendas_lilita_one",
+        "qa_motion_gate"
+      ],
+      "limitations": [
+        "Somente 9x16.",
+        "Exige Node.js 22+, Blender 4.2+, FFmpeg e Playwright (rode motores\\stickman_ricks\\INSTALAR.bat uma vez).",
+        "Render local: cerca de 1 s por frame com GPU (60 s de vídeo = 30 a 60 min)."
+      ],
+      "icon": "🧍",
+      "adapter": "motores.adapters.stickman_ricks:StickmanRicksEngine",
+      "supports_independent_deliverables": true
+    },
+    {
+      "id": "character_2_5d",
+      "name": "Personagem ilustrado 2.5D",
+      "status": "active",
+      "entrypoint": "criar_cenas2d.py",
+      "description": "Personagens ilustrados com contorno e expressoes, integrados a cenarios com profundidade 2.5D. O personagem aparece quando a narrativa pede, sem dominar todos os videos.",
+      "recommended_categories": [
+        "historias",
+        "what_if",
+        "humor",
+        "educacao",
+        "curiosidades"
+      ],
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "features": [
+        "layered_2d_scenes",
+        "json_scene_composition",
+        "svg_resource_library",
+        "articulated_characters",
+        "kokoro_tts",
+        "word_timed_captions"
+      ],
+      "limitations": [
+        "Usa apenas recursos aprovados da biblioteca M1 (biblioteca_m1/); recursos novos precisam ser registrados e aprovados."
+      ],
+      "adapter": "motores.adapters.character_2_5d:Character25DEngine",
+      "supports_independent_deliverables": true,
+      "icon": "🎭"
+    },
+    {
+      "id": "humor_cartoon",
+      "name": "Humor cartoon (animacao)",
+      "status": "active",
+      "entrypoint": "criar_humor.py",
+      "description": "Animacao cartoon de humor: mascote e elenco com expressoes e poses, objetos em SVG gerados pela IA, gags (explosoes, numeros, efeitos) e legenda sincronizada. Renderizado em navegador headless, sem IA na renderizacao.",
+      "recommended_categories": [
+        "humor",
+        "what_if",
+        "historias",
+        "curiosidades",
+        "educacao"
+      ],
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "features": [
+        "json_scene_composition",
+        "svg_prop_generation",
+        "rigged_characters",
+        "gag_library",
+        "kinetic_captions",
+        "word_timed_captions",
+        "kokoro_tts"
+      ],
+      "limitations": [
+        "Precisa do Playwright (pip install playwright) e de um navegador Chromium, Chrome ou Edge.",
+        "Objetos novos dependem da qualidade do SVG gerado pela IA; os aprovados ficam na biblioteca humor/biblioteca_props."
+      ],
+      "adapter": "motores.adapters.humor_cartoon:HumorCartoonEngine",
+      "supports_independent_deliverables": true,
+      "icon": "😂"
+    },
+    {
+      "id": "explainer_code",
+      "name": "Explainer Code (HTML + Three.js)",
+      "status": "active",
+      "entrypoint": "criar_explainer.py",
+      "description": "Vídeos programados pelo MyHub com HTML personalizado por tema, usando o runtime local Explainer Video, Three.js, Canvas, SVG, Chromium e FFmpeg. Biblioteca com 132 estilos visuais importados.",
+      "recommended_categories": [
+        "misterio",
+        "investigacao",
+        "true_crime",
+        "negocios",
+        "curiosidades"
+      ],
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "features": [
+        "code_rendered_3d",
+        "html_generated_per_video",
+        "132_style_library",
+        "myhub_code_agent",
+        "chromium_qa",
+        "ffmpeg_render",
+        "dual_aspect"
+      ],
+      "limitations": [
+        "Exige Node.js 18+, FFmpeg e Chrome/Edge instalados.",
+        "O MyHub precisa aceitar anexos pelo navegador; o Bridge envia SKILL, STYLE, demo e referências técnicas.",
+        "Renderizações 3D complexas podem exigir mais tempo e recursos de GPU.",
+        "Os estilos importados precisam passar por validação visual antes de uso recorrente."
+      ],
+      "adapter": "motores.adapters.explainer_code:ExplainerCodeEngine",
+      "supports_independent_deliverables": true,
+      "icon": "📌"
+    },
+    {
+      "id": "fern_3d",
+      "name": "Fern 3D Documentário",
+      "status": "active",
+      "entrypoint": "criar_fern.py",
+      "description": "Documentário investigativo em 3D no estilo do canal Fern: mergulho de satélite noturno, corte arquitetônico 3D com camadas animadas, mural de arquivo com papel rasgado, POV em primeira pessoa, grafo de passos e número gigante. O MyHub escreve só o JSON de direção (sem HTML, sem QA que recusa); o runtime Three.js é fixo e testado. Qualquer tema, 16:9 e 9:16.",
+      "recommended_categories": [
+        "documentario",
+        "historia",
+        "curiosidades",
+        "tecnologia",
+        "economia"
+      ],
+      "formats": [
+        "16x9",
+        "9x16"
+      ],
+      "features": [
+        "roteiro_e_direcao_em_json_pelo_myhub",
+        "runtime_threejs_fixo",
+        "satelite_esri_noturno",
+        "fotos_wikimedia_licenca_livre",
+        "6_ambientes_3d",
+        "pov_primeira_pessoa",
+        "contador_sincronizado_com_a_fala",
+        "trilha_dark_procedural",
+        "auditoria_visual_antes_do_render",
+        "dual_aspect"
+      ],
+      "limitations": [
+        "Exige Playwright (pip install playwright), Pillow, NumPy, FFmpeg e Chrome/Edge/Chromium.",
+        "Render WebGL: usa a GPU se houver; sem GPU cai em software (bem mais lento).",
+        "Satélite e fotos precisam de internet; offline o vídeo sai com mapa procedural e cartões de dossiê.",
+        "Fatos de crimes reais: confira os itens de 'fatos_a_conferir' e os créditos das fotos antes de publicar."
+      ],
+      "adapter": "motores.adapters.fern_3d:Fern3DEngine",
+      "supports_independent_deliverables": true,
+      "icon": "🕵️"
+    }
+  ]
+}

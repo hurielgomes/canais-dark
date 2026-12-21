@@ -330,7 +330,7 @@ function opcoes(){
   const longa=Math.round(Number($('#duracao-16x9').value||7)*60),curta=Math.round(Number($('#duracao-9x16').value||1.5)*60);
   return{canal,motor:motorSelecionado,categoria:categoriaSelecionada,estilo:motorSelecionado==='explainer_code'?($('#explainer-style')?.value||'magnates-corkboard'):undefined,diretor:motorSelecionado==='explainer_code'?'agente':undefined,ambiente:motorSelecionado==='fern_3d'?($('#fern-ambiente')?.value||'auto'):undefined,formatos:f.join(',')||'16x9',duracao_longa:longa,duracao_curta:curta,revisar:$('#revisar').checked,simular:$('#simular').checked};
 }
-const ICONES_MOTOR={classico:'🎞️',broadcast_news:'📰',broadcast_motion:'📊',isometric:'🏙️',blueprint:'📐',stickman:'🧍',fern_3d:'🕵️',character_2_5d:'🎭'};
+const ICONES_MOTOR={classico:'🎞️',broadcast_news:'📰',broadcast_motion:'📊',isometric:'🏙️',blueprint:'📐',stickman:'🧍',fern_3d:'🕵️',town_3d:'🏘️',zack_style:'🏗️',character_2_5d:'🎭'};
 function motorAtual(){return motores.find(x=>x.id===motorSelecionado)||motores.find(x=>x.id==='classico')||null}
 function renderMotores(){
   const grid=$('#motores-grid');if(!grid)return;

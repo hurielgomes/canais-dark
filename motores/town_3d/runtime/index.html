@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Town 3D runtime</title>
+<style>
+  /* @font-face da fonte opcional (runtime/fonts/*.ttf) e injetado por render.preparar_pasta somente se o arquivo existir */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: var(--W, 1080px); height: var(--H, 1920px); overflow: hidden; background: #8fd3ff; }
+  #stage { position: relative; overflow: hidden; width: 1080px; height: 1920px; background: #8fd3ff; }
+  #glCanvas, #hudCanvas { position: absolute; left: 0; top: 0; display: block; }
+  #glCanvas { z-index: 1; } #hudCanvas { z-index: 5; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="glCanvas"></canvas>
+  <canvas id="hudCanvas"></canvas>
+</div>
+<script src="./three.min.js"></script>
+<script src="./town.js"></script>
+</body>
+</html>

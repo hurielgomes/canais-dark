@@ -9,7 +9,9 @@
         "classico",
         "character_2_5d",
         "stickman",
-        "fern_3d"
+        "fern_3d",
+        "zack_style",
+        "town_3d"
       ],
       "description": "Fatos surpreendentes, perguntas específicas e descobertas verificáveis sobre o mundo.",
       "editorial_profile": {
@@ -36,7 +38,8 @@
       "recommended_engines": [
         "classico",
         "character_2_5d",
-        "fern_3d"
+        "fern_3d",
+        "zack_style"
       ],
       "description": "Histórias antigas, civilizações, descobertas arqueológicas, personagens históricos e acontecimentos documentados.",
       "editorial_profile": {
@@ -113,7 +116,9 @@
       "icon": "🧪",
       "recommended_engines": [
         "stickman",
-        "character_2_5d"
+        "character_2_5d",
+        "zack_style",
+        "town_3d"
       ],
       "description": "Cenários hipotéticos, experiências mentais e consequências progressivas apoiadas em ciência quando aplicável.",
       "editorial_profile": {
@@ -140,7 +145,9 @@
       "recommended_engines": [
         "isometric",
         "blueprint",
-        "classico"
+        "classico",
+        "zack_style",
+        "town_3d"
       ],
       "description": "Explicações passo a passo sobre objetos, serviços, sistemas e processos do cotidiano.",
       "editorial_profile": {
@@ -167,7 +174,8 @@
       "recommended_engines": [
         "isometric",
         "classico",
-        "character_2_5d"
+        "character_2_5d",
+        "zack_style"
       ],
       "description": "Conceitos científicos e educacionais explicados com exemplos, analogias e demonstrações.",
       "editorial_profile": {
@@ -220,7 +228,8 @@
       "recommended_engines": [
         "broadcast_news",
         "classico",
-        "fern_3d"
+        "fern_3d",
+        "town_3d"
       ],
       "description": "Conceitos econômicos, tributos, negócios, meios de pagamento e impactos na vida cotidiana.",
       "editorial_profile": {
@@ -246,7 +255,8 @@
       "icon": "🏛️",
       "recommended_engines": [
         "broadcast_news",
-        "classico"
+        "classico",
+        "town_3d"
       ],
       "description": "Instituições, regras constitucionais, eleições internas, processos legislativos e funcionamento do poder público.",
       "editorial_profile": {
@@ -299,7 +309,8 @@
       "icon": "📐",
       "recommended_engines": [
         "blueprint",
-        "isometric"
+        "isometric",
+        "zack_style"
       ],
       "description": "Estruturas, máquinas, obras, materiais, projetos e princípios de engenharia.",
       "editorial_profile": {
@@ -325,7 +336,8 @@
       "icon": "😂",
       "recommended_engines": [
         "stickman",
-        "character_2_5d"
+        "character_2_5d",
+        "town_3d"
       ],
       "description": "Histórias engraçadas, situações cotidianas, ironias e narrativas leves.",
       "editorial_profile": {
@@ -353,7 +365,8 @@
         "blueprint",
         "isometric",
         "broadcast_news",
-        "fern_3d"
+        "fern_3d",
+        "zack_style"
       ],
       "description": "Produtos, sistemas digitais, infraestrutura, inteligência artificial e tendências tecnológicas.",
       "editorial_profile": {

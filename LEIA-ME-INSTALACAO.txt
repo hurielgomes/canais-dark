@@ -1,0 +1,13 @@
+TOWN 3D (estilo Roblox) - pacote de instalacao
+
+1) Copie esta pasta para qualquer lugar (ex.: Downloads).
+2) Abra o terminal NA RAIZ da Fabrica (onde esta criar_video.py) e rode:
+       python C:\caminho\do\pacote\instalar_town_3d.py
+   (use o mesmo Python da Fabrica; ele avisa se faltar playwright/pillow/numpy)
+3) Reinicie a Fabrica e Ctrl+F5. Motor: "Town 3D · Cidade Roblox".
+4) Teste sem MyHub e sem voz real:
+       python criar_town.py SEU-CANAL "teste" --simular --rascunho --auditar
+   Abra auditoria_9x16.jpg na pasta do projeto.
+
+Idempotente: pode rodar de novo. Backups: *.bak_town3d. Nao altera app.py.
+Leia motores\town_3d\LEIA-ME.md.
